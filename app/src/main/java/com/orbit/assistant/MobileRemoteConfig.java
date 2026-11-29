@@ -1,0 +1,200 @@
+package com.orbit.assistant;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Build;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyFactory;
+import java.security.PublicKey;
+import java.security.Signature;
+import java.security.spec.X509EncodedKeySpec;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Fetches a narrowly allowlisted, signed remote configuration.
+ *
+ * <p>This channel can change only values already understood by this APK. It cannot install code,
+ * grant permissions, change updater trust, or enable paid AI providers. A failed fetch leaves the
+ * last verified configuration untouched; an expired cache falls back to built-in defaults.
+ */
+public final class MobileRemoteConfig {
+    private static final String ENDPOINT =
+            "https://jarvis-ai-connection-staging.sakib468932.workers.dev/api/mobile/config";
+    private static final String PUBLIC_KEY_B64 = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAp9VaVrQ5OcaDkRrA30fPgccQaNDX0fa1asOtwy3kr1GhjRlTYFDhUCcriUp/nZ6OkaEFq2hYnfXFfSWjiRbxcOj6n/PtrtdiO2/POQhZaf3r7iT4Tf7ovjaZcWC1fMG248rx/LnRAbiaWt58r1+5l5ICnW+N9zOZbAoRcoIUXOQRi1k3fmOgAR0GFYlUs/BBH956Njah90zvY9701pbdDy+3BKrFco9Fr7V4aPmBfRD9kmc3uMY/owRtgEUzJnuwcr+hrGHnMX5jVeooTHbY2jfVSU6Da9vTXSTm7nHIrpd2LYv4cdEd3g7YpcuWZb8KSYmDCvNmq/goDASbPtMLqwIDAQAB";
+    private static final String PREFS = "jarvis_mobile_remote_config";
+    private static final String KEY_PAYLOAD = "verified_payload";
+    private static final String KEY_LAST_CHECK = "last_check_ms";
+    private static final long REFRESH_INTERVAL_MS = 6L * 60L * 60L * 1000L;
+    private static final long MAX_VALIDITY_MS = 8L * 24L * 60L * 60L * 1000L;
+    private static final int MAX_RESPONSE_BYTES = 16 * 1024;
+    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
+
+    private MobileRemoteConfig() {}
+
+    public static void refresh(Context context) {
+        Context app = context.getApplicationContext();
+        EXECUTOR.execute(() -> refreshNow(app));
+    }
+
+    private static void refreshNow(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        long now = System.currentTimeMillis();
+        if (now - prefs.getLong(KEY_LAST_CHECK, 0L) < REFRESH_INTERVAL_MS) return;
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(ENDPOINT).openConnection();
+            connection.setRequestMethod("GET");
+            connection.setConnectTimeout(5000);
+            connection.setReadTimeout(5000);
+            connection.setInstanceFollowRedirects(false);
+            connection.setRequestProperty("Accept", "application/json");
+            connection.setRequestProperty("Cache-Control", "no-cache");
+            int status = connection.getResponseCode();
+            if (status != 200) return;
+            byte[] bytes;
+            try (InputStream input = connection.getInputStream();
+                 ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[2048];
+                int read;
+                while ((read = input.read(buffer)) != -1) {
+                    if (output.size() + read > MAX_RESPONSE_BYTES) return;
+                    output.write(buffer, 0, read);
+                }
+                bytes = output.toByteArray();
+            }
+            JSONObject envelope = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
+            if (!verifyEnvelope(envelope, now)) return;
+            JSONObject payload = new JSONObject();
+            Iterator<String> keys = envelope.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                if (!"signature".equals(key)) payload.put(key, envelope.get(key));
+            }
+            String serialized = payload.toString();
+            prefs.edit().putString(KEY_PAYLOAD, serialized).putLong(KEY_LAST_CHECK, now).commit();
+        } catch (Exception ignored) {
+            // Keep last-known-good config and do not block app startup.
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    static boolean verifyEnvelope(JSONObject envelope, long nowMillis) {
+        try {
+            if (envelope.getInt("schemaVersion") != 1
+                    || envelope.getInt("configVersion") < 1
+                    || !"stable".equals(envelope.getString("channel"))
+                    || envelope.getInt("minimumAppVersionCode") > BuildConfig.VERSION_CODE) return false;
+            long issued = Instant.parse(envelope.getString("issuedAt")).toEpochMilli();
+            long expires = Instant.parse(envelope.getString("expiresAt")).toEpochMilli();
+            if (issued > nowMillis + 5 * 60_000L || expires <= nowMillis
+                    || expires <= issued || expires - issued > MAX_VALIDITY_MS) return false;
+            JSONObject config = envelope.getJSONObject("config");
+            JSONObject flags = config.getJSONObject("featureFlags");
+            JSONObject routing = config.getJSONObject("routingPolicy");
+            if (!onlyKeys(flags, "maintenanceNoticeEnabled", "remoteConfigStatusVisible")
+                    || !onlyKeys(routing, "fallbackAllowed")) return false;
+            if (!isBoolean(flags, "maintenanceNoticeEnabled")
+                    || !isBoolean(flags, "remoteConfigStatusVisible")
+                    || !isBoolean(routing, "fallbackAllowed")) return false;
+
+            String signatureB64 = envelope.getString("signature");
+            byte[] signatureBytes = android.util.Base64.decode(signatureB64, android.util.Base64.DEFAULT);
+            byte[] keyBytes = android.util.Base64.decode(PUBLIC_KEY_B64, android.util.Base64.DEFAULT);
+            PublicKey publicKey = KeyFactory.getInstance("RSA")
+                    .generatePublic(new X509EncodedKeySpec(keyBytes));
+            Signature verifier = Signature.getInstance("SHA256withRSA");
+            verifier.initVerify(publicKey);
+            verifier.update(canonicalPayload(envelope).getBytes(StandardCharsets.UTF_8));
+            return verifier.verify(signatureBytes);
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    public static boolean getBoolean(Context context, String key, boolean fallback) {
+        if (!("maintenanceNoticeEnabled".equals(key)
+                || "remoteConfigStatusVisible".equals(key)
+                || "fallbackAllowed".equals(key))) return fallback;
+        try {
+            String cached = context.getApplicationContext()
+                    .getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_PAYLOAD, null);
+            if (cached == null) return fallback;
+            JSONObject payload = new JSONObject(cached);
+            if (Instant.parse(payload.getString("expiresAt")).toEpochMilli() <= System.currentTimeMillis())
+                return fallback;
+            JSONObject config = payload.getJSONObject("config");
+            if ("fallbackAllowed".equals(key))
+                return config.getJSONObject("routingPolicy").getBoolean(key);
+            return config.getJSONObject("featureFlags").getBoolean(key);
+        } catch (Exception ignored) {
+            return fallback;
+        }
+    }
+
+    private static boolean onlyKeys(JSONObject object, String... allowed) {
+        List<String> keys = new ArrayList<>();
+        for (String key : allowed) keys.add(key);
+        Iterator<String> iterator = object.keys();
+        while (iterator.hasNext()) if (!keys.contains(iterator.next())) return false;
+        return true;
+    }
+
+    private static boolean isBoolean(JSONObject object, String key) {
+        return object.has(key) && object.opt(key) instanceof Boolean;
+    }
+
+    private static String canonicalPayload(JSONObject envelope) throws JSONException {
+        JSONObject payload = new JSONObject();
+        Iterator<String> keys = envelope.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            if (!"signature".equals(key)) payload.put(key, envelope.get(key));
+        }
+        return canonical(payload);
+    }
+
+    private static String canonical(Object value) throws JSONException {
+        if (value == JSONObject.NULL || value == null) return "null";
+        if (value instanceof JSONObject) {
+            JSONObject object = (JSONObject) value;
+            List<String> keys = new ArrayList<>();
+            Iterator<String> iterator = object.keys();
+            while (iterator.hasNext()) keys.add(iterator.next());
+            Collections.sort(keys);
+            StringBuilder out = new StringBuilder("{");
+            for (int i = 0; i < keys.size(); i++) {
+                if (i > 0) out.append(',');
+                String key = keys.get(i);
+                out.append(JSONObject.quote(key)).append(':').append(canonical(object.get(key)));
+            }
+            return out.append('}').toString();
+        }
+        if (value instanceof JSONArray) {
+            JSONArray array = (JSONArray) value;
+            StringBuilder out = new StringBuilder("[");
+            for (int i = 0; i < array.length(); i++) {
+                if (i > 0) out.append(',');
+                out.append(canonical(array.get(i)));
+            }
+            return out.append(']').toString();
+        }
+        if (value instanceof String) return JSONObject.quote((String) value);
+        return String.valueOf(value);
+    }
+}
