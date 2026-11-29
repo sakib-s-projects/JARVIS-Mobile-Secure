@@ -54,7 +54,10 @@ Only settings already supported by the installed app may be remotely changed. Re
 
 ### Client validation and cache rules
 
-- Embed only the public verification key in the app; keep the signing private key outside the app in a controlled publishing environment.
+
+**Implementation status:** the current Android client fetches, verifies, and caches the signed envelope, but the allowlisted values are not yet connected to user-visible app behavior. Until a separately reviewed consumer is added and tested, this is transport/cache groundwork only—not a live feature-control system.
+
+- Embed only the RSA public verification key in the app; keep the matching PKCS#8 signing private key outside the app in a controlled publishing environment. The Worker and Android client must use RSA PKCS#1 v1.5 with SHA-256 over the same canonical JSON bytes.
 - Canonicalize and verify the signed payload before consuming any value.
 - Reject unknown schema versions, invalid signatures, malformed values, unsupported channels, expired payloads, and incompatible minimum-version constraints.
 - Enforce a strict allowlist and value bounds. Any metered provider remains explicitly opt-in; remote config cannot turn on xAI/Grok or any paid provider automatically.
