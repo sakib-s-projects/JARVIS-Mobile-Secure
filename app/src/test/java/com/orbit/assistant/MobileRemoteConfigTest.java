@@ -49,4 +49,19 @@ public class MobileRemoteConfigTest {
         JSONObject channel = payload().put("channel", "production");
         assertFalse(MobileRemoteConfig.verifyEnvelope(channel, 1795910400000L));
     }
+
+    @Test public void rejectsTamperedCachedEnvelopeAndUsesFallback() throws Exception {
+        JSONObject value = payload();
+        value.getJSONObject("config").getJSONObject("featureFlags")
+                .put("maintenanceNoticeEnabled", true);
+        assertFalse(MobileRemoteConfig.readBooleanFromEnvelope(
+                value, "maintenanceNoticeEnabled", false, 1795910400000L));
+        assertTrue(MobileRemoteConfig.readBooleanFromEnvelope(
+                value, "fallbackAllowed", true, 1795910400000L));
+    }
+
+    @Test public void rejectsUnknownCachedSettingAndUsesFallback() throws Exception {
+        assertTrue(MobileRemoteConfig.readBooleanFromEnvelope(
+                payload(), "unrecognizedSetting", true, 1795910400000L));
+    }
 }
