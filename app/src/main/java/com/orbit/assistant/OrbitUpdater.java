@@ -237,6 +237,8 @@ public final class OrbitUpdater {
             try {
                 JSONObject manifest = fetchManifest(release, tag);
                 valid.add(evaluateCandidate(release, manifest, Prefs.CHANNEL_STABLE));
+            } catch (UpdateNetworkException | java.io.IOException e) {
+                throw e;
             } catch (Exception e) {
                 log("candidate_rejected", diagnostic(e));
             }
@@ -265,6 +267,8 @@ public final class OrbitUpdater {
             try {
                 JSONObject manifest = fetchManifest(release, tag);
                 valid.add(evaluateCandidate(release, manifest, Prefs.CHANNEL_BETA));
+            } catch (UpdateNetworkException | java.io.IOException e) {
+                throw e;
             } catch (Exception e) {
                 // A malformed or unofficial release is skipped, never accepted best-effort.
                 log("candidate_rejected", diagnostic(e));
@@ -753,6 +757,9 @@ public final class OrbitUpdater {
         try {
             int status = connection.getResponseCode();
             requireHttpsFinalUrl(connection);
+            if (status == 429 || status >= 500) {
+                throw new UpdateNetworkException("The update service is temporarily unavailable (HTTP " + status + ").");
+            }
             if (status < 200 || status >= 300) {
                 throw new UpdateException("The update service returned HTTP " + status + ".");
             }
@@ -917,6 +924,11 @@ public final class OrbitUpdater {
         if (file != null && file.exists() && !file.delete()) {
             Log.w(TAG, "Could not delete an updater temporary file");
         }
+    }
+
+    /** Transient API/CDN failure: do not misreport it as an empty release catalogue. */
+    private static final class UpdateNetworkException extends Exception {
+        UpdateNetworkException(String message) { super(message); }
     }
 
     private static class UpdateException extends Exception {
