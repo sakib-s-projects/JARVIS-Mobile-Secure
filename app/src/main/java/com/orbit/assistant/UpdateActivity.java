@@ -588,8 +588,13 @@ public final class UpdateActivity extends Activity {
                         showAvailableState(result.release, true);
                     } else {
                         availableRelease = null;
-                        status.setText(upToDateMessage());
-                        status.setTextColor(UiKit.SUCCESS);
+                        if (result.release == null) {
+                            status.setText("No verified Stable release is published yet. Updates will appear here after an official release is available.");
+                            status.setTextColor(UiKit.TEXT);
+                        } else {
+                            status.setText(upToDateMessage());
+                            status.setTextColor(UiKit.SUCCESS);
+                        }
                         setAction("Check again", UpdateActivity.this::checkForUpdates, true);
                     }
                 });
