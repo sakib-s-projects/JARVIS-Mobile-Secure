@@ -86,7 +86,7 @@ public final class SmartRouting11Test {
         assertTrue("routed: " + route.error, route.ok());
         assertEquals(provider + "/" + model, route.selection.provider + "/" + route.selection.model);
         assertEquals(strength, route.selection.strength);
-        assertEquals(2, route.policy);
+        assertEquals(3, route.policy);
     }
 
     private Map<String, Object> autoPrefs() {
@@ -99,10 +99,10 @@ public final class SmartRouting11Test {
 
     // ---- policy version ---------------------------------------------------------------------------
 
-    @Test public void newRoutesArePolicyTwoAndOldRecordsKeepTheirNumber() throws Exception {
-        assertEquals(2, SmartRouter.POLICY_VERSION);
+    @Test public void newRoutesArePolicyThreeAndOldRecordsKeepTheirNumber() throws Exception {
+        assertEquals(3, SmartRouter.POLICY_VERSION);
         signInChatGpt();
-        assertEquals(2, route(NORMAL).policy);
+        assertEquals(3, route(NORMAL).policy);
 
         AiSelection luna = AiSelection.of(Prefs.PROVIDER_CHATGPT, OrbitModelCatalog.LUNA, AiStrength.MEDIUM);
         JSONObject beta5 = new JSONObject().put("requested", "auto").put("policy", 1)
@@ -322,7 +322,7 @@ public final class SmartRouting11Test {
     @Test public void theSourceStatesThePolicyChangesWhereTheyLive() {
         String router = ComponentUninstallTest.readRepositoryFile(
                 "app/src/main/java/com/orbit/assistant/SmartRouter.java");
-        assertTrue(router.contains("POLICY_VERSION = 2"));
+        assertTrue(router.contains("POLICY_VERSION = 3"));
         assertTrue(router.contains("viaOpenRouter()"));
         List<String> curated = new ArrayList<>();
         for (SmartRouter.Candidate c : SmartRouter.CANDIDATES) {
