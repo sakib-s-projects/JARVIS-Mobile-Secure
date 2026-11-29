@@ -80,6 +80,8 @@ public class MainActivity extends Activity {
         RoutineTriggerScheduler.rescheduleAll(this);
         ReminderScheduler.rescheduleAll(this);
         OrbitUpdater.reconcilePendingInstall(this);
+        // Fetch only signed, allowlisted configuration; failure is non-blocking and uses cache/defaults.
+        MobileRemoteConfig.refresh(this);
         OrbitUpdateWorker.schedule(this);
         Window w = getWindow();
         w.setStatusBarColor(UiKit.BG);
