@@ -11,9 +11,9 @@ import java.util.regex.Pattern;
 final class LocalTimeRouter {
     private static final Pattern TIME = Pattern.compile(
             "(?iu)(\\bwhat(?:'s| is) the time\\b|\\bwhat time is it\\b|\\bcurrent time\\b|\\btime now\\b|\\btime\\b|"
-            + "কত\\s*বাজে|কয়টা\\s*বাজে|কয়টা\\s*বাজে|এখন\\s*কয়টা|এখন\\s*কয়টা|এখন\\s*সময়|এখন\\s*সময়|সময়\\s*কত|সময়\\s*কত)");
+            + "^\\s*time\\s*[?!.]*$|কত\\s*বাজে|কয়টা\\s*বাজে|কয়টা\\s*বাজে|এখন\\s*কয়টা|এখন\\s*কয়টা|এখন\\s*সময়|এখন\\s*সময়|সময়\\s*কত|সময়\\s*কত)");
     private static final Pattern DATE = Pattern.compile(
-            "(?iu)(\\bwhat(?:'s| is) (?:the )?date\\b|\\bwhat day is it\\b|\\btoday(?:'s)? date\\b|\\btoday\\b|\\bdate today\\b|"
+            "(?iu)(\\bwhat(?:'s| is) (?:the )?date\\b|\\bwhat day is it\\b|\\btoday(?:'s)? date\\b|\\bdate today\\b|"
             + "আজ\\s*কত\\s*তারিখ|আজকের\\s*তারিখ|আজ\\s*কি\\s*বার|আজ\\s*কী\\s*বার|আজ\\s*তারিখ)");
 
     private LocalTimeRouter() {}
