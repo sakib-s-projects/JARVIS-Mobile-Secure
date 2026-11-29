@@ -117,7 +117,7 @@ public final class OrbitRequestWorker extends Worker {
         }
 
         RequestOutcome outcome = performRequest(c, item, images, history,
-                item.selection, id, true, 4);
+                item.selection, id, true, 45);
         if (cancelled(c, id)) return Result.success();
 
         // Hosted search can occasionally return a short-lived capacity error even when ordinary
@@ -130,7 +130,7 @@ public final class OrbitRequestWorker extends Worker {
                 && ChatGptClient.shouldOfferHostedWebSearch(item.prompt)
                 && looksServerOverloaded(outcome.error)) {
             outcome = performRequest(c, item, images, history,
-                    item.selection, id, true, 2);
+                    item.selection, id, true, 20);
             if (cancelled(c, id)) return Result.success();
         }
 
@@ -325,7 +325,7 @@ public final class OrbitRequestWorker extends Worker {
     private RequestOutcome performRequest(Context c, PendingRequestStore.Item item,
                                           List<Bitmap> images, List<AssistantClient.History> history,
                                           AiSelection selection, String requestId,
-                                          boolean streamDeltas, int timeoutMinutes) {
+                                          boolean streamDeltas, int timeoutSeconds) {
         CountDownLatch latch = new CountDownLatch(1);
         AtomicReference<AssistantReply> replyRef = new AtomicReference<>();
         AtomicReference<String> errorRef = new AtomicReference<>();
@@ -399,7 +399,7 @@ public final class OrbitRequestWorker extends Worker {
                 });
 
         try {
-            if (!latch.await(timeoutMinutes, TimeUnit.MINUTES)) {
+            if (!latch.await(timeoutSeconds, TimeUnit.SECONDS)) {
                 return new RequestOutcome(null, "Orbit timed out while waiting for "
                         + AiProviders.forSelection(c, selection).displayName() + ".");
             }
