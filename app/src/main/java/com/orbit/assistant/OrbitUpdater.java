@@ -217,22 +217,31 @@ public final class OrbitUpdater {
         return new CheckResult(false, parsed);
     }
 
-    /** The Stable path, byte for byte the behaviour Orbit has always had. */
+    /**
+     * Stable discovery uses the bounded releases collection instead of /releases/latest.
+     * GitHub returns HTTP 404 from /latest when a repository has no published non-prerelease
+     * release; that is a normal first-release state, not a network outage. A bounded collection
+     * also lets us skip malformed recent entries while retaining the same strict manifest checks.
+     */
     private static Release findLatestStableRelease() throws Exception {
-        log("check_started", "latest_stable_release");
-        JSONObject releaseJson = readJson(OrbitEdition.latestReleaseApi(), MAX_JSON_BYTES);
-        if (releaseJson.optBoolean("draft", true) || releaseJson.optBoolean("prerelease", true)) {
-            throw new UpdateException("The latest GitHub release is not a stable published release.");
+        log("check_started", "bounded_stable_release_scan");
+        JSONArray releases = readJsonArray(OrbitEdition.releasesListApi(BETA_SCAN_PAGE_SIZE),
+                MAX_RELEASE_LIST_BYTES);
+        java.util.List<JSONObject> shortlist = shortlist(releases, Prefs.CHANNEL_STABLE);
+        java.util.List<Release> valid = new java.util.ArrayList<>();
+        int fetches = 0;
+        for (JSONObject release : shortlist) {
+            if (fetches >= MAX_MANIFEST_FETCHES) break;
+            fetches++;
+            String tag = release.optString("tag_name", "").trim();
+            try {
+                JSONObject manifest = fetchManifest(release, tag);
+                valid.add(evaluateCandidate(release, manifest, Prefs.CHANNEL_STABLE));
+            } catch (Exception e) {
+                log("candidate_rejected", diagnostic(e));
+            }
         }
-        String tag = releaseJson.optString("tag_name", "").trim();
-        if (!OrbitVersion.isStableTag(tag)) {
-            throw new UpdateException("The latest Orbit release tag is malformed.");
-        }
-        if (releaseJson.optJSONArray("assets") == null) {
-            throw new UpdateException("The latest Orbit release has no assets.");
-        }
-        JSONObject manifest = fetchManifest(releaseJson, tag);
-        return evaluateCandidate(releaseJson, manifest, Prefs.CHANNEL_STABLE);
+        return bestByVersionCode(valid);
     }
 
     /**
