@@ -48,8 +48,9 @@ public final class SmartRouter {
      * <p>1: Beta 5. 2 (0.8.3.0-beta.6, Smart Routing 1.1): the GPT-5.6 family joins the candidates
      * as same-tier alternatives to GPT-6 Luna and GPT-6.1 Sol plus Terra between them, OpenRouter
      * becomes an opt-in provider with a curated set of exact routes, and a direct route is
-     * preferred over the same tier through OpenRouter. Stored records keep the number they were
-     * written with; nothing reinterprets an old answer.
+     * preferred over the same tier through OpenRouter. 3 adds Gemini Flash as a metered, explicit-
+     * opt-in candidate. Stored records keep the number they were written with; nothing reinterprets
+     * an old answer.
      */
     public static final int POLICY_VERSION = 3;
 
