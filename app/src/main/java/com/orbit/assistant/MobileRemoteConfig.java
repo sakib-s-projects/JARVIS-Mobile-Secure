@@ -19,6 +19,7 @@ import java.security.Signature;
 import java.security.spec.X509EncodedKeySpec;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
@@ -114,8 +115,8 @@ public final class MobileRemoteConfig {
                     || !isBoolean(routing, "fallbackAllowed")) return false;
 
             String signatureB64 = envelope.getString("signature");
-            byte[] signatureBytes = android.util.Base64.decode(signatureB64, android.util.Base64.DEFAULT);
-            byte[] keyBytes = android.util.Base64.decode(PUBLIC_KEY_B64, android.util.Base64.DEFAULT);
+            byte[] signatureBytes = Base64.getDecoder().decode(signatureB64);
+            byte[] keyBytes = Base64.getDecoder().decode(PUBLIC_KEY_B64);
             PublicKey publicKey = KeyFactory.getInstance("RSA")
                     .generatePublic(new X509EncodedKeySpec(keyBytes));
             Signature verifier = Signature.getInstance("SHA256withRSA");
