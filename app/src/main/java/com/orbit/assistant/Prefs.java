@@ -36,6 +36,8 @@ public final class Prefs {
     /** Whether Auto may route to a provider (0.8.3.0-beta.5+). See {@link AutoPermissions}. */
     public static final String AUTO_USE_CHATGPT = "auto_use_chatgpt";
     public static final String AUTO_USE_LOCAL = "auto_use_local";
+    /** Gemini API can incur charges beyond its free quota: explicit Auto opt-in only. */
+    public static final String AUTO_USE_GEMINI = "auto_use_gemini";
     /** Separately billed: off until the user turns them on, and never restored from a backup. */
     public static final String AUTO_USE_ANTHROPIC = "auto_use_anthropic";
     public static final String AUTO_USE_XAI = "auto_use_xai";
@@ -305,6 +307,7 @@ public final class Prefs {
     public static final String PROVIDER_OPENROUTER = "openrouter";
     public static final String PROVIDER_ANTHROPIC = "anthropic";
     public static final String PROVIDER_XAI = "xai";
+    public static final String PROVIDER_GEMINI = "gemini";
 
     public static final String CHAT_TEXT_SMALL = "small";
     public static final String CHAT_TEXT_DEFAULT = "default";
@@ -408,14 +411,15 @@ public final class Prefs {
     }
 
     public static String provider(Context c) {
-        return normalizeProvider(get(c).getString(PROVIDER, PROVIDER_CHATGPT));
+        return normalizeProvider(get(c).getString(PROVIDER, PROVIDER_GEMINI));
     }
 
     /** Unknown stored provider ids resolve to ChatGPT rather than to undefined behavior. */
     public static String normalizeProvider(String provider) {
         if (PROVIDER_CHATGPT.equals(provider) || PROVIDER_RELAY.equals(provider) ||
                 PROVIDER_LOCAL.equals(provider) || PROVIDER_OPENROUTER.equals(provider)
-                || PROVIDER_ANTHROPIC.equals(provider) || PROVIDER_XAI.equals(provider)) return provider;
+                || PROVIDER_ANTHROPIC.equals(provider) || PROVIDER_XAI.equals(provider)
+                || PROVIDER_GEMINI.equals(provider)) return provider;
         return PROVIDER_CHATGPT;
     }
     public static String backendUrl(Context c) { return get(c).getString(BACKEND_URL, "").trim(); }

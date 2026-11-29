@@ -215,9 +215,26 @@ public final class SmartRoutingTest {
         assertTrue(AutoPermissions.allows(context, Prefs.PROVIDER_LOCAL));
         assertFalse(AutoPermissions.allows(context, Prefs.PROVIDER_ANTHROPIC));
         assertFalse(AutoPermissions.allows(context, Prefs.PROVIDER_XAI));
+        assertFalse("Gemini may incur charges beyond free quota", AutoPermissions.allows(context, Prefs.PROVIDER_GEMINI));
         assertFalse("the relay is never an Auto provider",
                 AutoPermissions.allows(context, Prefs.PROVIDER_RELAY));
         assertFalse(AutoPermissions.allows(context, Prefs.PROVIDER_OPENROUTER));
+    }
+
+    @Test public void geminiAutoPermissionIsOptInAndRoutesWhenEnabled() {
+        assertTrue(SecureStore.saveGeminiKey(context, "AIza-test-routing"));
+        assertFalse("saving a key never opts into metered Auto usage",
+                AutoPermissions.allows(context, Prefs.PROVIDER_GEMINI));
+        AutoPermissions.set(context, Prefs.PROVIDER_CHATGPT, false);
+        AutoPermissions.set(context, Prefs.PROVIDER_GEMINI, true);
+        SmartRouter.Route route = SmartRouter.route(context,
+                new SmartRouter.Request("Explain tides", 0, 0, 2_000, 200));
+        assertTrue(route.error, route.ok());
+        assertEquals(Prefs.PROVIDER_GEMINI, route.selection.provider);
+        assertEquals(OrbitModelCatalog.GEMINI_38_FLASH, route.selection.model);
+        SecureStore.clearGeminiKey(context);
+        assertFalse("removing the key revokes Gemini Auto permission",
+                AutoPermissions.allows(context, Prefs.PROVIDER_GEMINI));
     }
 
     @Test public void aConnectedProviderIsNotAnEnabledOne() {
@@ -273,6 +290,7 @@ public final class SmartRoutingTest {
         AiProviders.select(context, Prefs.PROVIDER_ANTHROPIC);
         assertFalse(AutoPermissions.allows(context, Prefs.PROVIDER_ANTHROPIC));
         assertFalse(AutoPermissions.allows(context, Prefs.PROVIDER_XAI));
+        assertFalse(AutoPermissions.allows(context, Prefs.PROVIDER_GEMINI));
     }
 
     @Test public void routingCannotChangeAPermission() throws Exception {
@@ -300,6 +318,7 @@ public final class SmartRoutingTest {
         assertTrue(backup.contains(Prefs.AI_DEFAULT_AUTO));
         assertFalse(backup.contains(Prefs.AUTO_USE_ANTHROPIC));
         assertFalse(backup.contains(Prefs.AUTO_USE_XAI));
+        assertFalse(backup.contains(Prefs.AUTO_USE_GEMINI));
     }
 
     // ---- resolution before queueing --------------------------------------------------------------
@@ -330,7 +349,7 @@ public final class SmartRoutingTest {
         assertEquals(LUNA_MEDIUM, item.selection);
         assertTrue(item.requestedSelection().isAuto());
         assertEquals(SmartRouter.NORMAL, item.route.reason);
-        assertEquals("a new Auto route is written with Smart Routing 1.1's policy", 2, item.route.policy);
+        assertEquals("Gemini Auto candidate uses policy 3", 3, item.route.policy);
 
         // Everything that might tempt a re-route changes underneath the queued request.
         AutoPermissions.set(context, Prefs.PROVIDER_CHATGPT, false);
@@ -577,6 +596,8 @@ public final class SmartRoutingTest {
     }
 
     @Test public void leavingAutoRestoresTheStrengthLastUsedWithThatModel() {
+        // This scenario exercises ChatGPT's remembered model, not the new-install provider.
+        AiSelections.setGlobalDefault(context, TERRA);
         ModelLibraryStore.rememberProviderDefault(context, TERRA_HIGH);
         AiSelectorDialog picker = AiSelectorDialog.forTest(context, AiSelection.AUTO);
         assertTrue(picker.offeredModels().contains(OrbitModelCatalog.GPT_5_6_TERRA));
