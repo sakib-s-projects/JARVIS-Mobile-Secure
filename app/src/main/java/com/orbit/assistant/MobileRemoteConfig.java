@@ -80,14 +80,8 @@ public final class MobileRemoteConfig {
             }
             JSONObject envelope = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
             if (!verifyEnvelope(envelope, now)) return;
-            JSONObject payload = new JSONObject();
-            Iterator<String> keys = envelope.keys();
-            while (keys.hasNext()) {
-                String key = keys.next();
-                if (!"signature".equals(key)) payload.put(key, envelope.get(key));
-            }
-            String serialized = payload.toString();
-            prefs.edit().putString(KEY_PAYLOAD, serialized).putLong(KEY_LAST_CHECK, now).commit();
+            // Keep the signed envelope intact so cached values can be re-verified before use.
+            prefs.edit().putString(KEY_PAYLOAD, envelope.toString()).putLong(KEY_LAST_CHECK, now).commit();
         } catch (Exception ignored) {
             // Keep last-known-good config and do not block app startup.
         } finally {
@@ -136,10 +130,19 @@ public final class MobileRemoteConfig {
             String cached = context.getApplicationContext()
                     .getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_PAYLOAD, null);
             if (cached == null) return fallback;
-            JSONObject payload = new JSONObject(cached);
-            if (Instant.parse(payload.getString("expiresAt")).toEpochMilli() <= System.currentTimeMillis())
-                return fallback;
-            JSONObject config = payload.getJSONObject("config");
+            return readBooleanFromEnvelope(new JSONObject(cached), key, fallback, System.currentTimeMillis());
+        } catch (Exception ignored) {
+            return fallback;
+        }
+    }
+
+    static boolean readBooleanFromEnvelope(JSONObject envelope, String key, boolean fallback, long nowMillis) {
+        if (!("maintenanceNoticeEnabled".equals(key)
+                || "remoteConfigStatusVisible".equals(key)
+                || "fallbackAllowed".equals(key))) return fallback;
+        if (!verifyEnvelope(envelope, nowMillis)) return fallback;
+        try {
+            JSONObject config = envelope.getJSONObject("config");
             if ("fallbackAllowed".equals(key))
                 return config.getJSONObject("routingPolicy").getBoolean(key);
             return config.getJSONObject("featureFlags").getBoolean(key);
