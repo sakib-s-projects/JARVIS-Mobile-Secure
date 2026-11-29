@@ -61,6 +61,17 @@ public class MobileRemoteConfigTest {
         assertTrue(MobileRemoteConfig.getBoolean(context, "unknownRemoteKey", true));
     }
 
+    @Test public void statusSummaryReportsOnlyVerifiedConfigVersion() throws Exception {
+        android.content.Context context = org.robolectric.RuntimeEnvironment.getApplication();
+        android.content.SharedPreferences prefs = context.getSharedPreferences(
+                "jarvis_mobile_remote_config", android.content.Context.MODE_PRIVATE);
+        prefs.edit().putString("verified_payload", liveSignedFixture().toString()).commit();
+        assertEquals("Signed remote configuration verified (v1)",
+                MobileRemoteConfig.getStatusSummary(context));
+        prefs.edit().clear().commit();
+        assertEquals("Built-in defaults active", MobileRemoteConfig.getStatusSummary(context));
+    }
+
     @Test public void rejectsTamperedLiveSignedEnvelope() throws Exception {
         JSONObject value = liveSignedFixture();
         value.getJSONObject("config").getJSONObject("routingPolicy").put("fallbackAllowed", false);
