@@ -79,7 +79,7 @@ public final class MobileRemoteConfig {
                 bytes = output.toByteArray();
             }
             JSONObject envelope = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
-            if (!verifyEnvelope(envelope, now)) return;
+            if (!verifyEnvelope(envelope, now) || !isNotRollback(envelope, prefs)) return;
             // Keep the signed envelope intact so cached values can be re-verified before use.
             prefs.edit().putString(KEY_PAYLOAD, envelope.toString()).putLong(KEY_LAST_CHECK, now).commit();
         } catch (Exception ignored) {
@@ -133,6 +133,23 @@ public final class MobileRemoteConfig {
             return readBooleanFromEnvelope(new JSONObject(cached), key, fallback, System.currentTimeMillis());
         } catch (Exception ignored) {
             return fallback;
+        }
+    }
+
+    static boolean isNotRollback(JSONObject incoming, SharedPreferences prefs) {
+        try {
+            String cached = prefs.getString(KEY_PAYLOAD, null);
+            if (cached == null) return true;
+            JSONObject previous = new JSONObject(cached);
+            int incomingVersion = incoming.getInt("configVersion");
+            int previousVersion = previous.getInt("configVersion");
+            if (incomingVersion < previousVersion) return false;
+            if (incomingVersion > previousVersion) return true;
+            long incomingIssued = Instant.parse(incoming.getString("issuedAt")).toEpochMilli();
+            long previousIssued = Instant.parse(previous.getString("issuedAt")).toEpochMilli();
+            return incomingIssued >= previousIssued;
+        } catch (Exception ignored) {
+            return true;
         }
     }
 
