@@ -35,8 +35,8 @@ import java.util.concurrent.Executors;
  */
 public final class MobileRemoteConfig {
     private static final String ENDPOINT =
-            "https://jarvis-ai-connection-staging.sakib468932.workers.dev/api/mobile/config";
-    private static final String PUBLIC_KEY_B64 = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAp9VaVrQ5OcaDkRrA30fPgccQaNDX0fa1asOtwy3kr1GhjRlTYFDhUCcriUp/nZ6OkaEFq2hYnfXFfSWjiRbxcOj6n/PtrtdiO2/POQhZaf3r7iT4Tf7ovjaZcWC1fMG248rx/LnRAbiaWt58r1+5l5ICnW+N9zOZbAoRcoIUXOQRi1k3fmOgAR0GFYlUs/BBH956Njah90zvY9701pbdDy+3BKrFco9Fr7V4aPmBfRD9kmc3uMY/owRtgEUzJnuwcr+hrGHnMX5jVeooTHbY2jfVSU6Da9vTXSTm7nHIrpd2LYv4cdEd3g7YpcuWZb8KSYmDCvNmq/goDASbPtMLqwIDAQAB";
+            "https://a0f6fcde-jarvis-ai-connection-staging.sakib468932.workers.dev/api/mobile/config";
+    private static final String PUBLIC_KEY_B64 = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAr/OPdlLXH7aQYPFedNl3WV69+zmGaECyrKNlxzy59iWz2WfeoTU6ODr017idX6bpZRCQOsN3mV+SJ1L1VRtlczOeCwVwebVF65BFdd6YWu2u/gZ0FitjYiLKotE3/bMN5DsDevax9BkNbuW8jSZmCFoaXb88LTsc4SuoljHA8/4fWsyrrnFxj4PxBVcFGEK7t6mraIRJP+SCZEicSeZk+BmP1JZqWX6sqR92jzm0AHr/iS2rQcgp1bUUpn2uFJkSsrUaasA8fex1IeRwybtge1kwzikj9hLAoYwyak0l2YP+att4z7j+hTg3uC/arhQ5S8O1p8sS2hyZwQZVj+5omwIDAQAB";
     private static final String PREFS = "jarvis_mobile_remote_config";
     private static final String KEY_PAYLOAD = "verified_payload";
     private static final String KEY_LAST_CHECK = "last_check_ms";
