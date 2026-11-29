@@ -27,6 +27,34 @@ public class MobileRemoteConfigTest {
                 .put("signature", "AA==");
     }
 
+    private JSONObject liveSignedFixture() throws Exception {
+        return new JSONObject("{\"schemaVersion\":1,\"configVersion\":1,"
+                + "\"issuedAt\":\"2026-11-29T16:24:41.586Z\","
+                + "\"expiresAt\":\"2026-12-06T16:24:41.586Z\","
+                + "\"minimumAppVersionCode\":0,\"channel\":\"stable\","
+                + "\"config\":{\"featureFlags\":{\"maintenanceNoticeEnabled\":false,"
+                + "\"remoteConfigStatusVisible\":false},\"routingPolicy\":{\"fallbackAllowed\":true}},"
+                + "\"signature\":\"K5+FWjl0D2jDAsib4QkPqQHcra0f7EfMy3vnwQA3Z5bxTLhlH0RpFXgiqCcrBKrKBQj9kQWgK+x7Veo4MRolM3hD29k/bRP0wwZLu75BJkXFPNjVga4ORTPTrGPoyW+THf4IvmuccaFFheLc4Kb0zvJGSzgIOQRdH2FX5SmsvV/9/PlBKCdPZ+wSjbyzNTjn+mDua6l9tC35tjMsnryjbHFS20k3Ev1rco5Se6qi/9fu50kzDnGGpXETojcN4xo7UbUpNLII6trTAuHQJUE98ETOyLsmqpmdka2yb91lCGouxIzIqsBhUfc3OkoCLsu6kk78GV9MCaGo6jZkBFTcUw==\"}");
+    }
+
+    @Test public void acceptsLiveSignedWorkerEnvelope() throws Exception {
+        JSONObject value = liveSignedFixture();
+        long now = 1795970400000L;
+        assertTrue(MobileRemoteConfig.verifyEnvelope(value, now));
+        assertFalse(MobileRemoteConfig.readBooleanFromEnvelope(
+                value, "maintenanceNoticeEnabled", true, now));
+        assertFalse(MobileRemoteConfig.readBooleanFromEnvelope(
+                value, "remoteConfigStatusVisible", true, now));
+        assertTrue(MobileRemoteConfig.readBooleanFromEnvelope(
+                value, "fallbackAllowed", false, now));
+    }
+
+    @Test public void rejectsTamperedLiveSignedEnvelope() throws Exception {
+        JSONObject value = liveSignedFixture();
+        value.getJSONObject("config").getJSONObject("routingPolicy").put("fallbackAllowed", false);
+        assertFalse(MobileRemoteConfig.verifyEnvelope(value, 1795970400000L));
+    }
+
     @Test public void rejectsUnsignedOrInvalidSignaturePayload() throws Exception {
         assertFalse(MobileRemoteConfig.verifyEnvelope(payload(), 1795910400000L));
     }
