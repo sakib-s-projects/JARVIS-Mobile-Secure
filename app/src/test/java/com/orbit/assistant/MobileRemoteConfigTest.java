@@ -49,6 +49,18 @@ public class MobileRemoteConfigTest {
                 value, "fallbackAllowed", false, now));
     }
 
+    @Test public void publicGetterReadsOnlyTheVerifiedCachedEnvelope() throws Exception {
+        android.content.Context context = org.robolectric.RuntimeEnvironment.getApplication();
+        android.content.SharedPreferences prefs = context.getSharedPreferences(
+                "jarvis_mobile_remote_config", android.content.Context.MODE_PRIVATE);
+        prefs.edit().putString("verified_payload", liveSignedFixture().toString()).commit();
+
+        assertFalse(MobileRemoteConfig.getBoolean(context, "maintenanceNoticeEnabled", true));
+        assertFalse(MobileRemoteConfig.getBoolean(context, "remoteConfigStatusVisible", true));
+        assertTrue(MobileRemoteConfig.getBoolean(context, "fallbackAllowed", false));
+        assertTrue(MobileRemoteConfig.getBoolean(context, "unknownRemoteKey", true));
+    }
+
     @Test public void rejectsTamperedLiveSignedEnvelope() throws Exception {
         JSONObject value = liveSignedFixture();
         value.getJSONObject("config").getJSONObject("routingPolicy").put("fallbackAllowed", false);
