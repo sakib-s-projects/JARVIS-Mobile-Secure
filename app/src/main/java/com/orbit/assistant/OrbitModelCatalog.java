@@ -273,7 +273,7 @@ public final class OrbitModelCatalog {
     public static List<String> currentModelIds() {
         List<String> ids = new ArrayList<>();
         for (String provider : new String[]{Prefs.PROVIDER_CHATGPT, Prefs.PROVIDER_ANTHROPIC,
-                Prefs.PROVIDER_XAI, Prefs.PROVIDER_RELAY, Prefs.PROVIDER_LOCAL}) {
+                Prefs.PROVIDER_XAI, Prefs.PROVIDER_GEMINI, Prefs.PROVIDER_RELAY, Prefs.PROVIDER_LOCAL}) {
             for (AiModelSpec spec : modelsFor(provider)) if (!ids.contains(spec.id)) ids.add(spec.id);
         }
         return ids;
