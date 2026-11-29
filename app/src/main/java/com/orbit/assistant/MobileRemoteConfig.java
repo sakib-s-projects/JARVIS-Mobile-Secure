@@ -48,11 +48,16 @@ public final class MobileRemoteConfig {
     private MobileRemoteConfig() {}
 
     public static void refresh(Context context) {
-        Context app = context.getApplicationContext();
-        EXECUTOR.execute(() -> refreshNow(app));
+        refresh(context, null);
     }
 
-    private static void refreshNow(Context context) {
+    /** Optional UI callback after a newly fetched, verified envelope is safely cached. */
+    public static void refresh(Context context, Runnable onVerifiedUpdate) {
+        Context app = context.getApplicationContext();
+        EXECUTOR.execute(() -> refreshNow(app, onVerifiedUpdate));
+    }
+
+    private static void refreshNow(Context context, Runnable onVerifiedUpdate) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         long now = System.currentTimeMillis();
         if (now - prefs.getLong(KEY_LAST_CHECK, 0L) < REFRESH_INTERVAL_MS) return;
@@ -81,7 +86,9 @@ public final class MobileRemoteConfig {
             JSONObject envelope = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
             if (!verifyEnvelope(envelope, now) || !isNotRollback(envelope, prefs)) return;
             // Keep the signed envelope intact so cached values can be re-verified before use.
-            prefs.edit().putString(KEY_PAYLOAD, envelope.toString()).putLong(KEY_LAST_CHECK, now).commit();
+            boolean saved = prefs.edit().putString(KEY_PAYLOAD, envelope.toString())
+                    .putLong(KEY_LAST_CHECK, now).commit();
+            if (saved && onVerifiedUpdate != null) onVerifiedUpdate.run();
         } catch (Exception ignored) {
             // Keep last-known-good config and do not block app startup.
         } finally {
