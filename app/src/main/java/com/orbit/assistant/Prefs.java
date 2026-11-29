@@ -36,6 +36,8 @@ public final class Prefs {
     /** Whether Auto may route to a provider (0.8.3.0-beta.5+). See {@link AutoPermissions}. */
     public static final String AUTO_USE_CHATGPT = "auto_use_chatgpt";
     public static final String AUTO_USE_LOCAL = "auto_use_local";
+    /** Gemini API can incur charges beyond its free quota: explicit Auto opt-in only. */
+    public static final String AUTO_USE_GEMINI = "auto_use_gemini";
     /** Separately billed: off until the user turns them on, and never restored from a backup. */
     public static final String AUTO_USE_ANTHROPIC = "auto_use_anthropic";
     public static final String AUTO_USE_XAI = "auto_use_xai";
