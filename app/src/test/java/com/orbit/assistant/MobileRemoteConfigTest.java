@@ -64,4 +64,28 @@ public class MobileRemoteConfigTest {
         assertTrue(MobileRemoteConfig.readBooleanFromEnvelope(
                 payload(), "unrecognizedSetting", true, 1795910400000L));
     }
+
+    @Test public void rejectsConfigVersionRollback() throws Exception {
+        android.content.Context context = org.robolectric.RuntimeEnvironment.getApplication();
+        android.content.SharedPreferences prefs = context.getSharedPreferences(
+                "jarvis_mobile_remote_config", android.content.Context.MODE_PRIVATE);
+        prefs.edit().putString("verified_payload", new JSONObject()
+                .put("configVersion", 2)
+                .put("issuedAt", "2026-11-29T10:00:00.000Z").toString()).commit();
+        JSONObject older = new JSONObject().put("configVersion", 1)
+                .put("issuedAt", "2026-11-29T11:00:00.000Z");
+        assertFalse(MobileRemoteConfig.isNotRollback(older, prefs));
+    }
+
+    @Test public void rejectsOlderIssueTimeForSameConfigVersion() throws Exception {
+        android.content.Context context = org.robolectric.RuntimeEnvironment.getApplication();
+        android.content.SharedPreferences prefs = context.getSharedPreferences(
+                "jarvis_mobile_remote_config", android.content.Context.MODE_PRIVATE);
+        prefs.edit().putString("verified_payload", new JSONObject()
+                .put("configVersion", 1)
+                .put("issuedAt", "2026-11-29T12:00:00.000Z").toString()).commit();
+        JSONObject replay = new JSONObject().put("configVersion", 1)
+                .put("issuedAt", "2026-11-29T11:00:00.000Z");
+        assertFalse(MobileRemoteConfig.isNotRollback(replay, prefs));
+    }
 }
