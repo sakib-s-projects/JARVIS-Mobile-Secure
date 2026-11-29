@@ -548,7 +548,7 @@ public final class OpenRouterConnectTest {
                 SmartRouter.POLICY_VERSION, "");
         List<String> rows = rows(ResponseDetails.sentWith(OR_SONNET).withRoute(route));
         assertEquals(Arrays.asList("Selection=Auto", "Provider=OpenRouter", "Model=Claude Sonnet 5.5",
-                "Strength=High", "Why=Normal conversation", "Router policy=2"), rows);
+                "Strength=High", "Why=Normal conversation", "Router policy=3"), rows);
     }
 
     private static List<String> rows(ResponseDetails d) {
