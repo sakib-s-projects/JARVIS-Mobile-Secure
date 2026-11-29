@@ -349,7 +349,7 @@ public final class SmartRoutingTest {
         assertEquals(LUNA_MEDIUM, item.selection);
         assertTrue(item.requestedSelection().isAuto());
         assertEquals(SmartRouter.NORMAL, item.route.reason);
-        assertEquals("a new Auto route is written with Smart Routing 1.1's policy", 2, item.route.policy);
+        assertEquals("Gemini Auto candidate uses policy 3", 3, item.route.policy);
 
         // Everything that might tempt a re-route changes underneath the queued request.
         AutoPermissions.set(context, Prefs.PROVIDER_CHATGPT, false);
