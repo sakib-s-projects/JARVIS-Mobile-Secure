@@ -129,6 +129,22 @@ public final class MobileRemoteConfig {
         }
     }
 
+    /** A non-sensitive, display-only summary of the currently trusted config source. */
+    public static String getStatusSummary(Context context) {
+        try {
+            String cached = context.getApplicationContext()
+                    .getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_PAYLOAD, null);
+            if (cached == null) return "Built-in defaults active";
+            JSONObject envelope = new JSONObject(cached);
+            if (!verifyEnvelope(envelope, System.currentTimeMillis()))
+                return "Built-in defaults active";
+            return "Signed remote configuration verified (v"
+                    + envelope.getInt("configVersion") + ")";
+        } catch (Exception ignored) {
+            return "Built-in defaults active";
+        }
+    }
+
     public static boolean getBoolean(Context context, String key, boolean fallback) {
         if (!("maintenanceNoticeEnabled".equals(key)
                 || "remoteConfigStatusVisible".equals(key)
