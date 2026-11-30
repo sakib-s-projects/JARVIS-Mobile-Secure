@@ -1,4 +1,4 @@
-name: Candidate Orbit APK
+name: Candidate JARVIS APK
 
 # Builds an installable, permanently signed Orbit APK from a candidate branch so a device-specific
 # interaction fix can be tested on real hardware BEFORE anything is published.
@@ -18,11 +18,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: orbit-candidate-${{ github.ref }}
+  group: jarvis-candidate-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   EXPECTED_PACKAGE_NAME: com.orbit.assistant
+  EXPECTED_COMPONENT_PACKAGE_NAME: com.orbit.assistant.local
   EXPECTED_CERT_SHA256: 84:D3:41:4B:60:EA:65:74:E0:A0:E2:72:18:84:F4:D8:F8:9D:39:09:AA:72:64:3F:CE:F0:2C:14:93:A0:68:8F
 
 jobs:
@@ -99,7 +100,7 @@ jobs:
           ORBIT_RELEASE_KEY_ALIAS: ${{ secrets.ORBIT_RELEASE_KEY_ALIAS }}
         run: ./gradlew --no-daemon clean assembleRelease
 
-      - name: Verify candidate APK
+      - name: Verify candidate APKs
         id: verify
         shell: bash
         env:
@@ -107,81 +108,75 @@ jobs:
           EXPECTED_VERSION_CODE: ${{ steps.source.outputs.version_code }}
         run: |
           set -euo pipefail
-          apk_path="app/build/outputs/apk/release/app-release.apk"
-          if [[ ! -f "${apk_path}" ]]; then
-            echo "::error::Candidate APK was not produced."
-            exit 1
-          fi
-
           build_tools_dir="$(find "${ANDROID_HOME}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           aapt="${build_tools_dir}/aapt"
           apksigner="${build_tools_dir}/apksigner"
-          if [[ ! -x "${aapt}" || ! -x "${apksigner}" ]]; then
-            echo "::error::Required Android APK verification tools are unavailable."
-            exit 1
-          fi
-
-          package_line="$("${aapt}" dump badging "${apk_path}" | grep -m 1 '^package:')"
-          actual_package="$(awk -F"'" '{print $2}' <<< "${package_line}")"
-          actual_version_code="$(awk -F"'" '{print $4}' <<< "${package_line}")"
-          actual_version_name="$(awk -F"'" '{print $6}' <<< "${package_line}")"
-
-          if [[ "${actual_package}" != "${EXPECTED_PACKAGE_NAME}" ]]; then
-            echo "::error::APK package name verification failed."
-            exit 1
-          fi
-          if [[ "${actual_version_name}" != "${EXPECTED_VERSION_NAME}" || "${actual_version_code}" != "${EXPECTED_VERSION_CODE}" ]]; then
-            echo "::error::APK version verification failed."
-            exit 1
-          fi
-
-          # The candidate has to be signed with the permanent JARVIS certificate used by future releases.
-          # It cannot update an older installation signed with the retired legacy certificate.
-          signature_report="${RUNNER_TEMP}/orbit-apksigner-report.txt"
-          "${apksigner}" verify --verbose --print-certs "${apk_path}" > "${signature_report}" 2>&1
-          signer_count="$(grep -ciF 'certificate SHA-256 digest:' "${signature_report}" || true)"
-          actual_cert="$(grep -iF 'certificate SHA-256 digest:' "${signature_report}" | head -n 1 | sed 's/.*digest:[[:space:]]*//' || true)"
-          normalized_actual_cert="$(tr -d ':' <<< "${actual_cert}" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
-          normalized_expected_cert="$(tr -d ':' <<< "${EXPECTED_CERT_SHA256}" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
-          display_actual_cert="$(sed 's/../&:/g; s/:$//' <<< "${normalized_actual_cert}" | tr '[:lower:]' '[:upper:]')"
-          echo "Detected APK signer count: ${signer_count}"
-          echo "Detected certificate SHA-256: ${display_actual_cert:-unavailable}"
-          if [[ "${signer_count}" != '1' ]]; then
-            echo "::error::APK signer-count verification failed."
-            exit 1
-          fi
-          if [[ "${normalized_actual_cert}" != "${normalized_expected_cert}" ]]; then
-            echo "::error::APK signing certificate verification failed."
-            exit 1
-          fi
-
+          expected_cert="$(tr -d ':' <<< "${EXPECTED_CERT_SHA256}" | tr '[:upper:]' '[:lower:]')"
           output_dir="${GITHUB_WORKSPACE}/candidate-assets"
           short_sha="$(git rev-parse --short=12 HEAD)"
-          output_apk="${output_dir}/Orbit-Candidate-v${EXPECTED_VERSION_NAME}-${short_sha}.apk"
           mkdir -p "${output_dir}"
-          cp "${apk_path}" "${output_apk}"
+
+          verify_apk() {
+            local apk_path="$1" expected_package="$2" output_name="$3"
+            if [[ ! -s "${apk_path}" ]]; then
+              echo "::error::Candidate APK is missing: ${apk_path}"
+              return 1
+            fi
+            local package_line actual_package actual_version_code actual_version_name report signer_count actual_cert
+            package_line="$("${aapt}" dump badging "${apk_path}" | grep -m 1 '^package:')"
+            actual_package="$(awk -F"'" '{print $2}' <<< "${package_line}")"
+            actual_version_code="$(awk -F"'" '{print $4}' <<< "${package_line}")"
+            actual_version_name="$(awk -F"'" '{print $6}' <<< "${package_line}")"
+            if [[ "${actual_package}" != "${expected_package}" ]]; then
+              echo "::error::Unexpected package in ${apk_path}: ${actual_package}"
+              return 1
+            fi
+            if [[ "${actual_version_name}" != "${EXPECTED_VERSION_NAME}" || "${actual_version_code}" != "${EXPECTED_VERSION_CODE}" ]]; then
+              echo "::error::Version mismatch in ${apk_path}."
+              return 1
+            fi
+            report="${RUNNER_TEMP}/$(basename "${apk_path}").apksigner.txt"
+            "${apksigner}" verify --verbose --print-certs "${apk_path}" > "${report}" 2>&1
+            signer_count="$(grep -ciF 'certificate SHA-256 digest:' "${report}" || true)"
+            actual_cert="$(grep -iF 'certificate SHA-256 digest:' "${report}" | head -n 1 | sed 's/.*digest:[[:space:]]*//' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+            if [[ "${signer_count}" != '1' || "${actual_cert}" != "${expected_cert}" ]]; then
+              echo "::error::Signer count or certificate verification failed for ${apk_path}."
+              return 1
+            fi
+            cp "${apk_path}" "${output_dir}/${output_name}"
+            echo "Verified package ${expected_package}, version ${actual_version_name} (${actual_version_code}), and permanent JARVIS signer."
+          }
+
+          app_name="JARVIS-Candidate-v${EXPECTED_VERSION_NAME}-${short_sha}.apk"
+          local_name="JARVIS-Local-Component-v${EXPECTED_VERSION_NAME}-${short_sha}.apk"
+          verify_apk "app/build/outputs/apk/release/app-release.apk" "${EXPECTED_PACKAGE_NAME}" "${app_name}"
+          verify_apk "local/build/outputs/apk/release/local-release.apk" "${EXPECTED_COMPONENT_PACKAGE_NAME}" "${local_name}"
+
           (
             cd "${output_dir}"
-            sha256sum "$(basename "${output_apk}")" > "$(basename "${output_apk}").sha256"
+            sha256sum "${app_name}" "${local_name}" > SHA256SUMS.txt
           )
-
+          app_sha="$(awk 'NR==1 {print $1}' "${output_dir}/SHA256SUMS.txt")"
+          local_sha="$(awk 'NR==2 {print $1}' "${output_dir}/SHA256SUMS.txt")"
           {
-            echo "Orbit Assistant candidate build"
+            echo "JARVIS Assistant candidate build"
             echo "branch: ${GITHUB_REF_NAME}"
             echo "commit: $(git rev-parse HEAD)"
-            echo "versionName: ${actual_version_name}"
-            echo "versionCode: ${actual_version_code}"
-            echo "package: ${actual_package}"
+            echo "versionName: ${EXPECTED_VERSION_NAME}"
+            echo "versionCode: ${EXPECTED_VERSION_CODE}"
+            echo "appPackage: ${EXPECTED_PACKAGE_NAME}"
+            echo "componentPackage: ${EXPECTED_COMPONENT_PACKAGE_NAME}"
             echo "certificateSha256: ${EXPECTED_CERT_SHA256}"
-            echo "apkSha256: $(sha256sum "${output_apk}" | awk '{print $1}')"
+            echo "appApkSha256: ${app_sha}"
+            echo "componentApkSha256: ${local_sha}"
             echo
-            echo "This is a candidate build for physical testing only."
-            echo "It is signed with the permanent JARVIS certificate for future releases."
+            echo "Both APKs are signed with the permanent JARVIS certificate."
+            echo "This candidate is for physical testing only and has not been published."
             echo "It cannot update an installation signed with the retired legacy certificate."
-            echo "It has not been published and the in-app updater does not know about it."
+            echo "Export and verify a portable app backup before any uninstall or clean migration."
           } > "${output_dir}/CANDIDATE-INFO.txt"
 
-          echo "artifact_name=Orbit-Candidate-${EXPECTED_VERSION_NAME}-${short_sha}" >> "${GITHUB_OUTPUT}"
+          echo "artifact_name=JARVIS-Candidate-${EXPECTED_VERSION_NAME}-${short_sha}" >> "${GITHUB_OUTPUT}"
           echo "output_dir=${output_dir}" >> "${GITHUB_OUTPUT}"
 
       - name: Upload candidate artifact
