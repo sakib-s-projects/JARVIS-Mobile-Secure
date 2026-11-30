@@ -80,6 +80,17 @@ jobs:
       - name: Run relay security tests
         run: python -m unittest discover -s server -p 'test_*.py'
 
+  remote-config-live-staging:
+    name: Signed Remote Config live staging verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Verify live endpoint pinned by Android client
+        run: python3 scripts/verify_mobile_remote_config.py
+
   android-10-emulator:
     name: Android 10 (API 29) end-to-end instrumented tests
     runs-on: ubuntu-latest
