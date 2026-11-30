@@ -363,8 +363,13 @@ public final class ChatSwipeActionTest {
     /** Pinning does not pretend the chat just happened. */
     @Test public void pinningDoesNotDisturbRecentOrdering() {
         String older = chat("Older", "first");
-        String newer = chat("Newer", "second");
         long olderAt = ConversationStore.load(context, older).updatedAt;
+        // The fixture writes timestamps in milliseconds. Wait for the clock to advance so
+        // this ordering assertion tests ordering, not two chats created in the same millisecond.
+        while (System.currentTimeMillis() <= olderAt) {
+            SystemClock.sleep(1);
+        }
+        String newer = chat("Newer", "second");
 
         ConversationStore.setPinned(context, older, true);
         assertEquals("pinning is not activity", olderAt,
