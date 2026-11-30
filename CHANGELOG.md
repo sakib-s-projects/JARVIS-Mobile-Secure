@@ -4,8 +4,9 @@ This is the canonical version-by-version patch history for JARVIS Assistant. Eac
 
 Historical entries through v0.5.11.3 were reconstructed from the original Orbit development conversation. Entries from v0.5.11.4 onward are maintained as part of the source-release workflow.
 
-- **v0.8.5.2**: Internal signed in-place updater validation candidate; advances version code to 824 without changing user data or backup schema.
-  - Keeps the main app and optional local component versioned together and verifies the permanent JARVIS signing identity.
+- **v0.8.5.2**: Internal signed full-integration candidate; advances version code to 824 without changing user data or backup schema.
+  - Integrates H-1 updater hardening, H-2 Gemini provider and sign-in hardening, and H-3 memory/context and relay security work on an isolated candidate branch.
+  - Keeps the main app and optional local component versioned together and verifies the permanent JARVIS signing identity; this candidate is not a published release.
 
 - **v0.8.5.1**: Restores the verified first-release updater flow and prepares the first signed update test.
   - Stable update discovery now scans a bounded list of published releases, so an empty release catalogue is shown as a normal first-release state instead of HTTP 404.
