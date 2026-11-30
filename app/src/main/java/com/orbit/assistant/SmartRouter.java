@@ -48,10 +48,11 @@ public final class SmartRouter {
      * <p>1: Beta 5. 2 (0.8.3.0-beta.6, Smart Routing 1.1): the GPT-5.6 family joins the candidates
      * as same-tier alternatives to GPT-6 Luna and GPT-6.1 Sol plus Terra between them, OpenRouter
      * becomes an opt-in provider with a curated set of exact routes, and a direct route is
-     * preferred over the same tier through OpenRouter. Stored records keep the number they were
-     * written with; nothing reinterprets an old answer.
+     * preferred over the same tier through OpenRouter. 3 adds Gemini Flash as a metered, explicit-
+     * opt-in candidate. Stored records keep the number they were written with; nothing reinterprets
+     * an old answer.
      */
-    public static final int POLICY_VERSION = 2;
+    public static final int POLICY_VERSION = 3;
 
     /** What a stored routing record without a policy number was written by: Beta 5's first policy. */
     static final int FIRST_POLICY = 1;
@@ -114,6 +115,8 @@ public final class SmartRouter {
      */
     static final List<Candidate> CANDIDATES = Collections.unmodifiableList(Arrays.asList(
             new Candidate(Prefs.PROVIDER_LOCAL, OrbitModelCatalog.ORBIT_LOCAL, 0, -1, -1, -1),
+            // Gemini is separately metered beyond its free quota; Auto requires explicit opt-in.
+            new Candidate(Prefs.PROVIDER_GEMINI, OrbitModelCatalog.GEMINI_38_FLASH, 0, 0, 2, 3),
             new Candidate(Prefs.PROVIDER_CHATGPT, OrbitModelCatalog.LUNA, 0, 0, 2, 3),
             new Candidate(Prefs.PROVIDER_CHATGPT, OrbitModelCatalog.SOL, 3, 2, 0, 0),
             new Candidate(Prefs.PROVIDER_CHATGPT, OrbitModelCatalog.GPT_5_6_LUNA, 0, 0, 2, 3),
