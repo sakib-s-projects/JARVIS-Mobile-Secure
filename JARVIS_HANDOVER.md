@@ -1,83 +1,129 @@
 # JARVIS Project Handover
 
 > Last updated: 2026-11-30  
-> Purpose: compact, durable checkpoint so work can continue in a fresh ChatGPT conversation without replaying long chat history. Update this file after each significant milestone and include it in the source ZIP.
+> Purpose: durable checkpoint for continuing work in a fresh ChatGPT conversation. Keep this file current and include it in source ZIPs.
 
-## Project identity and working rules
+## Project identity and non-negotiable rules
 
 - Project: JARVIS Android Assistant.
-- Active repository: `sakib-s-projects/JARVIS-Mobile-Secure`.
-- Current integration branch: `h1-main-port`.
-- Current working branch: `h1-updater-404-release-test`.
-- User wants the existing GitHub source continued; do not rebuild from the APK.
+- Repository: `sakib-s-projects/JARVIS-Mobile-Secure`.
+- Continue the existing GitHub source; never rebuild the project from an APK.
+- User-facing branding should say JARVIS. Preserve package IDs, storage keys, signing IDs, and compatibility-sensitive internals unless a tested migration is prepared.
 - Prefer free solutions. Do not require paid Claude API or paid audits.
-- Bangla-first user communication; concise, action-oriented progress reports.
-- Never merge, publish a Release, change production configuration, or delete/overwrite user data without explicit approval.
-- Never ask the user to uninstall an existing APK without first proving a safe data-preserving migration path.
-- Visible product branding should say JARVIS. Do not blindly rename package IDs, application IDs, storage keys, signing-secret names, or other compatibility-sensitive identifiers; migrate those only with a tested plan.
+- Bangla-first, concise, action-oriented user communication.
+- Never merge a PR, publish a GitHub Release, deploy a production Worker, alter production configuration, or make a risky data change without explicit approval.
+- Never ask the user to uninstall an installed APK unless a safe, data-preserving migration path is proven.
+- Never put API keys, tokens, passwords, keystore files, signing key material, or user data in this file.
 
-## Current work: H-1 updater first-release 404 fix
+## Branch strategy
 
-- PR: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/pull/10
-- Title: H-1: Restore first-release updater fix and prepare signed v0.8.5.1 update test
-- State at checkpoint: OPEN, DRAFT, UNMERGED; mergeable was reported true.
-- Working branch: `h1-updater-404-release-test`.
-- Source commit tested: `ae66bd04092cf440722e9fe823808d464c433a37`.
-- App and Local versions are synchronized to `0.8.5.1 (823)`.
+- Tested integration branch: `integration/jarvis-full-stack-0.8.5.2`
+  - Current recorded SHA: `5ff4a098e86d18b860dd95a156d452715c3100e0`
+  - Contains the deliberate H-1 + H-2 + H-3 integration.
+- Candidate branch: `candidate/full-integration-0.8.5.2-test`
+  - Candidate SHA: `c5c524cf17d05d2266e490b4b6409b7272daff07`
+  - Candidate version: `0.8.5.2`, versionCode `824`.
+- Future feature work must branch from the integration branch, not from an isolated old feature branch.
+- Review and integrate features into a fresh integration branch, resolve conflicts manually, run the full quality/security/Android 10 test suite, then build a candidate from that exact integration commit.
+- Preserve source branches and draft PRs for traceability. Never assume separate branches are automatically combined.
 
-### Changes in PR #10
+## H-1 / H-2 / H-3 integrated scope
 
-- Stable updater discovery uses a bounded scan of the verified release catalogue rather than the `/releases/latest` endpoint, which returns 404 when no published release exists.
-- Empty catalogue is presented as a normal first-release state: “No verified Stable release is published yet. Updates will appear here after an official release is available.”
-- HTTP 429, HTTP 5xx, and network errors remain errors; they must not be misreported as an empty catalogue.
-- Version assertions were aligned to `0.8.5.1 (823)`.
+- H-1 updater hardening: bounded Stable release discovery, first-release/empty-catalogue handling, HTTP/network error distinction, redirect limit of five, release manifest/hash/package/version/certificate verification.
+- H-2 AI provider hardening: Gemini provider restored and first in provider order, Gemini default for new installs, encrypted API key storage, quota fallback, and Auto Routing permission model.
+- H-3 memory/context and relay security: prompt-injection hardening, untrusted context escaping, authenticated Cloudflare relay integration, and security regression tests.
+- Do not claim Gemini Live WebSocket transport is restored; the current app uses Android SpeechRecognizer/TTS rather than the earlier Gemini Live transport.
 
-### CI status
+### Integration test runs
 
-- Workflow run: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/46380237686
-- Run ID: `46380237686`.
-- Result at checkpoint: completed successfully for commit `ae66bd04092cf440722e9fe823808d464c433a37`.
-- Successful jobs reported:
-  - Relay prompt-context security tests
-  - Local unit tests, lint, and debug build
-  - App unit tests, lint, and debug build
-  - Android 10 (API 29) emulator E2E tests
-- Recheck CI after any subsequent commit; this run does not validate later changes.
+- H-1/H-2/H-3 security integration: Run #46452432307  
+  https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/46452432307
+- Full quality and Android 10/API 29 E2E: Run #46452432352  
+  https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/46452432352
+- Both runs completed successfully for the integration branch code.
 
-## Release signing and install-safety facts
+## Signed candidate v0.8.5.2
 
-- A prior release-signing verification run succeeded on the base-branch commit, not on the current PR head:
-  - Run: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/46367640613
-  - Run ID: `46367640613`
-  - It produced a signed candidate artifact and verified the permanent release certificate.
-- That successful base-branch signing run is NOT proof that PR #10's `0.8.5.1 (823)` APK has been built and signed.
-- A signed v0.8.5.1 candidate from the exact PR commit has NOT yet been verified at this checkpoint.
-- No GitHub Release has been published for v0.8.5.1.
-- Release workflow is tag-driven and validates that the tag points exactly at the checked-out source and matches the Gradle version.
-- The connected GitHub actions available during this work did not expose a tag-creation or workflow-dispatch action. Do not claim a tag, signed candidate, or Release exists unless rechecked.
-- Existing legacy installed-app certificate fingerprint:
+- Candidate workflow: Run #46462156751  
+  https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/46462156751
+- Result: success. Unit tests, temporary release keystore setup, signed candidate APK build, APK verification, artifact upload, and temporary keystore cleanup all succeeded.
+- Artifact: `JARVIS-Candidate-0.8.5.2-c5c524cf17d0` (artifact ID `15399137607`).
+- Artifact contains:
+  - `JARVIS-Candidate-v0.8.5.2-c5c524cf17d0.apk`
+  - `JARVIS-Local-Component-v0.8.5.2-c5c524cf17d0.apk`
+  - `CANDIDATE-INFO.txt`
+  - `SHA256SUMS.txt`
+- Artifact ZIP SHA-256: `163383e2611ac6a337b9c3fc963c943f08fd10b81af32e217e455cafb03f6c5d`.
+- Main APK SHA-256: `53ed200a1972c7dd7ccda412d9d07b1db8c890d730d986990909f98c41d8c410`.
+- Local Component APK SHA-256: `bff390cb7868b4147d55f34a8ea3f847047e0f8eb8494f5391c4b1997aebdb48`.
+- Both APKs were verified by `apksigner` against the permanent JARVIS certificate:
+  `84:D3:41:4B:60:EA:65:74:E0:A0:E2:72:18:84:F4:D8:F8:9D:39:09:AA:72:64:3F:CE:F0:2C:14:93:A0:68:8F`.
+- The legacy installed-app certificate is different:
   `7D:AD:61:93:85:DF:F1:1E:C7:31:AA:55:5F:2B:44:8A:94:3C:73:91:81:3D:1A:94:DF:1C:B4:23:2E:CD:41:E3`.
-- Previously generated permanent JARVIS Release certificate fingerprint:
-  `84D3414B60EA6574E0A0E2721884F4D8F89D3909AA72643FCEF02C1493A0688F`.
-- These fingerprints differ. Do not promise an in-place update from the legacy-installed APK until its signing identity is proven compatible. Preserve app data; do not recommend uninstalling as a workaround.
-- CI debug APK signatures are ephemeral and differ between runs; they are not suitable for a stable update channel.
+- Candidate metadata explicitly warns that this APK cannot update an installation signed with the retired legacy certificate. Do not tell the user to uninstall or overwrite an existing app. Verify the installed signer and backup/restore path first.
+- This is a QA/physical-testing candidate, not a published GitHub Release. No Release was created.
 
-## Immediate next steps
+## H-4 hybrid APK + signed remote configuration
 
-1. Re-fetch PR #10 and confirm its latest head SHA, draft/open state, and changed files.
-2. Recheck the CI jobs for the exact latest PR head. The old successful run only applies to its recorded SHA.
-3. Inspect the release workflow and signing configuration. Establish a safe, supported way to run it against the exact `0.8.5.1 (823)` commit and verify both APKs, hashes, manifest, and permanent certificate before any publication.
-4. Do not merge or publish unless the user explicitly approves the specific action and all safety checks pass.
-5. Once the updater candidate is verified, continue the H-1 plan and update this handover.
+Draft PRs remain open and unmerged:
+- PR #8 architecture document: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/pull/8
+- PR #9 Android remote-config client: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/pull/9
+- Worker endpoint PR in `sakib-s-projects/JARVIS-Source` PR #34: https://github.com/sakib-s-projects/JARVIS-Source/pull/34
 
-## Downloading a source ZIP
+### H-4 code and security review status
 
-GitHub can generate a ZIP archive directly from the working branch. Use the branch archive URL:
+- PR #8 documentation now correctly specifies RSA-2048 / RSASSA-PKCS1-v1_5 with SHA-256, matching the Worker and Android implementation. The earlier Ed25519 wording was inconsistent and has been corrected.
+- PR #9 adds a signed, allowlisted Android remote-config client, bounded HTTPS fetch, no redirects, signature verification, expiry/app-version checks, last-known-good cache, tamper rejection, rollback/replay tests, a maintenance notice, and a Settings status row.
+- The client does not enable paid providers, grant permissions, execute downloaded code, or send user content/API keys/device identifiers.
+- `fallbackAllowed` is allowlisted but currently has no application consumer; do not claim that it changes live routing behavior.
+- The Android client currently pins a version-specific Cloudflare Version URL:
+  `https://a0f6fcde-jarvis-ai-connection-staging.sakib468932.workers.dev/api/mobile/config`.
+- Live verification of that exact pinned endpoint passed: HTTP 200, RSA/SHA-256 signature valid, stable channel, unexpired envelope, allowlist valid (654 bytes).
+- The CI verifier now sends a descriptive `JARVIS-RemoteConfig-Verification/1.0` User-Agent. This resolved the earlier workers.dev Error 1010 browser-signature block; no Cloudflare security settings were changed.
+- Important: a Version URL is not a durable endpoint; Cloudflare deletes it when the version is removed under version retention. Do not treat the current pinned Version URL as a long-term production/staging endpoint.
+- The current Worker PR Preview alias returns HTTP 503 `REMOTE_CONFIG_NOT_CONFIGURED`; the stable staging route returns HTTP 501 `ROUTE_NOT_MIGRATED`.
+- Cloudflare Preview environments do not inherit production secrets. The Preview Base or individual Preview must be given the matching secret separately. The required secret name is `JARVIS_MOBILE_CONFIG_PRIVATE_KEY_PKCS8_B64`; never put its value in Git or this handover. The existing production secret is write-only and cannot be retrieved through the API.
+- A durable staging endpoint requires a properly configured Preview alias with its own matching secret, or another explicitly approved stable staging host. Do not deploy to production or change the production Worker as a workaround.
+- PR #34 Worker security CI Run #46269136053 (run #126) passed. Its Preview alias is deployed, but the signing secret is missing in that Preview environment.
+- PR #9 latest head at this checkpoint: `613706ef2935b4949726e41505e81824fdbeea8f`.
+- PR #9 quality run #46465129426 was still running at this checkpoint. The required pinned-endpoint diagnostic and relay security tests passed; app unit tests were still in progress, and local tests/lint/build had passed. Recheck the final run status before claiming full PR #9 CI success.
+- PR #9 is based on `h1-main-port`, 81 commits behind the tested integration branch. Its Android changes overlap with H-1/H-2/H-3 integration and must be manually ported/reviewed; never copy whole old MainActivity/SettingsActivity files over the integration branch.
+- A code-review item remains: move the asynchronous remote-config refresh in MainActivity until after `setContentView` so a fast network response cannot race UI creation. Also review strict integer validation for schema/config/minimum app versions before integration.
 
-https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/archive/refs/heads/h1-updater-404-release-test.zip
+### H-4 integration gate
 
-The archive contains this handover file along with the repository source at that branch. Refresh the ZIP after each meaningful checkpoint so the latest source and handover travel together.
+Do not integrate H-4 into the candidate yet. First:
+1. Finish and inspect the latest PR #9 CI run.
+2. Fix the MainActivity UI-refresh race and strict numeric schema checks, then rerun Android unit/lint/build and Android 10 emulator tests.
+3. Configure the matching signing key in Cloudflare Preview Base/Preview settings without exposing it in GitHub or chat; then verify the stable Preview alias returns a signed envelope.
+4. Replace the temporary Version URL in the Android client with the verified stable staging endpoint.
+5. Manually port PR #9 files onto a new branch from `integration/jarvis-full-stack-0.8.5.2`, preserving H-2 provider/settings changes and current MainActivity/SettingsActivity UI.
+6. Run full CI, relay security tests, Android 10/API 29 emulator tests, and live staging signature/tamper/expiry/offline checks.
+7. Only then create a new signed candidate. No PR merge, production deployment, or GitHub Release without explicit user approval.
 
-## Information that must never be put in this file
+## Other preserved draft PRs
 
-Do not add API keys, OAuth tokens, passwords, keystore files, signing key material, private user data, or other secrets. Record only secret *names* when needed for troubleshooting, never their values.
+- PR #4 H-1 updater/signing migration.
+- PR #5 H-2 Gemini provider/sign-in hardening.
+- PR #6 H-1/H-2/H-3 integration.
+- PR #7 H-1 updater 404 fix.
+- PR #8 H-4 architecture.
+- PR #9 H-4 Android remote-config client.
+- PR #10 H-1 updater 404 release test.
+
+Keep all these PRs and source branches for traceability; do not merge automatically.
+
+## Next project backlog
+
+After H-4 is safely integrated:
+- Google Drive Backup/Restore security and scheduled backup.
+- Offline Queue so background work can resume after connectivity returns.
+- Full Reminder/To-do Manager, with alarm when screen is off and normal sound notification when screen is on.
+- Broader Android native integration and assistant actions, always requiring explicit approval before data deletion/overwrite or financial activity.
+
+## Source ZIP continuity
+
+- Refresh a source ZIP from the active integration/candidate branch after meaningful milestones.
+- Include this handover file in every ZIP.
+- Keep source, candidate APKs, and research/backup archives separate.
+- Never put secrets, signing material, or personal data in a source ZIP.
