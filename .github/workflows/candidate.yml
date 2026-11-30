@@ -23,7 +23,7 @@ concurrency:
 
 env:
   EXPECTED_PACKAGE_NAME: com.orbit.assistant
-  EXPECTED_CERT_SHA256: 7D:AD:61:93:85:DF:F1:1E:C7:31:AA:55:5F:2B:44:8A:94:3C:73:91:81:3D:1A:94:DF:1C:B4:23:2E:CD:41:E3
+  EXPECTED_CERT_SHA256: 84:D3:41:4B:60:EA:65:74:E0:A0:E2:72:18:84:F4:D8:F8:9D:39:09:AA:72:64:3F:CE:F0:2C:14:93:A0:68:8F
 
 jobs:
   candidate:
@@ -135,8 +135,8 @@ jobs:
             exit 1
           fi
 
-          # The candidate has to be signed with the same permanent certificate as a real release,
-          # or it will not install over the user's existing Orbit.
+          # The candidate has to be signed with the permanent JARVIS certificate used by future releases.
+          # It cannot update an older installation signed with the retired legacy certificate.
           signature_report="${RUNNER_TEMP}/orbit-apksigner-report.txt"
           "${apksigner}" verify --verbose --print-certs "${apk_path}" > "${signature_report}" 2>&1
           signer_count="$(grep -ciF 'certificate SHA-256 digest:' "${signature_report}" || true)"
@@ -176,8 +176,9 @@ jobs:
             echo "apkSha256: $(sha256sum "${output_apk}" | awk '{print $1}')"
             echo
             echo "This is a candidate build for physical testing only."
-            echo "It is signed with the permanent Orbit certificate so it installs over a release,"
-            echo "but it has not been published and the in-app updater does not know about it."
+            echo "It is signed with the permanent JARVIS certificate for future releases."
+            echo "It cannot update an installation signed with the retired legacy certificate."
+            echo "It has not been published and the in-app updater does not know about it."
           } > "${output_dir}/CANDIDATE-INFO.txt"
 
           echo "artifact_name=Orbit-Candidate-${EXPECTED_VERSION_NAME}-${short_sha}" >> "${GITHUB_OUTPUT}"
