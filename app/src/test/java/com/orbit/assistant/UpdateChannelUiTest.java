@@ -60,6 +60,10 @@ public final class UpdateChannelUiTest {
         assertTrue("the selected value must be visible", text.contains("Stable"));
         assertTrue("Update notifications stays its own separate preference",
                 text.contains("Update notifications"));
+        assertTrue("the notification description uses the JARVIS brand",
+                text.contains("Notify me when a new JARVIS version is available"));
+        assertFalse("the visible About & updates screen must not expose the legacy Orbit brand",
+                text.contains("Orbit"));
     }
 
     /**
@@ -92,7 +96,7 @@ public final class UpdateChannelUiTest {
         assertTrue("the risk must be stated plainly",
                 text.contains("bugs, crashes, regressions"));
         assertTrue("Beta must not be implied to be less trusted",
-                text.contains("officially signed and verified by Orbit"));
+                text.contains("officially signed and verified by JARVIS"));
         assertTrue("leaving must be presented as easy and safe",
                 text.contains("never automatically downgrade"));
         assertFalse("nothing changes until the user accepts", Prefs.betaChannel(context));
