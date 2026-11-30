@@ -140,4 +140,47 @@ public class MobileRemoteConfigTest {
                 .put("issuedAt", "2026-11-29T11:00:00.000Z");
         assertFalse(MobileRemoteConfig.isNotRollback(replay, prefs));
     }
+
+    @Test public void expiredCachedEnvelopeFallsBackToBuiltInDefaults() throws Exception {
+        JSONObject expired = liveSignedFixture();
+        expired.put("expiresAt", "2026-11-28T00:00:00.000Z");
+        long now = 1795970400000L;
+        assertFalse(MobileRemoteConfig.verifyEnvelope(expired, now));
+        assertFalse(MobileRemoteConfig.readBooleanFromEnvelope(
+                expired, "maintenanceNoticeEnabled", false, now));
+        assertTrue(MobileRemoteConfig.readBooleanFromEnvelope(
+                expired, "fallbackAllowed", true, now));
+    }
+
+    @Test public void corruptedCachedEnvelopeNeverEnablesRemoteFlags() throws Exception {
+        android.content.Context context = org.robolectric.RuntimeEnvironment.getApplication();
+        android.content.SharedPreferences prefs = context.getSharedPreferences(
+                "jarvis_mobile_remote_config", android.content.Context.MODE_PRIVATE);
+        JSONObject tampered = liveSignedFixture();
+        tampered.getJSONObject("config").getJSONObject("featureFlags")
+                .put("maintenanceNoticeEnabled", true);
+        prefs.edit().putString("verified_payload", tampered.toString()).commit();
+
+        assertFalse(MobileRemoteConfig.getBoolean(context, "maintenanceNoticeEnabled", false));
+        assertTrue(MobileRemoteConfig.getBoolean(context, "fallbackAllowed", true));
+        assertEquals("Built-in defaults active", MobileRemoteConfig.getStatusSummary(context));
+    }
+
+    @Test public void malformedCachedEnvelopeUsesDefaultsWithoutCrashing() throws Exception {
+        android.content.Context context = org.robolectric.RuntimeEnvironment.getApplication();
+        android.content.SharedPreferences prefs = context.getSharedPreferences(
+                "jarvis_mobile_remote_config", android.content.Context.MODE_PRIVATE);
+        prefs.edit().putString("verified_payload", "{not-json").commit();
+
+        assertFalse(MobileRemoteConfig.getBoolean(context, "maintenanceNoticeEnabled", false));
+        assertTrue(MobileRemoteConfig.getBoolean(context, "fallbackAllowed", true));
+        assertEquals("Built-in defaults active", MobileRemoteConfig.getStatusSummary(context));
+    }
+
+    @Test public void rejectsWrongTypedAllowlistedValue() throws Exception {
+        JSONObject value = payload();
+        value.getJSONObject("config").getJSONObject("featureFlags")
+                .put("maintenanceNoticeEnabled", "true");
+        assertFalse(MobileRemoteConfig.verifyEnvelope(value, 1795910400000L));
+    }
 }
