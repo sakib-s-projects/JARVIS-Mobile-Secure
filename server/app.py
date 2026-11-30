@@ -427,7 +427,7 @@ def assistant(req: AssistantRequest, authorization: str | None = Header(default=
         req.memoryContext, req.clientTime, req.timezone, req.locale,
         req.screenText, req.notificationContext, req.trustedTaskContext
     )
-    context = "\\n\\n".join(context_bits)
+    context = "\n\n".join(context_bits)
     user_text = req.prompt if not context else req.prompt + "\n\n" + context
 
     content: list[dict[str, Any]] = [{"type": "input_text", "text": user_text}]
