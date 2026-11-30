@@ -17,6 +17,7 @@ from pathlib import Path
 SOURCE = Path("app/src/main/java/com/orbit/assistant/MobileRemoteConfig.java")
 MAX_RESPONSE_BYTES = 16 * 1024
 MAX_VALIDITY_SECONDS = 8 * 24 * 60 * 60
+USER_AGENT = "JARVIS-RemoteConfig-Verification/1.0 (+https://github.com/sakib-s-projects/JARVIS-Mobile-Secure)"
 
 
 class RejectRedirects(urllib.request.HTTPRedirectHandler):
@@ -42,8 +43,8 @@ def canonical(value):
 
 def main() -> None:
     source = SOURCE.read_text(encoding="utf-8")
-    endpoint_match = re.search(r'ENDPOINT\s*=\s*"([^"]+)"', source)
-    key_match = re.search(r'PUBLIC_KEY_B64\s*=\s*"([^"]+)"', source)
+    endpoint_match = re.search(r'ENDPOINT\\s*=\\s*"([^"]+)"', source)
+    key_match = re.search(r'PUBLIC_KEY_B64\\s*=\\s*"([^"]+)"', source)
     require(endpoint_match and key_match, "could not read endpoint/public key from Android source")
     endpoint = os.environ.get("JARVIS_REMOTE_CONFIG_VERIFY_URL", endpoint_match.group(1))
     public_key = base64.b64decode(key_match.group(1), validate=True)
@@ -51,7 +52,11 @@ def main() -> None:
     opener = urllib.request.build_opener(RejectRedirects)
     request = urllib.request.Request(
         endpoint,
-        headers={"Accept": "application/json", "Cache-Control": "no-cache"},
+        headers={
+            "Accept": "application/json",
+            "Cache-Control": "no-cache",
+            "User-Agent": USER_AGENT,
+        },
         method="GET",
     )
     try:
