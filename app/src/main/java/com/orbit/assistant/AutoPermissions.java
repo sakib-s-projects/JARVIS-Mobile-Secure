@@ -25,7 +25,7 @@ public final class AutoPermissions {
 
     /** The providers Auto can ever consider, in the order the settings sheet lists them. */
     public static final List<String> PROVIDERS = Collections.unmodifiableList(Arrays.asList(
-            Prefs.PROVIDER_CHATGPT, Prefs.PROVIDER_LOCAL,
+            Prefs.PROVIDER_CHATGPT, Prefs.PROVIDER_LOCAL, Prefs.PROVIDER_GEMINI,
             Prefs.PROVIDER_ANTHROPIC, Prefs.PROVIDER_XAI, Prefs.PROVIDER_OPENROUTER));
 
     private AutoPermissions() {}
@@ -33,13 +33,14 @@ public final class AutoPermissions {
     /** True for a provider billed per request: an API key of the user's own, or OpenRouter credits. */
     public static boolean metered(String provider) {
         return Prefs.PROVIDER_ANTHROPIC.equals(provider) || Prefs.PROVIDER_XAI.equals(provider)
-                || Prefs.PROVIDER_OPENROUTER.equals(provider);
+                || Prefs.PROVIDER_OPENROUTER.equals(provider) || Prefs.PROVIDER_GEMINI.equals(provider);
     }
 
     /** The preference behind one provider's switch, or null for a provider Auto never uses. */
     static String key(String provider) {
         if (Prefs.PROVIDER_CHATGPT.equals(provider)) return Prefs.AUTO_USE_CHATGPT;
         if (Prefs.PROVIDER_LOCAL.equals(provider)) return Prefs.AUTO_USE_LOCAL;
+        if (Prefs.PROVIDER_GEMINI.equals(provider)) return Prefs.AUTO_USE_GEMINI;
         if (Prefs.PROVIDER_ANTHROPIC.equals(provider)) return Prefs.AUTO_USE_ANTHROPIC;
         if (Prefs.PROVIDER_XAI.equals(provider)) return Prefs.AUTO_USE_XAI;
         if (Prefs.PROVIDER_OPENROUTER.equals(provider)) return Prefs.AUTO_USE_OPENROUTER;
@@ -78,7 +79,7 @@ public final class AutoPermissions {
         if (key != null) Prefs.get(c).edit().putBoolean(key, false).apply();
     }
 
-    /** "ChatGPT, Orbit Local": what Auto may use right now, for one quiet summary line. */
+    /** "ChatGPT, Orbit Local, Gemini": what Auto may use right now, for one quiet summary line. */
     public static String summary(Context c) {
         StringBuilder out = new StringBuilder();
         for (String provider : PROVIDERS) {
@@ -93,6 +94,7 @@ public final class AutoPermissions {
     static String shortName(String provider) {
         if (Prefs.PROVIDER_CHATGPT.equals(provider)) return "ChatGPT";
         if (Prefs.PROVIDER_LOCAL.equals(provider)) return "Orbit Local";
+        if (Prefs.PROVIDER_GEMINI.equals(provider)) return "Gemini";
         if (Prefs.PROVIDER_ANTHROPIC.equals(provider)) return "Anthropic";
         if (Prefs.PROVIDER_XAI.equals(provider)) return "xAI";
         if (Prefs.PROVIDER_OPENROUTER.equals(provider)) return "OpenRouter";
