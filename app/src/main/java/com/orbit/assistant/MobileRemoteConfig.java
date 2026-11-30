@@ -98,7 +98,9 @@ public final class MobileRemoteConfig {
 
     static boolean verifyEnvelope(JSONObject envelope, long nowMillis) {
         try {
-            if (envelope.getInt("schemaVersion") != 1
+            if (!onlyKeys(envelope, "schemaVersion", "configVersion", "issuedAt", "expiresAt",
+                    "minimumAppVersionCode", "channel", "config", "signature")
+                    || envelope.getInt("schemaVersion") != 1
                     || envelope.getInt("configVersion") < 1
                     || !"stable".equals(envelope.getString("channel"))
                     || envelope.getInt("minimumAppVersionCode") > BuildConfig.VERSION_CODE) return false;
@@ -107,6 +109,7 @@ public final class MobileRemoteConfig {
             if (issued > nowMillis + 5 * 60_000L || expires <= nowMillis
                     || expires <= issued || expires - issued > MAX_VALIDITY_MS) return false;
             JSONObject config = envelope.getJSONObject("config");
+            if (!onlyKeys(config, "featureFlags", "routingPolicy")) return false;
             JSONObject flags = config.getJSONObject("featureFlags");
             JSONObject routing = config.getJSONObject("routingPolicy");
             if (!onlyKeys(flags, "maintenanceNoticeEnabled", "remoteConfigStatusVisible")
@@ -191,7 +194,7 @@ public final class MobileRemoteConfig {
         }
     }
 
-    private static boolean onlyKeys(JSONObject object, String... allowed) {
+    static boolean onlyKeys(JSONObject object, String... allowed) {
         List<String> keys = new ArrayList<>();
         for (String key : allowed) keys.add(key);
         Iterator<String> iterator = object.keys();
