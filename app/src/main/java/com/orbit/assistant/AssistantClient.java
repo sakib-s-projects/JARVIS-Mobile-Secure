@@ -386,6 +386,14 @@ public final class AssistantClient {
         final Bitmap screenshot = images == null || images.isEmpty() ? null : images.get(0);
         final List<Bitmap> requestImages = images == null
                 ? java.util.Collections.emptyList() : images;
+        // Basic date and time always come from Android's local clock, never an AI provider.
+        AssistantReply localClock = LocalTimeRouter.tryHandle(context, prompt);
+        if (localClock != null) {
+            DiagnosticStore.recordUtilityRoute(context, "local-clock");
+            cb.onSuccess(localClock);
+            return;
+        }
+
         // Explicit Orbit Memory commands stay local, inspectable, and instant.
         AssistantReply memory = MemoryCommandRouter.tryHandle(context, prompt, history);
         if (memory != null) {
