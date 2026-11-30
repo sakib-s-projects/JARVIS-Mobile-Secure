@@ -2,7 +2,7 @@ name: Verify H1-H2-H3 Integration
 
 on:
   push:
-    branches: [h1-h2-h3-integration]
+    branches: [h1-h2-h3-integration, integration/jarvis-full-stack-0.8.5.2]
   pull_request:
     branches: [h2-chatgpt-signin-hardening]
 
