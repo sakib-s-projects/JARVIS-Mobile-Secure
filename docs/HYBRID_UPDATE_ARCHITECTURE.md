@@ -32,7 +32,7 @@ The existing Cloudflare staging Worker is the intended configuration origin, but
 
 Proposed staging endpoint: `GET /api/mobile/config`. Production must remain untouched until staging verification and explicit approval.
 
-Proposed response envelope:
+Proposed response envelope (RSA-2048, RSASSA-PKCS1-v1_5 with SHA-256; the signature is Base64-encoded over the canonical payload):
 
 ```json
 {
@@ -46,14 +46,13 @@ Proposed response envelope:
     "featureFlags": {},
     "routingPolicy": {}
   },
-  "signature": "<base64 Ed25519 signature over canonical payload>"
+  "signature": "<base64 RSA/SHA-256 signature over canonical payload>"
 }
 ```
 
 Only settings already supported by the installed app may be remotely changed. Remote configuration must not enable a paid provider, alter user data, grant permissions, bypass consent, or change updater trust roots.
 
 ### Client validation and cache rules
-
 
 **Implementation status:** the current Android client fetches, verifies, and caches the signed envelope, but the allowlisted values are not yet connected to user-visible app behavior. Until a separately reviewed consumer is added and tested, this is transport/cache groundwork only—not a live feature-control system.
 
