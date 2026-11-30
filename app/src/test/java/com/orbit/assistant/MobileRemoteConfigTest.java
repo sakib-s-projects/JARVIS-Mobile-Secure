@@ -89,6 +89,17 @@ public class MobileRemoteConfigTest {
         assertFalse(MobileRemoteConfig.verifyEnvelope(value, 1795910400000L));
     }
 
+    @Test public void envelopeAllowlistRejectsUnknownFields() throws Exception {
+        JSONObject value = payload().put("unexpected", true);
+        assertFalse(MobileRemoteConfig.onlyKeys(value, "schemaVersion", "configVersion",
+                "issuedAt", "expiresAt", "minimumAppVersionCode", "channel", "config", "signature"));
+    }
+
+    @Test public void configAllowlistRejectsUnknownTopLevelFields() throws Exception {
+        JSONObject config = payload().getJSONObject("config").put("unexpectedPolicy", new JSONObject());
+        assertFalse(MobileRemoteConfig.onlyKeys(config, "featureFlags", "routingPolicy"));
+    }
+
     @Test public void rejectsExpiredPayload() throws Exception {
         JSONObject value = payload();
         value.put("expiresAt", "2026-11-28T00:00:00.000Z");
