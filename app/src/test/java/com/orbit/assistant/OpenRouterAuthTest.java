@@ -305,7 +305,13 @@ public final class OpenRouterAuthTest {
         OpenRouterAuth.start(context, recorder, 300L);
         OpenRouterAuth.Attempt attempt = OpenRouterAuth.activeForTest();
         long until = System.currentTimeMillis() + 5000L;
-        while (!attempt.server.isClosed() && System.currentTimeMillis() < until) Thread.sleep(50);
+        while (recorder.failed.get() == 0 && System.currentTimeMillis() < until) {
+            // The receiver closes its socket on the worker thread, then posts the listener
+            // callback to the main looper. Drive that looper while waiting so the test does not
+            // race the close operation against the callback enqueue/delivery.
+            ShadowLooper.idleMainLooper();
+            Thread.sleep(25);
+        }
         ShadowLooper.idleMainLooper();
         assertTrue(attempt.server.isClosed());
         assertEquals(1, recorder.failed.get());

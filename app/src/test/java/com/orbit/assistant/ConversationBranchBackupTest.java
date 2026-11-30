@@ -163,6 +163,34 @@ public final class ConversationBranchBackupTest {
         assertRefused(root.toString());
     }
 
+
+    @Test public void refusedBranchBackupLeavesExistingConversationAndMemoryUntouched() throws Exception {
+        ConversationStore.save(context, "keep-local", Arrays.asList(
+                new AssistantClient.History("user", "Keep this chat"),
+                new AssistantClient.History("assistant", "Do not replace me")));
+        MemoryStore.add(context, MemoryStore.CATEGORY_PREFERENCE, "Keep this memory");
+        branchedChatWithHiddenPhoto();
+        // Snapshot after preparing the source data: the imported backup is then mutated,
+        // while every pre-existing local record must remain exactly as it was.
+        String originalConversation = ConversationStore.backupJson(context);
+        String originalMemory = MemoryStore.backupJson(context);
+
+        JSONObject root = new JSONObject(exported());
+        JSONObject conversation = root.getJSONObject("data").getJSONArray("conversations").getJSONObject(0);
+        conversation.getJSONArray("forks").getJSONObject(0)
+                .getJSONArray("variants").getJSONObject(0)
+                .getJSONArray("messages").getJSONObject(0)
+                .put("attachmentPath", "/data/data/foreign.app/private.jpg");
+
+        assertRefused(root.toString());
+
+        assertEquals("a rejected import must not replace existing conversations",
+                originalConversation, ConversationStore.backupJson(context));
+        assertEquals("a rejected import must not replace existing Memory",
+                originalMemory, MemoryStore.backupJson(context));
+        assertNotNull("the original chat remains available", ConversationStore.load(context, "keep-local"));
+    }
+
     // ---- plumbing ---------------------------------------------------------------------------------
 
     private String exported() throws Exception {
