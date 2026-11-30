@@ -4,6 +4,11 @@ This is the canonical version-by-version patch history for JARVIS Assistant. Eac
 
 Historical entries through v0.5.11.3 were reconstructed from the original Orbit development conversation. Entries from v0.5.11.4 onward are maintained as part of the source-release workflow.
 
+- **v0.8.5.1**: Restores the verified first-release updater flow and prepares the first signed update test.
+  - Stable update discovery now scans a bounded list of published releases, so an empty release catalogue is shown as a normal first-release state instead of HTTP 404.
+  - Temporary GitHub API rate limits and server errors remain visible as network failures rather than being mistaken for an empty catalogue.
+  - Version code advances to 823 for the signed in-place update test; existing user data is not changed.
+
 ## 0.1 series
 
 - **v0.1**: Initial Orbit prototype. Added Android Digital Assistant integration, Side-button assistant overlay, screen text/screenshot context, voice input, spoken replies, optional hands-free follow-ups, text chat, Luna/Terra/Sol model controls, Android device actions, local command handling, theming, privacy controls, and optional API-relay support.
