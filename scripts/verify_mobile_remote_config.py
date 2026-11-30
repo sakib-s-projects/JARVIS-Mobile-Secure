@@ -6,6 +6,7 @@ from __future__ import annotations
 import base64
 import datetime as dt
 import json
+import os
 import re
 import subprocess
 import tempfile
@@ -44,7 +45,7 @@ def main() -> None:
     endpoint_match = re.search(r'ENDPOINT\s*=\s*"([^"]+)"', source)
     key_match = re.search(r'PUBLIC_KEY_B64\s*=\s*"([^"]+)"', source)
     require(endpoint_match and key_match, "could not read endpoint/public key from Android source")
-    endpoint = endpoint_match.group(1)
+    endpoint = os.environ.get("JARVIS_REMOTE_CONFIG_VERIFY_URL", endpoint_match.group(1))
     public_key = base64.b64decode(key_match.group(1), validate=True)
 
     opener = urllib.request.build_opener(RejectRedirects)
@@ -60,7 +61,11 @@ def main() -> None:
                     "response content type is not JSON")
             raw = response.read(MAX_RESPONSE_BYTES + 1)
     except urllib.error.HTTPError as exc:
-        raise SystemExit(f"FAIL: endpoint returned HTTP {exc.code}; redirects are not followed") from exc
+        detail = exc.read(1024).decode("utf-8", errors="replace").replace("\\n", " ")[:400]
+        raise SystemExit(
+            f"FAIL: endpoint returned HTTP {exc.code}; redirects are not followed; "
+            f"response={detail or '<empty>'}"
+        ) from exc
     except Exception as exc:
         raise SystemExit(f"FAIL: endpoint request failed ({type(exc).__name__})") from exc
 
