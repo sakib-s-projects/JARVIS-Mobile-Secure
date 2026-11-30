@@ -169,10 +169,12 @@ public final class ConversationBranchBackupTest {
                 new AssistantClient.History("user", "Keep this chat"),
                 new AssistantClient.History("assistant", "Do not replace me")));
         MemoryStore.add(context, MemoryStore.CATEGORY_PREFERENCE, "Keep this memory");
+        branchedChatWithHiddenPhoto();
+        // Snapshot after preparing the source data: the imported backup is then mutated,
+        // while every pre-existing local record must remain exactly as it was.
         String originalConversation = ConversationStore.backupJson(context);
         String originalMemory = MemoryStore.backupJson(context);
 
-        branchedChatWithHiddenPhoto();
         JSONObject root = new JSONObject(exported());
         JSONObject conversation = root.getJSONObject("data").getJSONArray("conversations").getJSONObject(0);
         conversation.getJSONArray("forks").getJSONObject(0)
