@@ -210,7 +210,7 @@ public final class MobileRemoteConfig {
     }
 
     /** Accept only JSON integer tokens in the signed schema, never strings or decimals. */
-    private static Integer strictInt(JSONObject object, String key) {
+    static Integer strictInt(JSONObject object, String key) {
         Object value = object.opt(key);
         if (value instanceof Integer) return (Integer) value;
         if (value instanceof Long) {
