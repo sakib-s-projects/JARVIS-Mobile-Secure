@@ -174,8 +174,10 @@ public final class MobileRemoteConfig {
             JSONObject previous = new JSONObject(cached);
             Integer incomingVersion = strictInt(incoming, "configVersion");
             Integer previousVersion = strictInt(previous, "configVersion");
-            if (incomingVersion == null || incomingVersion < 1
-                    || previousVersion == null || previousVersion < 1) return false;
+            if (incomingVersion == null || incomingVersion < 1) return false;
+            // A malformed/legacy cached version is not a rollback anchor; allow a verified
+            // incoming envelope to replace it so a bad cache cannot permanently block refresh.
+            if (previousVersion == null || previousVersion < 1) return true;
             if (incomingVersion < previousVersion) return false;
             if (incomingVersion > previousVersion) return true;
             long incomingIssued = Instant.parse(incoming.getString("issuedAt")).toEpochMilli();
