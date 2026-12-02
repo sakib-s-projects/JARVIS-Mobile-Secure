@@ -76,19 +76,20 @@ Draft PRs remain open and unmerged:
 - PR #9 adds a signed, allowlisted Android remote-config client, bounded HTTPS fetch, no redirects, signature verification, expiry/app-version checks, last-known-good cache, tamper rejection, rollback/replay tests, a maintenance notice, and a Settings status row.
 - The client does not enable paid providers, grant permissions, execute downloaded code, or send user content/API keys/device identifiers.
 - `fallbackAllowed` is allowlisted but currently has no application consumer; do not claim that it changes live routing behavior.
-- The Android client currently pins a version-specific Cloudflare Version URL:
-  `https://a0f6fcde-jarvis-ai-connection-staging.sakib468932.workers.dev/api/mobile/config`.
-- Live verification of that exact pinned endpoint passed: HTTP 200, RSA/SHA-256 signature valid, stable channel, unexpired envelope, allowlist valid (654 bytes).
-- The CI verifier now sends a descriptive `JARVIS-RemoteConfig-Verification/1.0` User-Agent. This resolved the earlier workers.dev Error 1010 browser-signature block; no Cloudflare security settings were changed.
-- Important: a Version URL is not a durable endpoint; Cloudflare deletes it when the version is removed under version retention. Do not treat the current pinned Version URL as a long-term production/staging endpoint.
-- The current Worker PR Preview alias returns HTTP 503 `REMOTE_CONFIG_NOT_CONFIGURED`; the stable staging route returns HTTP 501 `ROUTE_NOT_MIGRATED`.
-- Cloudflare Preview environments do not inherit production secrets. The Preview Base or individual Preview must be given the matching secret separately. The required secret name is `JARVIS_MOBILE_CONFIG_PRIVATE_KEY_PKCS8_B64`; never put its value in Git or this handover. The existing production secret is write-only and cannot be retrieved through the API.
-- A durable staging endpoint requires a properly configured Preview alias with its own matching secret, or another explicitly approved stable staging host. Do not deploy to production or change the production Worker as a workaround.
+- The Android H-4 client now pins the isolated signing Preview alias:
+  `https://feature-mobile-remote-config-previ-jarvis-ai-connection-staging.sakib468932.workers.dev/api/mobile/config`.
+- Live CI verification of this exact alias passed on 2026-12-02: HTTP 200, RSA/SHA-256 signature valid against the Android-pinned key, stable channel, unexpired envelope, allowlist valid (654 bytes). The alias is the branch-based Preview `feature/mobile-remote-config-preview-recreate`, not a deployment-specific Version URL.
+- Cloudflare API confirms the dedicated Preview exists and its latest deployment has a `secret_text` binding named `JARVIS_MOBILE_CONFIG_PRIVATE_KEY_PKCS8_B64`; the secret value remains hidden. The preview branch is `sakib-s-projects/JARVIS-Source:feature/mobile-remote-config-preview-recreate` at `fb781aa8f69c7c3da0f2a73bfc6309206cea3641`. Preserve this branch and Preview; deleting the branch may remove the stable alias.
+- The original Worker PR Preview alias `feature-mobile-remote-config-stagi` returns HTTP 503 `REMOTE_CONFIG_NOT_CONFIGURED`; the stable staging route `jarvis-ai-connection-staging...` returns HTTP 501 `ROUTE_NOT_MIGRATED`. These are secondary diagnostics, not the app's pinned endpoint.
+- Cloudflare Preview environments do not inherit production secrets. Each Preview needs its own matching secret binding. The required secret name is `JARVIS_MOBILE_CONFIG_PRIVATE_KEY_PKCS8_B64`; never put its value in Git or chat. The existing production secret is write-only and cannot be retrieved through the API.
+- Do not deploy to production or change the production Worker as a workaround.
 - PR #34 Worker security CI Run #46269136053 (run #126) passed. Its Preview alias is deployed, but the signing secret is missing in that Preview environment.
-- PR #9 latest head at this checkpoint: `613706ef2935b4949726e41505e81824fdbeea8f`.
-- PR #9 quality run #46465129426 was still running at this checkpoint. The required pinned-endpoint diagnostic and relay security tests passed; app unit tests were still in progress, and local tests/lint/build had passed. Recheck the final run status before claiming full PR #9 CI success.
+- PR #9 latest head at this checkpoint: `2bb23997a35e717db0a93d7464e1401fb5ad3066`.
+- PR #9 fixes added after initial review: MainActivity now starts remote-config refresh only after `setContentView`; schema/config/minimum-app version fields require bounded JSON integer tokens (strings, decimals, negative values, and out-of-range Long values are rejected); malformed cached version metadata no longer blocks a verified refresh; tests cover these cases.
+- The obsolete paid Claude audit workflow was removed from the H-4 client branch. Do not restore it.
+- Latest quality run #46891932443: relay security tests and live isolated Preview signature verification passed; app/local unit tests, lint/build, and Android 10 emulator tests were still in progress at the last check. Recheck before claiming full H-4 PR CI success.
 - PR #9 is based on `h1-main-port`, 81 commits behind the tested integration branch. Its Android changes overlap with H-1/H-2/H-3 integration and must be manually ported/reviewed; never copy whole old MainActivity/SettingsActivity files over the integration branch.
-- A code-review item remains: move the asynchronous remote-config refresh in MainActivity until after `setContentView` so a fast network response cannot race UI creation. Also review strict integer validation for schema/config/minimum app versions before integration.
+- Before integration, manually port the H-4 client and UI changes onto the current integration branch; preserve H-2 provider/settings code and do not copy old MainActivity/SettingsActivity files wholesale. Also review whether remoteConfigStatusVisible is actually used by the Settings row and keep fallbackAllowed inert until a real, separately tested consumer exists.
 
 ### H-4 integration gate
 
