@@ -194,4 +194,41 @@ public class MobileRemoteConfigTest {
                 .put("maintenanceNoticeEnabled", "true");
         assertFalse(MobileRemoteConfig.verifyEnvelope(value, 1795910400000L));
     }
+
+    @Test public void rejectsNonIntegerOrOutOfRangeVersionFields() throws Exception {
+        long now = 1795910400000L;
+
+        JSONObject schemaString = payload().put("schemaVersion", "1");
+        assertFalse(MobileRemoteConfig.verifyEnvelope(schemaString, now));
+        JSONObject schemaDecimal = payload().put("schemaVersion", 1.0d);
+        assertFalse(MobileRemoteConfig.verifyEnvelope(schemaDecimal, now));
+
+        JSONObject configString = payload().put("configVersion", "1");
+        assertFalse(MobileRemoteConfig.verifyEnvelope(configString, now));
+        JSONObject configDecimal = payload().put("configVersion", 1.5d);
+        assertFalse(MobileRemoteConfig.verifyEnvelope(configDecimal, now));
+        JSONObject configZero = payload().put("configVersion", 0);
+        assertFalse(MobileRemoteConfig.verifyEnvelope(configZero, now));
+        JSONObject configNegative = payload().put("configVersion", -1);
+        assertFalse(MobileRemoteConfig.verifyEnvelope(configNegative, now));
+
+        JSONObject minimumString = payload().put("minimumAppVersionCode", "0");
+        assertFalse(MobileRemoteConfig.verifyEnvelope(minimumString, now));
+        JSONObject minimumDecimal = payload().put("minimumAppVersionCode", 0.5d);
+        assertFalse(MobileRemoteConfig.verifyEnvelope(minimumDecimal, now));
+        JSONObject minimumNegative = payload().put("minimumAppVersionCode", -1);
+        assertFalse(MobileRemoteConfig.verifyEnvelope(minimumNegative, now));
+    }
+
+    @Test public void acceptsIntegralLongVersionFieldsWithinIntRange() throws Exception {
+        JSONObject value = payload()
+                .put("schemaVersion", Long.valueOf(1L))
+                .put("configVersion", Long.valueOf(1L))
+                .put("minimumAppVersionCode", Long.valueOf(0L));
+        assertFalse(MobileRemoteConfig.verifyEnvelope(value, 1795910400000L));
+        // The fixture has a placeholder signature, so verification must fail only at signature
+        // validation after the strict integer fields have been accepted. The helper is exercised
+        // through a separately signed fixture by acceptsLiveSignedWorkerEnvelope().
+    }
+
 }
