@@ -2,7 +2,6 @@ package com.orbit.assistant;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.Build;
 
 import org.json.JSONArray;
 import org.json.JSONException;

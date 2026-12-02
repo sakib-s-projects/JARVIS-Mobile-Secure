@@ -202,6 +202,8 @@ public class MobileRemoteConfigTest {
         assertFalse(MobileRemoteConfig.verifyEnvelope(schemaString, now));
         JSONObject schemaDecimal = payload().put("schemaVersion", 1.0d);
         assertFalse(MobileRemoteConfig.verifyEnvelope(schemaDecimal, now));
+        JSONObject schemaBoolean = payload().put("schemaVersion", true);
+        assertFalse(MobileRemoteConfig.verifyEnvelope(schemaBoolean, now));
 
         JSONObject configString = payload().put("configVersion", "1");
         assertFalse(MobileRemoteConfig.verifyEnvelope(configString, now));
