@@ -35,7 +35,7 @@ import java.util.concurrent.Executors;
  */
 public final class MobileRemoteConfig {
     private static final String ENDPOINT =
-            "https://a0f6fcde-jarvis-ai-connection-staging.sakib468932.workers.dev/api/mobile/config";
+            "https://feature-mobile-remote-config-previ-jarvis-ai-connection-staging.sakib468932.workers.dev/api/mobile/config";
     private static final String PUBLIC_KEY_B64 = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAr/OPdlLXH7aQYPFedNl3WV69+zmGaECyrKNlxzy59iWz2WfeoTU6ODr017idX6bpZRCQOsN3mV+SJ1L1VRtlczOeCwVwebVF65BFdd6YWu2u/gZ0FitjYiLKotE3/bMN5DsDevax9BkNbuW8jSZmCFoaXb88LTsc4SuoljHA8/4fWsyrrnFxj4PxBVcFGEK7t6mraIRJP+SCZEicSeZk+BmP1JZqWX6sqR92jzm0AHr/iS2rQcgp1bUUpn2uFJkSsrUaasA8fex1IeRwybtge1kwzikj9hLAoYwyak0l2YP+att4z7j+hTg3uC/arhQ5S8O1p8sS2hyZwQZVj+5omwIDAQAB";
     private static final String PREFS = "jarvis_mobile_remote_config";
     private static final String KEY_PAYLOAD = "verified_payload";
