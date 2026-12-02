@@ -225,10 +225,11 @@ public class MobileRemoteConfigTest {
                 .put("schemaVersion", Long.valueOf(1L))
                 .put("configVersion", Long.valueOf(1L))
                 .put("minimumAppVersionCode", Long.valueOf(0L));
-        assertFalse(MobileRemoteConfig.verifyEnvelope(value, 1795910400000L));
-        // The fixture has a placeholder signature, so verification must fail only at signature
-        // validation after the strict integer fields have been accepted. The helper is exercised
-        // through a separately signed fixture by acceptsLiveSignedWorkerEnvelope().
+        assertEquals(Integer.valueOf(1), MobileRemoteConfig.strictInt(value, "schemaVersion"));
+        assertEquals(Integer.valueOf(1), MobileRemoteConfig.strictInt(value, "configVersion"));
+        assertEquals(Integer.valueOf(0), MobileRemoteConfig.strictInt(value, "minimumAppVersionCode"));
+        value.put("configVersion", Long.MAX_VALUE);
+        assertEquals(null, MobileRemoteConfig.strictInt(value, "configVersion"));
     }
 
 }
