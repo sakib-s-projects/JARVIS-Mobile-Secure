@@ -220,6 +220,15 @@ public final class MobileRemoteConfig {
         return null;
     }
 
+    static boolean isIntegerInRange(JSONObject object, String key, long minimum, long maximum) {
+        if (!object.has(key)) return false;
+        Object raw = object.opt(key);
+        if (!(raw instanceof Number)) return false;
+        double value = ((Number) raw).doubleValue();
+        return Double.isFinite(value) && value >= minimum && value <= maximum
+                && value == Math.rint(value);
+    }
+
     private static boolean isBoolean(JSONObject object, String key) {
         return object.has(key) && object.opt(key) instanceof Boolean;
     }
