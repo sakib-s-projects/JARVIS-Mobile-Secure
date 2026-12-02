@@ -195,6 +195,20 @@ public class MobileRemoteConfigTest {
         assertFalse(MobileRemoteConfig.verifyEnvelope(value, 1795910400000L));
     }
 
+    @Test public void strictIntegerValidationRejectsStringsBooleansFractionsAndOverflow() throws Exception {
+        for (Object invalid : new Object[] {"1", true, 1.5d, -1, 2147483648L}) {
+            JSONObject value = new JSONObject().put("version", invalid);
+            assertFalse("must reject " + invalid,
+                    MobileRemoteConfig.isIntegerInRange(value, "version", 1, Integer.MAX_VALUE));
+        }
+        assertTrue(MobileRemoteConfig.isIntegerInRange(
+                new JSONObject().put("version", 1), "version", 1, Integer.MAX_VALUE));
+        assertTrue(MobileRemoteConfig.isIntegerInRange(
+                new JSONObject().put("version", 1.0d), "version", 1, Integer.MAX_VALUE));
+        assertFalse(MobileRemoteConfig.isIntegerInRange(
+                new JSONObject().put("version", 1), "missing", 0, Integer.MAX_VALUE));
+    }
+
     @Test public void rejectsNonIntegerOrOutOfRangeVersionFields() throws Exception {
         long now = 1795910400000L;
 
