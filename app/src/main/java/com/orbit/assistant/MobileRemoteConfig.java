@@ -98,12 +98,16 @@ public final class MobileRemoteConfig {
 
     static boolean verifyEnvelope(JSONObject envelope, long nowMillis) {
         try {
+            Integer schemaVersion = strictInt(envelope, "schemaVersion");
+            Integer configVersion = strictInt(envelope, "configVersion");
+            Integer minimumAppVersionCode = strictInt(envelope, "minimumAppVersionCode");
             if (!onlyKeys(envelope, "schemaVersion", "configVersion", "issuedAt", "expiresAt",
                     "minimumAppVersionCode", "channel", "config", "signature")
-                    || envelope.getInt("schemaVersion") != 1
-                    || envelope.getInt("configVersion") < 1
-                    || !"stable".equals(envelope.getString("channel"))
-                    || envelope.getInt("minimumAppVersionCode") > BuildConfig.VERSION_CODE) return false;
+                    || schemaVersion == null || schemaVersion != 1
+                    || configVersion == null || configVersion < 1
+                    || minimumAppVersionCode == null || minimumAppVersionCode < 0
+                    || minimumAppVersionCode > BuildConfig.VERSION_CODE
+                    || !"stable".equals(envelope.getString("channel"))) return false;
             long issued = Instant.parse(envelope.getString("issuedAt")).toEpochMilli();
             long expires = Instant.parse(envelope.getString("expiresAt")).toEpochMilli();
             if (issued > nowMillis + 5 * 60_000L || expires <= nowMillis
@@ -141,8 +145,9 @@ public final class MobileRemoteConfig {
             JSONObject envelope = new JSONObject(cached);
             if (!verifyEnvelope(envelope, System.currentTimeMillis()))
                 return "Built-in defaults active";
-            return "Signed remote configuration verified (v"
-                    + envelope.getInt("configVersion") + ")";
+            Integer version = strictInt(envelope, "configVersion");
+            if (version == null || version < 1) return "Built-in defaults active";
+            return "Signed remote configuration verified (v" + version + ")";
         } catch (Exception ignored) {
             return "Built-in defaults active";
         }
@@ -167,8 +172,10 @@ public final class MobileRemoteConfig {
             String cached = prefs.getString(KEY_PAYLOAD, null);
             if (cached == null) return true;
             JSONObject previous = new JSONObject(cached);
-            int incomingVersion = incoming.getInt("configVersion");
-            int previousVersion = previous.getInt("configVersion");
+            Integer incomingVersion = strictInt(incoming, "configVersion");
+            Integer previousVersion = strictInt(previous, "configVersion");
+            if (incomingVersion == null || incomingVersion < 1
+                    || previousVersion == null || previousVersion < 1) return false;
             if (incomingVersion < previousVersion) return false;
             if (incomingVersion > previousVersion) return true;
             long incomingIssued = Instant.parse(incoming.getString("issuedAt")).toEpochMilli();
@@ -200,6 +207,17 @@ public final class MobileRemoteConfig {
         Iterator<String> iterator = object.keys();
         while (iterator.hasNext()) if (!keys.contains(iterator.next())) return false;
         return true;
+    }
+
+    /** Accept only JSON integer tokens in the signed schema, never strings or decimals. */
+    private static Integer strictInt(JSONObject object, String key) {
+        Object value = object.opt(key);
+        if (value instanceof Integer) return (Integer) value;
+        if (value instanceof Long) {
+            long number = (Long) value;
+            if (number >= Integer.MIN_VALUE && number <= Integer.MAX_VALUE) return (int) number;
+        }
+        return null;
     }
 
     private static boolean isBoolean(JSONObject object, String key) {
