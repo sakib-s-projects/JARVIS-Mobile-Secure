@@ -44,6 +44,7 @@ public class MainActivity extends Activity {
     private boolean postUpdatePromptShown;
     private OrbitUpdater.Release pendingForegroundRelease;
     private TextView maintenanceNotice;
+    private TextView maintenanceNotice;
     private AlertDialog foregroundUpdateDialog;
 
     /** How long a deleted chat can be taken back before the deletion is actually carried out. */
@@ -112,6 +113,12 @@ public class MainActivity extends Activity {
         if (id == null || id.trim().isEmpty()) return;
         intent.removeExtra(EXTRA_OPEN_CONVERSATION_ID);
         getWindow().getDecorView().post(() -> openChat(id));
+    }
+
+    private void refreshMaintenanceNotice() {
+        if (maintenanceNotice == null || isFinishing() || isDestroyed()) return;
+        maintenanceNotice.setVisibility(MobileRemoteConfig.getBoolean(
+                this, "maintenanceNoticeEnabled", false) ? View.VISIBLE : View.GONE);
     }
 
     private void refreshMaintenanceNotice() {
