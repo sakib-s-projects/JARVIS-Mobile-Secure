@@ -85,13 +85,18 @@ def main() -> None:
         "schemaVersion", "configVersion", "issuedAt", "expiresAt",
         "minimumAppVersionCode", "channel", "config", "signature",
     }
-    require(required.issubset(envelope), "required envelope fields are missing")
-    require(envelope["schemaVersion"] == 1, "unsupported schemaVersion")
-    require(isinstance(envelope["configVersion"], int) and envelope["configVersion"] >= 1,
-            "invalid configVersion")
+    require(set(envelope) == required, "envelope fields do not match the strict allowlist")
+    require(type(envelope["schemaVersion"]) is int and envelope["schemaVersion"] == 1,
+            "unsupported schemaVersion")
+    require(type(envelope["configVersion"]) is int
+            and 1 <= envelope["configVersion"] <= 2_147_483_647, "invalid configVersion")
     require(envelope["channel"] == "stable", "channel is not stable")
-    require(isinstance(envelope["minimumAppVersionCode"], int)
-            and envelope["minimumAppVersionCode"] >= 0, "invalid minimumAppVersionCode")
+    require(type(envelope["minimumAppVersionCode"]) is int
+            and 0 <= envelope["minimumAppVersionCode"] <= 2_147_483_647,
+            "invalid minimumAppVersionCode")
+    require(isinstance(envelope["issuedAt"], str) and isinstance(envelope["expiresAt"], str),
+            "timestamps must be strings")
+    require(isinstance(envelope["signature"], str), "signature must be a base64 string")
 
     try:
         issued = dt.datetime.fromisoformat(envelope["issuedAt"].replace("Z", "+00:00"))
