@@ -21,9 +21,8 @@
 - H-4 integration branch: `integration/h4-remote-config-0.8.5.2` (H-1/H-2/H-3 plus signed remote config; full CI and Android 10 tests passed).
   - Current recorded SHA: `5ff4a098e86d18b860dd95a156d452715c3100e0`
   - Contains the deliberate H-1 + H-2 + H-3 integration.
-- Candidate branch: `candidate/full-integration-0.8.5.2-test`
-  - Candidate SHA: `c5c524cf17d05d2266e490b4b6409b7272daff07`
-  - Candidate version: `0.8.5.2`, versionCode `824`.
+- Previous H-1/H-2/H-3 candidate branch: `candidate/full-integration-0.8.5.2-test` (version `0.8.5.2`, versionCode `824`).
+- Current H-4 candidate branch: `candidate/full-integration-h4-0.8.5.3-test` (version `0.8.5.3`, versionCode `825`); candidate build and source-archive artifacts must be verified before reporting success.
 - Future feature work must branch from the integration branch, not from an isolated old feature branch.
 - Review and integrate features into a fresh integration branch, resolve conflicts manually, run the full quality/security/Android 10 test suite, then build a candidate from that exact integration commit.
 - Preserve source branches and draft PRs for traceability. Never assume separate branches are automatically combined.
@@ -97,9 +96,10 @@ Draft PRs remain open and unmerged:
 - H-4 client and Settings/MainActivity consumers are manually integrated without merging PR #9 or changing `main`.
 - The exact Android-pinned isolated Preview endpoint is verified live; the ordinary stable staging route remains 501 and is not used.
 - Full H-4 integration run #46892703198 succeeded, including Android 10/API 29 E2E.
+- Final documentation/schema regression run #46895540621 also succeeded, including unit tests, lint, debug builds, Relay security, live Preview verification, and Android 10/API 29 E2E.
 - PR #9 full CI run #46891932443 also succeeded.
 - No PR has been merged, no Production Worker configuration has been changed, and no GitHub Release has been published.
-- The next step is a new signed QA candidate from this exact branch, version `0.8.5.3` / versionCode `825`, after documentation/test cleanup. This is not yet built or published.
+- Candidate branch `candidate/full-integration-h4-0.8.5.3-test` has been created from the tested H-4 integration commit and bumped to version `0.8.5.3` / versionCode `825`. Its signed APK and source ZIP artifacts are pending the candidate workflow; do not claim they exist until the run succeeds.
 - Keep the candidate artifact separate from a GitHub Release. The existing installed app has the retired legacy signer; do not ask the user to uninstall it.
 
 ## Other preserved draft PRs
@@ -124,6 +124,7 @@ After H-4 is safely integrated:
 
 ## Source ZIP continuity
 
+- The candidate workflow now uploads a separate `JARVIS-Source-v0.8.5.3-<commit>.zip` artifact created from the exact candidate commit with `git archive`, plus a SHA-256 checksum. Verify and retain this artifact after the candidate run succeeds.
 - Refresh a source ZIP from the active integration/candidate branch after meaningful milestones.
 - Include this handover file in every ZIP.
 - Keep source, candidate APKs, and research/backup archives separate.

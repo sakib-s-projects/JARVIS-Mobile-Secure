@@ -1,5 +1,11 @@
 # JARVIS Changelog
 
+- **v0.8.5.3**: H-4 signed remote-configuration integration candidate; advances version code to 825.
+  - Retains the tested H-1 updater, H-2 Gemini provider/sign-in hardening, and H-3 memory/context/Relay security work.
+  - Adds the RSA-SHA256 signed remote-config client, strict schema validation, last-known-good cache, safe offline defaults, and bounded refresh.
+  - Adds the signed maintenance notice and Settings configuration-status indicator; only allowlisted booleans are consumed.
+  - QA candidate only. No Production Worker change, GitHub Release, or automatic paid-provider activation.
+
 This is the canonical version-by-version patch history for JARVIS Assistant. Each source release should update this file before packaging. Historical release entries retain their original Orbit-era names for accuracy; Android `versionName` and monotonically increasing `versionCode` remain unchanged for package and update compatibility.
 
 Historical entries through v0.5.11.3 were reconstructed from the original Orbit development conversation. Entries from v0.5.11.4 onward are maintained as part of the source-release workflow.

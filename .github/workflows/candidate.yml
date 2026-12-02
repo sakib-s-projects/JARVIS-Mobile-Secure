@@ -1,9 +1,9 @@
 name: Candidate JARVIS APK
 
-# Builds an installable, permanently signed Orbit APK from a candidate branch so a device-specific
-# interaction fix can be tested on real hardware BEFORE anything is published.
+# Builds installable, permanently signed JARVIS APKs from a candidate branch for physical testing
+# BEFORE anything is published.
 #
-# This workflow deliberately publishes nothing: no tag, no GitHub Release, no orbit-update.json,
+# This workflow deliberately publishes nothing: no tag, no GitHub Release, no updater metadata,
 # no change to what the in-app updater sees. The signed APK is a build artifact on the run, and
 # nothing about it reaches users until a normal tagged release is made from main.
 
@@ -184,6 +184,26 @@ jobs:
         with:
           name: ${{ steps.verify.outputs.artifact_name }}
           path: ${{ steps.verify.outputs.output_dir }}
+          if-no-files-found: error
+
+      - name: Archive exact candidate source
+        id: source_archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          short_sha="$(git rev-parse --short=12 HEAD)"
+          source_dir="${RUNNER_TEMP}/jarvis-source-archive"
+          mkdir -p "${source_dir}"
+          archive="${source_dir}/JARVIS-Source-v${{ steps.source.outputs.version_name }}-${short_sha}.zip"
+          git archive --format=zip --output="${archive}" HEAD
+          (cd "${source_dir}" && sha256sum "$(basename "${archive}")" > SHA256SUMS.txt)
+          echo "directory=${source_dir}" >> "${GITHUB_OUTPUT}"
+
+      - name: Upload source archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: JARVIS-Source-v${{ steps.source.outputs.version_name }}-${{ github.sha }}
+          path: ${{ steps.source_archive.outputs.directory }}
           if-no-files-found: error
 
       - name: Remove temporary release keystore
