@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   pull_request:
   push:
-    branches: [ main, h1-main-port, h2-chatgpt-signin-hardening, h1-h2-h3-integration, integration/jarvis-full-stack-0.8.5.2 ]
+    branches: [ main, h1-main-port, h2-chatgpt-signin-hardening, h1-h2-h3-integration, integration/jarvis-full-stack-0.8.5.2, integration/h4-remote-config-0.8.5.2 ]
 
 permissions:
   contents: read
@@ -79,6 +79,24 @@ jobs:
         run: python -m pip install -r server/requirements.txt
       - name: Run relay security tests
         run: python -m unittest discover -s server -p 'test_*.py'
+
+  remote-config-live-staging:
+    name: Signed Remote Config live staging endpoint diagnostic
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Verify Android-pinned isolated Preview endpoint
+        run: python3 scripts/verify_mobile_remote_config.py
+
+      - name: Optional diagnostic — stable staging route (not migrated yet)
+        if: always()
+        continue-on-error: true
+        env:
+          JARVIS_REMOTE_CONFIG_VERIFY_URL: https://jarvis-ai-connection-staging.sakib468932.workers.dev/api/mobile/config
+        run: python3 scripts/verify_mobile_remote_config.py
 
   android-10-emulator:
     name: Android 10 (API 29) end-to-end instrumented tests
