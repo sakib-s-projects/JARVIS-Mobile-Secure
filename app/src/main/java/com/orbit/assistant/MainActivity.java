@@ -81,8 +81,6 @@ public class MainActivity extends Activity {
         RoutineTriggerScheduler.rescheduleAll(this);
         ReminderScheduler.rescheduleAll(this);
         OrbitUpdater.reconcilePendingInstall(this);
-        // Fetch only signed, allowlisted configuration; failure is non-blocking and uses cache/defaults.
-        MobileRemoteConfig.refresh(this, () -> runOnUiThread(this::refreshMaintenanceNotice));
         OrbitUpdateWorker.schedule(this);
         Window w = getWindow();
         w.setStatusBarColor(UiKit.BG);
@@ -90,6 +88,8 @@ public class MainActivity extends Activity {
         View content = buildContent();
         setContentView(content);
         UiKit.applyActivityInsets(this, content, true);
+        // Fetch only signed, allowlisted configuration after the UI exists; failure is non-blocking.
+        MobileRemoteConfig.refresh(this, () -> runOnUiThread(this::refreshMaintenanceNotice));
         appliedPresentation = currentPresentationSignature();
         maybeOpenConversation(getIntent());
         if (launchOnboarding) {
