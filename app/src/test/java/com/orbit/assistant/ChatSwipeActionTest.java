@@ -363,6 +363,9 @@ public final class ChatSwipeActionTest {
     /** Pinning does not pretend the chat just happened. */
     @Test public void pinningDoesNotDisturbRecentOrdering() {
         String older = chat("Older", "first");
+        // updatedAt is millisecond precision; separate fixture creation so the ordering assertion
+        // cannot become a tie on a fast CI runner.
+        SystemClock.sleep(5);
         String newer = chat("Newer", "second");
         long olderAt = ConversationStore.load(context, older).updatedAt;
 
