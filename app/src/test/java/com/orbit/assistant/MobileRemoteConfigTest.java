@@ -246,4 +246,17 @@ public class MobileRemoteConfigTest {
         assertEquals(null, MobileRemoteConfig.strictInt(value, "configVersion"));
     }
 
+
+    @Test public void malformedCachedVersionDoesNotBlockVerifiedRefresh() throws Exception {
+        android.content.Context context = org.robolectric.RuntimeEnvironment.getApplication();
+        android.content.SharedPreferences prefs = context.getSharedPreferences(
+                "jarvis_mobile_remote_config", android.content.Context.MODE_PRIVATE);
+        prefs.edit().putString("verified_payload", new JSONObject()
+                .put("configVersion", "2")
+                .put("issuedAt", "2026-11-29T10:00:00.000Z").toString()).commit();
+        JSONObject incoming = new JSONObject().put("configVersion", 1)
+                .put("issuedAt", "2026-11-29T11:00:00.000Z");
+        assertTrue(MobileRemoteConfig.isNotRollback(incoming, prefs));
+    }
+
 }
