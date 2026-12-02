@@ -262,6 +262,20 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         introLp.setMargins(UiKit.dp(this, 2), UiKit.dp(this, 18), UiKit.dp(this, 2), UiKit.dp(this, 10));
         page.addView(intro, introLp);
 
+        // Show only when the signed, allowlisted flag explicitly enables this informational row.
+        if (MobileRemoteConfig.getBoolean(this, "remoteConfigStatusVisible", false)) {
+            TextView remoteConfigStatus = UiKit.text(this,
+                    MobileRemoteConfig.getStatusSummary(this), 12, UiKit.MUTED, false);
+            remoteConfigStatus.setPadding(UiKit.dp(this, 12), UiKit.dp(this, 10),
+                    UiKit.dp(this, 12), UiKit.dp(this, 10));
+            remoteConfigStatus.setBackground(UiKit.outlined(UiKit.SURFACE_2,
+                    UiKit.withAlpha(UiKit.accent(this), 42), 12, this));
+            LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            statusLp.setMargins(0, 0, 0, UiKit.dp(this, 12));
+            page.addView(remoteConfigStatus, statusLp);
+        }
+
         page.addView(buildSearchField(), searchFieldLp());
         searchResults = new LinearLayout(this);
         searchResults.setOrientation(LinearLayout.VERTICAL);
