@@ -98,6 +98,24 @@ jobs:
           JARVIS_REMOTE_CONFIG_VERIFY_URL: https://jarvis-ai-connection-staging.sakib468932.workers.dev/api/mobile/config
         run: python3 scripts/verify_mobile_remote_config.py
 
+  remote-config-live-staging:
+    name: Signed Remote Config live staging endpoint diagnostic
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Verify Android-pinned isolated Preview endpoint
+        run: python3 scripts/verify_mobile_remote_config.py
+
+      - name: Optional diagnostic — stable staging route (not migrated yet)
+        if: always()
+        continue-on-error: true
+        env:
+          JARVIS_REMOTE_CONFIG_VERIFY_URL: https://jarvis-ai-connection-staging.sakib468932.workers.dev/api/mobile/config
+        run: python3 scripts/verify_mobile_remote_config.py
+
   android-10-emulator:
     name: Android 10 (API 29) end-to-end instrumented tests
     runs-on: ubuntu-latest
