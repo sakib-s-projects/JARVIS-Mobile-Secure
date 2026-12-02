@@ -88,14 +88,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v7
 
-      - name: Verify Android-pinned staging version endpoint
-        run: python3 scripts/verify_mobile_remote_config.py
-
-      - name: Verify isolated signing Preview alias
-        if: always()
-        continue-on-error: true
-        env:
-          JARVIS_REMOTE_CONFIG_VERIFY_URL: https://feature-mobile-remote-config-previ-jarvis-ai-connection-staging.sakib468932.workers.dev/api/mobile/config
+      - name: Verify Android-pinned isolated Preview endpoint
         run: python3 scripts/verify_mobile_remote_config.py
 
       - name: Optional diagnostic — stable staging route (not migrated yet)
