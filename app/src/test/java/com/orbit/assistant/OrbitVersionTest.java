@@ -147,35 +147,35 @@ public final class OrbitVersionTest {
     }
 
     /**
-     * The 0.8.5.2 line (reminder destinations, Orbit Dock, Read Aloud) is finished and is promoted
+     * The 0.8.5.3 H-4 integration candidate is built on the tested 0.8.5.2 line and advances it
      * from the tested Beta 3. It must carry Stable metadata, produce a Stable tag, never be
      * published as a prerelease, and outrank every Beta it follows.
      */
-    @Test public void thisBuildIsTheDockAndReadAloudStableRelease() {
+    @Test public void thisBuildIsTheH4IntegratedStableCandidate() {
         String version = BuildConfig.VERSION_NAME;
         assertFalse(OrbitVersion.installedIsBeta());
         assertTrue(OrbitVersion.isStable(version));
         assertFalse(OrbitVersion.isBeta(version));
-        assertEquals("0.8.5.2", version);
-        assertEquals("0.8.5.2", OrbitVersion.baseVersion(version));
+        assertEquals("0.8.5.3", version);
+        assertEquals("0.8.5.3", OrbitVersion.baseVersion(version));
         assertEquals("a Stable release has no beta counter", 0, OrbitVersion.betaNumber(version));
 
-        assertEquals("JARVIS v0.8.5.2", OrbitVersion.releaseTitle(version));
-        assertEquals("v0.8.5.2", OrbitVersion.tagFor(version));
+        assertEquals("JARVIS v0.8.5.3", OrbitVersion.releaseTitle(version));
+        assertEquals("v0.8.5.3", OrbitVersion.tagFor(version));
         assertTrue("the release workflow must publish it as a normal release",
                 OrbitVersion.isStableTag(OrbitVersion.tagFor(version)));
         assertFalse("and never as a prerelease",
                 OrbitVersion.isBetaTag(OrbitVersion.tagFor(version)));
 
         assertTrue("it must outrank every Beta of its own line",
-                OrbitVersion.compareVersions(version, "0.8.5.2-beta.1") > 0);
+                OrbitVersion.compareVersions(version, "0.8.5.3-beta.1") > 0);
         assertTrue("including the tested Beta it was promoted from",
-                OrbitVersion.compareVersions(version, "0.8.5.2-beta.3") > 0);
+                OrbitVersion.compareVersions(version, "0.8.5.3-beta.3") > 0);
     }
 
     /** The updater-fix build must supersede the 0.8.5.0 Stable release. */
     @Test public void thisBuildOutranksThePublishedReleaseItFollows() {
-        assertEquals("the next synchronized version code", 824, BuildConfig.VERSION_CODE);
+        assertEquals("the next synchronized version code", 825, BuildConfig.VERSION_CODE);
         assertTrue(OrbitVersion.compareVersions(BuildConfig.VERSION_NAME, "0.8.5.2-beta.3") > 0);
         assertTrue(OrbitVersion.compareVersions(BuildConfig.VERSION_NAME, "0.8.4.1") > 0);
     }
