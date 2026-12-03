@@ -43,6 +43,59 @@ Before publishing a JARVIS APK intended to replace an existing legacy install:
    passed physical-device testing. A successful CI build or signature check
    does not prove Android will upgrade an already-installed APK.
 
+## Verified portable migration path (v0.8.5.1 to v0.8.5.3)
+
+The legacy private signing key is not present in the source repository, and the
+current candidate is signed by the new JARVIS key. Until the repository owner
+can independently confirm possession of the legacy private key, the supported
+plan is a user-controlled export/import migration, not in-place update or
+assumed APK key rotation.
+
+The current Settings screen already exposes **Export Orbit backup** and
+**Restore Orbit backup** under Personalization & data. The backup format is
+schema 1. It carries local conversations (including branches and kept context),
+Memory, Routines and triggers, reminders, personalization/preferences, saved
+places, app profiles, notification configuration, safe extension manifests,
+Vault items/media, and conversation attachments. It intentionally excludes
+provider/account credentials, Android permissions, and default-assistant
+status. The file is JSON and is **not encrypted**; the user must keep it private.
+
+Compatibility is covered by
+`EmptySchemaOneBackupRestoreTest`, whose fixture is the exact empty schema-v1
+backup shape exported by JARVIS **0.8.5.1 (versionCode 823)**. The candidate
+workflow's unit-test step passed on commit
+`1c77de224e1891e8329f94dd07452df913e2ceda` (Run #47050708640). This proves
+that the candidate parser accepts that legacy backup shape; it does not prove
+that any particular user's backup file is intact or that a physical-device
+migration has been completed.
+
+### User migration procedure
+
+1. Keep the currently installed legacy-signed app installed and working.
+2. In its Settings, open Personalization & data → Backup & Restore → **Export
+   Orbit backup**. Save the `.orbitbackup` file to a private folder that will
+   survive app removal. Do not share it publicly; it contains personal data
+   and is not encrypted.
+3. Confirm that the file exists and has a non-zero size. Keep a second copy in
+   a separate private location. Do not proceed if export reports an error.
+4. Install the new JARVIS-signed APK only after the backup has been safely
+   copied and the user knowingly accepts the clean-install transition. Android
+   will not install it as an in-place update over the legacy signer.
+5. In the new installation, open Restore Orbit backup, select the saved file,
+   inspect the preview counts, and explicitly confirm Restore. The restore
+   replaces the new installation's backed-up local data, so cancel if the
+   preview is unexpected.
+6. Reconnect AI provider accounts/credentials and re-grant any Android
+   permissions or default-assistant role that are needed. Those are not in the
+   portable backup.
+
+**Stop conditions:** never uninstall the legacy app before the backup is
+exported and copied; never delete the only backup; never claim that credentials
+or Android permissions migrate; never call migration complete until restore
+has been exercised on the target Android 10 device. If the user cannot accept
+the clean-install step, keep using the legacy installation until a valid
+legacy-key signing path is proven.
+
 ## Required release checks
 
 - Build and unit tests pass on the exact candidate commit.
