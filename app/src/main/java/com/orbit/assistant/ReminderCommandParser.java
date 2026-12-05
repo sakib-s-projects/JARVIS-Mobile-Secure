@@ -87,12 +87,12 @@ public final class ReminderCommandParser {
     }
 
     private static boolean containsBengaliWord(String text, String word) {
-        return Pattern.compile("(^|[^\\\\p{L}\\\\p{N}])" + Pattern.quote(word)
-                + "($|[^\\\\p{L}\\\\p{N}])").matcher(text).find();
+        return Pattern.compile("(^|[^\\p{L}\\p{N}])" + Pattern.quote(word)
+                + "($|[^\\p{L}\\p{N}])").matcher(text).find();
     }
 
     private static boolean containsEnglishWord(String text, String word) {
-        return Pattern.compile("(?i)\\\\b" + Pattern.quote(word) + "\\\\b").matcher(text).find();
+        return Pattern.compile("(?i)\\b" + Pattern.quote(word) + "\\b").matcher(text).find();
     }
 
     private static String normalizeDigits(String value) {
