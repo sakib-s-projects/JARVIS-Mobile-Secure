@@ -9,7 +9,7 @@ canonical record of what actually shipped.
 
 ## Current development — 2026-12-05
 
-- **Integration offline-queue candidate:** PR #20 ports the active-request retention fix onto a clean branch based on the Integration HEAD. Candidate Build #48 and Quality Gate #307 passed, including Android 10 (API 29) emulator tests. The PR remains unmerged pending integration.
+- **Integration offline-queue retention fix (PR #20):** merged into this Integration branch after Candidate Build #49 passed (unit tests, signed APK build and verification) and Quality Gate #307 passed, including Android 10 (API 29) emulator tests. The regression test confirms 105 queued requests remain addressable; active requests are no longer evicted by the 100-item history target. This is Integration-only, not a Stable/Main release.
 
 
 This section is the active forward-looking plan. Candidate work below is **not yet part of the tested Integration branch or Stable APK**.
