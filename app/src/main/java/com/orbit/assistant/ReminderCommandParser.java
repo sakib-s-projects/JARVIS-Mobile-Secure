@@ -32,10 +32,10 @@ public final class ReminderCommandParser {
 
         String dayToken;
         if (lower.contains("আগামীকাল")) dayToken = "আগামীকাল";
-        else if (lower.contains("কাল")) dayToken = "কাল";
-        else if (lower.contains("আজ")) dayToken = "আজ";
-        else if (lower.contains("tomorrow")) dayToken = "tomorrow";
-        else if (lower.contains("today")) dayToken = "today";
+        else if (containsBengaliWord(lower, "কাল")) dayToken = "কাল";
+        else if (containsBengaliWord(lower, "আজ")) dayToken = "আজ";
+        else if (containsEnglishWord(lower, "tomorrow")) dayToken = "tomorrow";
+        else if (containsEnglishWord(lower, "today")) dayToken = "today";
         else return null;
 
         Matcher timeMatcher = TIME.matcher(text);
@@ -80,10 +80,19 @@ public final class ReminderCommandParser {
         String message = text.substring(0, selected.start()) + " " + text.substring(selected.end());
         message = message.replaceAll("আগামীকাল|কাল|আজ|tomorrow|today", " ");
         message = message.replaceAll("(?i)মনে\\s*করিয়ে\\s*দাও|মনে\\s*করিয়ে\\s*দাও|remind\\s+me|set\\s+a\\s+reminder|রিমাইন্ডার", " ");
-        message = message.replaceAll("(?i)(?:এর|ের)\\s*কথা|কথা\\s*মনে|\\bto\\b", " ");
+        message = message.replaceAll("(?i)(?:এর|ের)\\s*কথা|কথা\\s*মনে|\\b(?:to|at)\\b", " ");
         message = message.replaceAll("[,،.!?।:;\\-]+", " ").replaceAll("\\s+", " ").trim();
         if (message.isEmpty()) return null;
         return new Parsed(message, trigger.getTimeInMillis());
+    }
+
+    private static boolean containsBengaliWord(String text, String word) {
+        return Pattern.compile("(^|[^\\\\p{L}\\\\p{N}])" + Pattern.quote(word)
+                + "($|[^\\\\p{L}\\\\p{N}])").matcher(text).find();
+    }
+
+    private static boolean containsEnglishWord(String text, String word) {
+        return Pattern.compile("(?i)\\\\b" + Pattern.quote(word) + "\\\\b").matcher(text).find();
     }
 
     private static String normalizeDigits(String value) {
