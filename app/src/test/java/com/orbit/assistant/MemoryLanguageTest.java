@@ -262,6 +262,13 @@ public final class MemoryLanguageTest {
         assertTrue(recalled.text.contains("Civil Engineer"));
         assertTrue(recalled.text.contains("Construction Site"));
         assertEquals(1, memoryCount());
+
+        MemoryStore.clear(context);
+        AssistantReply quoted = MemoryCommandRouter.tryHandle(context,
+                "“মনে রাখো, আমার পেশা Civil Engineer এবং আমি Construction Site পরিচালনা করি।”");
+        assertNotNull(quoted);
+        assertTrue(quoted.text.contains("Memory-তে সংরক্ষণ করেছি"));
+        assertEquals(1, memoryCount());
     }
 
     @Test public void bengaliReminderWordingIsNotMistakenForPermanentMemory() {
