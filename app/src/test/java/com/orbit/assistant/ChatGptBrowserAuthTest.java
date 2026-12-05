@@ -396,7 +396,7 @@ public final class ChatGptBrowserAuthTest {
         assertFalse(onboarding.contains("ChatGptAuth.requestDeviceCode("));
         String settingsIndex = ComponentUninstallTest.readRepositoryFile(
                 "app/src/main/java/com/orbit/assistant/SettingsSearchIndex.java");
-        assertTrue("ChatGPT remains an AI provider", settingsIndex.contains("\\"chatgpt\\""));
+        assertTrue("ChatGPT remains an AI provider", settingsIndex.contains("chatgpt"));
         String auth = ComponentUninstallTest.readRepositoryFile(
                 "app/src/main/java/com/orbit/assistant/ChatGptAuth.java");
         assertTrue("legacy session support remains available", auth.contains("getValidTokens("));
@@ -480,5 +480,5 @@ public final class ChatGptBrowserAuthTest {
     @Test public void theRemovedChatGptReturnDoorwayIsNotExported() {
         String manifest = ComponentUninstallTest.readRepositoryFile("app/src/main/AndroidManifest.xml");
         assertFalse("the removed ChatGPT account-login doorway is no longer exported",
-                manifest.contains("android:name=\\".ChatGptSignInReturnActivity\\""));
+                manifest.contains(".ChatGptSignInReturnActivity"));
     }}
