@@ -129,3 +129,27 @@ After H-4 is safely integrated:
 - Include this handover file in every ZIP.
 - Keep source, candidate APKs, and research/backup archives separate.
 - Never put secrets, signing material, or personal data in a source ZIP.
+
+
+## Physical Candidate v0.8.5.3 test findings (2026-12-05)
+
+The user installed and opened the signed candidate on an Android 10 phone and performed these manual checks. These are user-reported device observations, not CI evidence:
+
+- Chat: basic Bangla factual Q&A answered correctly (Bangladesh capital = Dhaka).
+- Memory: failed. User instructed in Bangla to remember their profession (Civil Engineer; manages Construction Sites). First Gemini attempt timed out; retry acknowledged the fact, but a later fresh-turn question about profession returned that the assistant did not know. The backup restored before this test had no prior chat history or memories, so the failure is about newly saving/retrieving a fact, not missing pre-existing backup data.
+- Reminder: incomplete/failed. Reminder manager screen exists and reports precise timing, but has no create button; chat did not create the requested reminder.
+- Routine: screen opens and shows New routine, Create with Orbit, Templates, Custom Commands, Run history; no routine exists. Create/run/schedule not yet tested.
+- Vault: saved a harmless test item, then force-closed/reopened the app; item remained. Local save and persistence passed.
+- Android action: request to open Android Settings was refused; app said it lacked permission and asked user to open Settings manually.
+- Voice output: chat shows text responses and microphone input, but no visible speaker/play control. The user reports no way to hear the answer. Do not mark voice output passed.
+- Backup: user completed an Export save flow and reported Done; file picker showed a new backup around 13.35 KB. This confirms export file creation only; do not claim real-data restore validation.
+- Branding: visible UI still contains Orbit names in Routines, Reminders, Vault helper text, backup labels, and Settings footer.
+
+### Memory regression fix in progress
+
+- Root cause: `MemoryCommandRouter` handled Bengali name facts but had no explicit Bengali generic fact-save grammar. A request like “মনে রাখো, আমার পেশা Civil Engineer এবং আমি Construction Site পরিচালনা করি” therefore fell through to the cloud provider instead of being written locally.
+- Isolated branch: `fix/bengali-memory-save-recall`.
+- Added local handling for explicit Bengali “মনে রাখো, আমার …” / “মনে রেখো, আমার …” personal-fact instructions, with a conservative guard so obvious date/reminder phrasing is not stored as permanent memory.
+- Added a local profession recall route for “আমার পেশা কী/কি” and “আমার কাজ কী/কি”.
+- Added regression tests for save → new-turn recall and for not treating a date-based reminder as a memory.
+- Candidate CI branch: `candidate/fix-memory-bengali-0.8.5.3-test`. Do not mark the fix complete until the actual GitHub Actions run succeeds and the user retests on Android 10.
