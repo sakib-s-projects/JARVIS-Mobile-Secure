@@ -1300,43 +1300,8 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
      * already-connected account never presents a bright "Sign in" as the dominant action, and a
      * signed-out one never offers "Sign out".
      */
-    private void updateChatGptStatus() {
-        if (chatGptStatus == null) return;
-        ChatGptAuth.AccountInfo info = ChatGptAuth.getAccountInfo(this);
-        boolean connected = info != null;
-        if (chatGptSignIn != null) chatGptSignIn.setVisibility(connected ? View.GONE : View.VISIBLE);
-        if (chatGptSignOut != null) chatGptSignOut.setVisibility(connected ? View.VISIBLE : View.GONE);
-        if (chatGptCodeSignIn != null) chatGptCodeSignIn.setVisibility(connected ? View.GONE : View.VISIBLE);
-        if (chatGptHelp != null) {
-            chatGptHelp.setText(connected
-                    ? "Orbit is using this account's ChatGPT/Codex allowance. No API key is needed."
-                    : "Sign in with your normal ChatGPT account in your browser. Orbit uses your "
-                            + "account-backed ChatGPT/Codex allowance and does not need an OpenAI API key.");
-        }
-        if (!connected && ChatGptBrowserAuth.inProgress()) {
-            chatGptStatus.setText("Waiting for Google account sign-in in your browser…");
-            chatGptStatus.setTextColor(UiKit.TEXT);
-            return;
-        }
-        if (!connected) {
-            chatGptStatus.setText("○ Not signed in with ChatGPT");
-            chatGptStatus.setTextColor(UiKit.TEXT);
-            return;
-        }
-        StringBuilder status = new StringBuilder("✓ Connected to ChatGPT");
-        if (!info.plan.isEmpty()) status.append(" • ").append(info.plan);
-        if (!info.email.isEmpty()) status.append("\n").append(info.email);
-        chatGptStatus.setText(status.toString());
-        chatGptStatus.setTextColor(UiKit.SUCCESS);
-    }
-
     private void populateProviderDetails(LinearLayout container) {
         if (container == null) return;
-        chatGptStatus = null;
-        chatGptHelp = null;
-        chatGptSignIn = null;
-        chatGptSignOut = null;
-        chatGptCodeSignIn = null;
         // The effective provider, not the raw stored one: if a stored Orbit Local selection lost
         // its model, requests already fall back to ChatGPT, and this block must describe the
         // provider that actually answers.
