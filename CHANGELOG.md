@@ -4,6 +4,22 @@ This is the canonical version-by-version patch history for JARVIS Assistant. Eac
 
 Historical entries through v0.5.11.3 were reconstructed from the original Orbit development conversation. Entries from v0.5.11.4 onward are maintained as part of the source-release workflow.
 
+## Unreleased / Candidate-only work (not Stable, not released)
+
+The following work is under review on separate candidate branches. It is recorded here for continuity only; it has **not** been merged into this Integration branch or published as a GitHub Release.
+
+- **Offline Queue retention — PR #17 (Draft/Open):** expired terminal history older than seven days is pruned first; if the history still exceeds 100 records, excess terminal records are removed while queued/running requests are preserved. Regression coverage includes 105 active requests. Quality Gate #290 passed, including Android 10/API 29 emulator tests.
+- **Google Account Sign-In — PR #18 (Draft/Open):** optional local JARVIS identity using Android Credential Manager and encrypted local account profile. Google ID/access tokens are not persisted. No backend session or Drive authorization is created. ChatGPT remains an AI provider and existing saved ChatGPT sessions are intended to remain untouched. Quality Gate #302 and Candidate APK Build #46 passed.
+- **Candidate signing diagnostic:** candidate workflow reports the permanent signing certificate SHA-1 for Google Android OAuth setup and continues to verify the expected SHA-256 signer.
+- **Candidate version:** v0.8.5.3, versionCode as read from the source build workflow; signed candidate artifact and exact source archive were uploaded by Build #46. This is a QA candidate only, not a Stable release.
+
+References:
+- PR #17: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/pull/17
+- PR #18: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/pull/18
+- Quality Gate #290: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/47517355795
+- Quality Gate #302: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/47532219562
+- Candidate Build #46: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/47532213338
+
 - **v0.8.5.2**: Internal signed in-place updater validation candidate; advances version code to 824 without changing user data or backup schema.
   - Keeps the main app and optional local component versioned together and verifies the permanent JARVIS signing identity.
 
