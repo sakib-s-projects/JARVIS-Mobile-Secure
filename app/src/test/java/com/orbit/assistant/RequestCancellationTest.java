@@ -42,6 +42,8 @@ public final class RequestCancellationTest {
     @Before public void setUp() {
         context = RuntimeEnvironment.getApplication();
         Prefs.get(context).edit().clear().commit();
+        context.getSharedPreferences("orbit_pending_requests", Context.MODE_PRIVATE)
+                .edit().clear().commit();
         ConversationStore.clear(context);
         OrbitRequestManager.resetForTest();
         cancelledWork.clear();
@@ -106,6 +108,20 @@ public final class RequestCancellationTest {
         assertEquals(1, cancelledWork.size());
         assertEquals(OrbitRequestManager.uniqueWorkName(item.id), cancelledWork.get(0));
         assertEquals("orbit-request-" + item.id, cancelledWork.get(0));
+    }
+
+    @Test public void pruningNeverDropsQueuedRequestsPastTheHistoryTarget() {
+        List<String> ids = new ArrayList<>();
+        for (int i = 0; i < 105; i++) {
+            PendingRequestStore.Item item = queue("convo-capacity-" + i);
+            ids.add(item.id);
+        }
+
+        // The metadata target is not allowed to silently delete active work. WorkManager still
+        // owns these requests, so every queued record must remain readable until it terminates.
+        assertEquals(105, PendingRequestStore.active(context).size());
+        assertNotNull(PendingRequestStore.load(context, ids.get(0)));
+        assertNotNull(PendingRequestStore.load(context, ids.get(ids.size() - 1)));
     }
 
     // ---- 2. A request stopped while it is running ---------------------------------------------
