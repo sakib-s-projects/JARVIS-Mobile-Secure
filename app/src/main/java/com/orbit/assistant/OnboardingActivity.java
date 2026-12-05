@@ -9,8 +9,6 @@ import android.animation.PropertyValuesHolder;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -59,51 +57,6 @@ public final class OnboardingActivity extends Activity {
     private String appliedAppearance = "";
     private FrameLayout completionMarkHost;
     private View completionMark;
-
-    private final ChatGptAuth.LoginCallback loginCallback = new ChatGptAuth.LoginCallback() {
-        @Override public void onSuccess(ChatGptAuth.AccountInfo account) {
-            runOnUiThread(() -> {
-                if (!canUpdateUi()) return;
-                Toast.makeText(OnboardingActivity.this,
-                        "ChatGPT connected to Orbit", Toast.LENGTH_LONG).show();
-                render();
-            });
-        }
-
-        @Override public void onError(String message) {
-            runOnUiThread(() -> {
-                if (!canUpdateUi()) return;
-                render();
-                showMessage("ChatGPT sign-in could not complete", message);
-            });
-        }
-    };
-
-    /** Hears how a browser sign-in ended. Attached while onboarding is in front. */
-    private final ChatGptBrowserAuth.Listener browserListener = new ChatGptBrowserAuth.Listener() {
-         public void onSignedIn(ChatGptAuth.AccountInfo account) {
-            if (!canUpdateUi()) return;
-            Toast.makeText(OnboardingActivity.this, "ChatGPT connected to Orbit", Toast.LENGTH_LONG).show();
-            render();
-        }
-
-         public void onFailed(String message, boolean offerCodeSignIn) {
-            if (!canUpdateUi()) return;
-            render();
-            AlertDialog dialog = new AlertDialog.Builder(OnboardingActivity.this)
-                    .setTitle("ChatGPT sign-in could not complete")
-                    .setMessage(message)
-                    .setPositiveButton("Use code sign-in", (d, w) -> startCodeSignIn())
-                    .setNegativeButton("Close", null)
-                    .create();
-            UiKit.styleOrbitDialog(dialog, OnboardingActivity.this, false);
-            dialog.show();
-        }
-
-         public void onCancelled() {
-            if (canUpdateUi()) render();
-        }
-    };
 
     public static Intent freshInstallIntent(Context context) {
         return new Intent(context, OnboardingActivity.class)
@@ -161,16 +114,10 @@ public final class OnboardingActivity extends Activity {
         String appearance = UiKit.appearanceSignature(this);
         if (resumedOnce || !appearance.equals(appliedAppearance)) render();
         resumedOnce = true;
-        ChatGptBrowserAuth.attach(browserListener);
-        if (step == 1 && !ChatGptAuth.isSignedIn(this) &&
-                ChatGptAuth.resumePendingDeviceCode(this, loginCallback)) {
-            Toast.makeText(this, "Finishing secure ChatGPT sign-in…", Toast.LENGTH_SHORT).show();
-        }
     }
 
     @Override protected void onPause() {
         UiPresence.leave(this);
-        ChatGptBrowserAuth.detach(browserListener);
         super.onPause();
     }
 
@@ -312,7 +259,7 @@ public final class OnboardingActivity extends Activity {
      */
     private void buildConnect(LinearLayout page) {
         addTitle(page, "Connect Orbit",
-                "Choose how Orbit thinks. ChatGPT is the recommended full experience. Orbit Local is optional, private, and can be added later.");
+                "Choose an AI provider. ChatGPT is available if an existing session is already connected; Google account sign-in is optional and separate.");
         page.addView(chatGptCard(), cardLp());
         page.addView(orbitLocalCard(), cardLp());
 
@@ -344,35 +291,20 @@ public final class OnboardingActivity extends Activity {
         addCapabilityLine(card, provider);
 
         TextView help = UiKit.text(this, connected
-                ? "Orbit keeps using the securely stored session already on this phone."
-                : "Your browser handles authorization. Orbit never asks for your ChatGPT password.",
+                ? "An existing ChatGPT session is securely stored on this phone."
+                : "ChatGPT account sign-in is not offered during onboarding. You can continue with another provider.",
                 12, UiKit.MUTED, false);
         help.setPadding(0, 0, 0, UiKit.dp(this, 12));
         card.addView(help);
-
-        Button action = primaryButton(connected
-                ? (active ? "ChatGPT active" : "Use ChatGPT")
-                : "Sign in with ChatGPT");
-        action.setEnabled(!connected || !active);
-        action.setAlpha(connected && active ? .68f : 1f);
-        action.setOnClickListener(v -> {
-            if (connected) {
+        if (connected) {
+            Button action = primaryButton(active ? "ChatGPT active" : "Use ChatGPT");
+            action.setEnabled(!active);
+            action.setAlpha(active ? .68f : 1f);
+            action.setOnClickListener(v -> {
                 AiProviders.select(this, Prefs.PROVIDER_CHATGPT);
                 render();
-            } else startChatGptLogin();
-        });
-        card.addView(action, new LinearLayout.LayoutParams(-1, UiKit.dp(this, 48)));
-        if (!connected) {
-            // The fallback, quiet and always present: never the recommended path, never hidden.
-            Button code = new Button(this);
-            code.setText("Having trouble? Use code sign-in");
-            code.setAllCaps(false);
-            code.setTextSize(13);
-            code.setTextColor(UiKit.accent(this));
-            code.setBackground(UiKit.ripple(android.graphics.Color.TRANSPARENT, UiKit.accent(this), 14, this));
-            code.setStateListAnimator(null);
-            code.setOnClickListener(v -> startCodeSignIn());
-            card.addView(code, new LinearLayout.LayoutParams(-1, UiKit.dp(this, 44)));
+            });
+            card.addView(action, new LinearLayout.LayoutParams(-1, UiKit.dp(this, 48)));
         }
         return card;
     }
@@ -1322,61 +1254,6 @@ public final class OnboardingActivity extends Activity {
 
     private void openCapabilities() {
         startActivity(new Intent(this, CapabilitiesActivity.class));
-    }
-
-    /** Sign in with ChatGPT: the browser flow, as in Settings. */
-    private void startChatGptLogin() {
-        ChatGptBrowserAuth.Started started = ChatGptBrowserAuth.start(this, browserListener);
-        if (!started.ok()) {
-            browserListener.onFailed(started.error, true);
-            return;
-        }
-        ChatGptSignInReturnActivity.returnTo = OnboardingActivity.class;
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(started.authorizeUrl))
-                    .addCategory(Intent.CATEGORY_BROWSABLE));
-        } catch (Exception e) {
-            ChatGptBrowserAuth.cancel();
-            browserListener.onFailed("Orbit could not open a web browser on this phone.", true);
-        }
-    }
-
-    /** The device-code fallback, unchanged. */
-    private void startCodeSignIn() {
-        ChatGptAuth.requestDeviceCode(this, new ChatGptAuth.StartCallback() {
-            @Override public void onSuccess(ChatGptAuth.DeviceCode code) {
-                runOnUiThread(() -> { if (canUpdateUi()) showDeviceCode(code); });
-                ChatGptAuth.completeDeviceCode(OnboardingActivity.this, code, loginCallback);
-            }
-
-            @Override public void onError(String message) {
-                runOnUiThread(() -> { if (canUpdateUi())
-                    showMessage("Could not start ChatGPT sign-in", message); });
-            }
-        });
-    }
-
-    private void showDeviceCode(ChatGptAuth.DeviceCode code) {
-        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-        if (clipboard != null)
-            clipboard.setPrimaryClip(ClipData.newPlainText("Orbit ChatGPT code", code.userCode));
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Sign in with ChatGPT")
-                .setMessage("Your one-time code is:\n\n" + code.userCode +
-                        "\n\nIt has been copied. Complete authorization in your browser, then return to Orbit.")
-                .setPositiveButton("Open ChatGPT sign-in", (d, which) -> {
-                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(code.verificationUrl))); }
-                    catch (Exception e) { Toast.makeText(this, code.verificationUrl, Toast.LENGTH_LONG).show(); }
-                })
-                .setNeutralButton("Copy code", (d, which) -> {
-                    ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                    if (cm != null) cm.setPrimaryClip(
-                            ClipData.newPlainText("Orbit ChatGPT code", code.userCode));
-                })
-                .setNegativeButton("Close", null)
-                .create();
-        UiKit.styleOrbitDialog(dialog, this, false);
-        dialog.show();
     }
 
     private void chooseBackup() {
