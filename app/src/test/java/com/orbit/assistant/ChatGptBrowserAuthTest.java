@@ -383,23 +383,25 @@ public final class ChatGptBrowserAuthTest {
                 SecureStore.loadPendingChatGptLogin(context));
     }
 
-    @Test public void theCodeFallbackRemainsFullyWired() {
+    @Test public void ChatGptAccountLoginUiIsRemovedButProviderAndLegacySessionsRemain() {
         String settings = ComponentUninstallTest.readRepositoryFile(
                 "app/src/main/java/com/orbit/assistant/SettingsActivity.java");
-        assertTrue(settings.contains("Having trouble? Use code sign-in"));
-        assertTrue(settings.contains("ChatGptAuth.requestDeviceCode("));
-        assertTrue(settings.contains("ChatGptAuth.completeDeviceCode("));
-        assertTrue("a pending code sign-in still resumes",
-                settings.contains("ChatGptAuth.resumePendingDeviceCode("));
+        assertFalse(settings.contains("Having trouble? Use code sign-in"));
+        assertFalse(settings.contains("ChatGptAuth.requestDeviceCode("));
+        assertFalse(settings.contains("ChatGptAuth.completeDeviceCode("));
+        assertFalse(settings.contains("ChatGptAuth.resumePendingDeviceCode("));
         String onboarding = ComponentUninstallTest.readRepositoryFile(
                 "app/src/main/java/com/orbit/assistant/OnboardingActivity.java");
-        assertTrue(onboarding.contains("Having trouble? Use code sign-in"));
+        assertFalse(onboarding.contains("Having trouble? Use code sign-in"));
+        assertFalse(onboarding.contains("ChatGptAuth.requestDeviceCode("));
+        String settingsIndex = ComponentUninstallTest.readRepositoryFile(
+                "app/src/main/java/com/orbit/assistant/SettingsSearchIndex.java");
+        assertTrue("ChatGPT remains an AI provider", settingsIndex.contains("chatgpt"));
         String auth = ComponentUninstallTest.readRepositoryFile(
                 "app/src/main/java/com/orbit/assistant/ChatGptAuth.java");
+        assertTrue("legacy session support remains available", auth.contains("getValidTokens("));
         assertTrue(auth.contains("DEVICE_USER_CODE_URL"));
         assertTrue(auth.contains("DEVICE_TOKEN_URL"));
-        assertTrue("choosing code sign-in ends a browser attempt",
-                auth.contains("ChatGptBrowserAuth.cancel();"));
     }
 
     @Test public void failuresNeverSwitchMethodsSilently() {
@@ -475,17 +477,8 @@ public final class ChatGptBrowserAuthTest {
         }
     }
 
-    @Test public void theReturnDoorwayIsBrowsableAndCarriesNoData() {
+    @Test public void theRemovedChatGptReturnDoorwayIsNotExported() {
         String manifest = ComponentUninstallTest.readRepositoryFile("app/src/main/AndroidManifest.xml");
-        int at = manifest.indexOf("android:name=\".ChatGptSignInReturnActivity\"");
-        assertTrue(at > 0);
-        String block = manifest.substring(at, manifest.indexOf("</activity>", at));
-        assertTrue(block.contains("android.intent.category.BROWSABLE"));
-        assertTrue(block.contains("android:scheme=\"orbit-assistant\""));
-        assertTrue(block.contains("android:host=\"chatgpt-signin\""));
-        String activity = ComponentUninstallTest.readRepositoryFile(
-                "app/src/main/java/com/orbit/assistant/ChatGptSignInReturnActivity.java");
-        assertFalse("it reads nothing from the link", activity.contains("getData()"));
-        assertFalse(activity.contains("getQueryParameter"));
-    }
-}
+        assertFalse("the removed ChatGPT account-login doorway is no longer exported",
+                manifest.contains(".ChatGptSignInReturnActivity"));
+    }}

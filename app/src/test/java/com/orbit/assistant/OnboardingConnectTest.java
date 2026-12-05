@@ -42,6 +42,11 @@ public final class OnboardingConnectTest {
     @Before public void setUp() {
         context = RuntimeEnvironment.getApplication();
         Prefs.get(context).edit().clear().commit();
+        // The app's account credentials live in SecureStore, not in orbit_prefs.
+        // Clear only this Robolectric test application's isolated credential state so the
+        // signed-out onboarding assertion cannot inherit a session from another test.
+        SecureStore.clearChatGpt(context);
+        SecureStore.clearPendingChatGptLogin(context);
     }
 
     /** The Connect step, rendered. */
@@ -91,12 +96,14 @@ public final class OnboardingConnectTest {
         assertTrue(text.contains("device-action planning"));
     }
 
-    @Test public void aSignedOutAccountShowsTheRealSignInState() {
+    @Test public void aSignedOutAccountCanContinueWithoutChatGptSignIn() {
         String text = connectText();
-        assertTrue(text.contains("Sign-in required"));
-        assertTrue(text.contains("Sign in with ChatGPT"));
-        assertTrue("the secure sign-in explanation must survive",
-                text.contains("Orbit never asks for your ChatGPT password"));
+        assertTrue("the page must explain that ChatGPT sign-in is not part of onboarding",
+                text.contains("ChatGPT account sign-in is not offered during onboarding."));
+        assertTrue("the page must offer another provider",
+                text.contains("You can continue with another provider."));
+        assertFalse(text.contains("Sign in with ChatGPT"));
+        assertFalse(text.contains("Orbit never asks for your ChatGPT password"));
         assertFalse(text.contains("ChatGPT active"));
     }
 
