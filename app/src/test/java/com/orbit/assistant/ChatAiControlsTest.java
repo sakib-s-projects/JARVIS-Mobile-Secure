@@ -180,7 +180,7 @@ public final class ChatAiControlsTest {
         assertEquals(Arrays.asList("Copy response", "Save response to Vault", "Read response aloud", "More response actions"),
                 descriptions(strips.get(0)));
         assertEquals(Arrays.asList("Copy response", "Retry response", "Save response to Vault",
-                "More response actions"), descriptions(strips.get(1)));
+                "Read response aloud", "More response actions"), descriptions(strips.get(1)));
         for (View strip : strips) {
             ViewGroup g = (ViewGroup) strip;
             for (int i = 0; i < g.getChildCount(); i++) {
