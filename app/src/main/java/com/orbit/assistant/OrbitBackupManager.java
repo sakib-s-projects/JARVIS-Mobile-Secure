@@ -66,7 +66,8 @@ public final class OrbitBackupManager {
                     data.optJSONArray("memories").length() + " memories, " +
                     data.optJSONArray("routines").length() + " routines and " +
                     optionalArray(data, "customCommands").length() + " Custom Commands, and " +
-                    data.optJSONArray("reminders").length() + " reminders, plus " +
+                    data.optJSONArray("reminders").length() + " reminders and " +
+                    optionalArray(data, "todoTasks").length() + " to-do tasks, plus " +
                     optionalArray(data, "extensions").length() + " extensions and " +
                     optionalArray(data, "vault").length() + " saved Vault items.\n\n" +
                     "Restoring will replace Orbit's backed-up local data on this device. " +
@@ -191,6 +192,7 @@ public final class OrbitBackupManager {
                 .put("customCommands", parseArray("Custom Commands", CustomCommandStore.backupJson(c)))
                 .put("routineTriggers", parseArray("Routine triggers", RoutineTriggerStore.backupJson(c)))
                 .put("reminders", parseArray("reminders", ReminderStore.backupJson(c)))
+                .put("todoTasks", parseArray("to-do tasks", TodoStore.backupJson(c)))
                 .put("savedPlaces", parseArray("saved places", SavedPlaceStore.backupJson(c)))
                 .put("appProfiles", parseArray("app profiles", AppProfileStore.backupJson(c)))
                 .put("notificationConfiguration", NotificationStore.backupConfiguration(c))
@@ -217,6 +219,7 @@ public final class OrbitBackupManager {
             ok &= CustomCommandStore.restoreBackupJson(c, optionalArray(data, "customCommands").toString());
             ok &= RoutineTriggerStore.restoreBackupJson(c, data.getJSONArray("routineTriggers").toString());
             ok &= ReminderStore.restoreBackupJson(c, data.getJSONArray("reminders").toString());
+            ok &= TodoStore.restoreBackupJson(c, optionalArray(data, "todoTasks").toString());
             ok &= SavedPlaceStore.restoreBackupJson(c, data.getJSONArray("savedPlaces").toString());
             ok &= AppProfileStore.restoreBackupJson(c, data.getJSONArray("appProfiles").toString());
             ok &= NotificationStore.restoreBackupConfiguration(c, data.getJSONObject("notificationConfiguration"));
@@ -241,6 +244,7 @@ public final class OrbitBackupManager {
         JSONArray customCommands = optionalArray(data, "customCommands");
         JSONArray triggers = requiredArray(data, "routineTriggers");
         JSONArray reminders = requiredArray(data, "reminders");
+        JSONArray todoTasks = optionalArray(data, "todoTasks");
         JSONArray places = requiredArray(data, "savedPlaces");
         JSONArray profiles = requiredArray(data, "appProfiles");
         JSONObject notifications = data.optJSONObject("notificationConfiguration");
@@ -258,6 +262,7 @@ public final class OrbitBackupManager {
         validateCustomCommands(customCommands);
         validateTriggers(triggers, routineIds);
         validateReminders(reminders);
+        validateTodoTasks(todoTasks);
         validatePlaces(places);
         validateProfiles(profiles);
         validateNotifications(notifications);
@@ -586,6 +591,22 @@ public final class OrbitBackupManager {
             if (o == null || !addUnique(ids, o.optString("id", "")) ||
                     o.optString("message", "").trim().isEmpty() || o.optLong("triggerAt", 0L) <= 0L)
                 invalid("reminders");
+        }
+    }
+
+    private static void validateTodoTasks(JSONArray tasks) throws Exception {
+        if (tasks.length() > TodoStore.MAX_TASKS) invalid("to-do tasks");
+        Set<String> ids = new HashSet<>();
+        for (int i = 0; i < tasks.length(); i++) {
+            JSONObject task = tasks.optJSONObject(i);
+            String id = task == null ? "" : task.optString("id", "").trim();
+            String title = task == null ? "" : task.optString("title", "").trim();
+            if (task == null || !addUnique(ids, id) || id.length() > 80
+                    || title.isEmpty() || title.length() > 500
+                    || task.optLong("createdAt", 0L) <= 0L
+                    || task.optLong("dueAt", 0L) < 0L
+                    || (task.has("completed") && !(task.opt("completed") instanceof Boolean)))
+                invalid("to-do tasks");
         }
     }
 
