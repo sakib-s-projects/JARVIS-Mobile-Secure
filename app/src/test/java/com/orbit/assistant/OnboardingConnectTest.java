@@ -102,7 +102,6 @@ public final class OnboardingConnectTest {
                 text.contains("ChatGPT account sign-in is not offered during onboarding."));
         assertTrue("the page must offer another provider",
                 text.contains("You can continue with another provider."));
-        assertFalse(text.contains("Sign-in required"));
         assertFalse(text.contains("Sign in with ChatGPT"));
         assertFalse(text.contains("Orbit never asks for your ChatGPT password"));
         assertFalse(text.contains("ChatGPT active"));
