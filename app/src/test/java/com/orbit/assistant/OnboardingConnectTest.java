@@ -91,12 +91,15 @@ public final class OnboardingConnectTest {
         assertTrue(text.contains("device-action planning"));
     }
 
-    @Test public void aSignedOutAccountShowsTheRealSignInState() {
+    @Test public void aSignedOutAccountCanContinueWithoutChatGptSignIn() {
         String text = connectText();
-        assertTrue(text.contains("Sign-in required"));
-        assertTrue(text.contains("Sign in with ChatGPT"));
-        assertTrue("the secure sign-in explanation must survive",
-                text.contains("Orbit never asks for your ChatGPT password"));
+        assertTrue("the page must explain that ChatGPT sign-in is not part of onboarding",
+                text.contains("ChatGPT account sign-in is not offered during onboarding."));
+        assertTrue("the page must offer another provider",
+                text.contains("You can continue with another provider."));
+        assertFalse(text.contains("Sign-in required"));
+        assertFalse(text.contains("Sign in with ChatGPT"));
+        assertFalse(text.contains("Orbit never asks for your ChatGPT password"));
         assertFalse(text.contains("ChatGPT active"));
     }
 
