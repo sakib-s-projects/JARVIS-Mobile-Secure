@@ -59,6 +59,25 @@ public final class TodoStoreTest {
         assertEquals(TodoStore.MAX_TASKS, TodoStore.list(context).size());
     }
 
+    @Test public void tasksSurviveValidatedBackupStoreRoundTrip() throws Exception {
+        TodoStore.Task task = TodoStore.add(context, "Prepare site report", 2000000000000L);
+        String backup = TodoStore.backupJson(context);
+        TodoStore.delete(context, task.id);
+        assertEquals(0, TodoStore.list(context).size());
+        assertTrue(TodoStore.restoreBackupJson(context, backup));
+        assertEquals(task.id, TodoStore.list(context).get(0).id);
+        assertEquals(task.title, TodoStore.list(context).get(0).title);
+    }
+
+    @Test public void rejectsMalformedOrDuplicateTaskBackupWithoutChangingExistingTasks() {
+        TodoStore.Task existing = TodoStore.add(context, "Keep this task", 0L);
+        assertFalse(TodoStore.restoreBackupJson(context, "[{\"id\":\"bad\"}]"));
+        assertFalse(TodoStore.restoreBackupJson(context,
+                "[{\"id\":\"same\",\"title\":\"A\",\"createdAt\":1},"
+                        + "{\"id\":\"same\",\"title\":\"B\",\"createdAt\":2}]"));
+        assertEquals(existing.id, TodoStore.list(context).get(0).id);
+    }
+
     @Test public void openTasksSortBeforeCompletedTasksAndByDueTime() {
         TodoStore.Task later = TodoStore.add(context, "Later", 2000L);
         TodoStore.Task earlier = TodoStore.add(context, "Earlier", 1000L);
