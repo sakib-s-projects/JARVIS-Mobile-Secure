@@ -1,6 +1,6 @@
 # JARVIS Project Handover
 
-> Last updated: 2026-11-30  
+> Last updated: 2026-12-05  
 > Purpose: durable checkpoint for continuing work in a fresh ChatGPT conversation. Keep this file current and include it in source ZIPs.
 
 ## Project identity and non-negotiable rules
@@ -18,7 +18,7 @@
 ## Branch strategy
 
 - Tested integration branch: `integration/jarvis-full-stack-0.8.5.2`
-  - Current recorded SHA: `5ff4a098e86d18b860dd95a156d452715c3100e0`
+  - Current branch HEAD (verified 2026-12-05): `6f559680fb22047eff32d775109b5cc1e0e327c0`
   - Contains the deliberate H-1 + H-2 + H-3 integration.
 - Candidate branch: `candidate/full-integration-0.8.5.2-test`
   - Candidate SHA: `c5c524cf17d05d2266e490b4b6409b7272daff07`
@@ -26,6 +26,57 @@
 - Future feature work must branch from the integration branch, not from an isolated old feature branch.
 - Review and integrate features into a fresh integration branch, resolve conflicts manually, run the full quality/security/Android 10 test suite, then build a candidate from that exact integration commit.
 - Preserve source branches and draft PRs for traceability. Never assume separate branches are automatically combined.
+
+## Latest verified checkpoint — 2026-12-05
+
+### Work found from 2026-12-03 to 2026-12-05
+
+The following recent work was missing from the previous handover checkpoint and is recorded here. These are candidate/PR changes, **not yet integrated into this branch or Stable**.
+
+- **Offline Queue retention fix — PR #17 (Draft/Open, not merged):**
+  - Branch: `candidate/read-aloud-2026-12-05`, based on `fix/visible-read-aloud-control`.
+  - Expired terminal history older than seven days is pruned first. If the record count remains above 100, only terminal records are removed; queued/running requests are retained even when more than 100 active records exist.
+  - Regression coverage includes 105 active requests and verifies that oldest/newest active work remains persisted.
+  - Also isolates the pending-request preferences in the cancellation test.
+  - CI Quality Gate #290 passed: unit tests, lint, debug build, Relay security tests, staging endpoint diagnostic, and Android 10/API 29 emulator tests.
+  - PR #17 remains Draft/Open and is stacked on PR #16; do not merge it independently or before reviewing its base.
+  - PR: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/pull/17
+  - CI: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/47517355795
+
+- **Google OAuth signing-fingerprint diagnostic:**
+  - Candidate workflow now reports the permanent JARVIS signing certificate SHA-1 fingerprint for Google Android OAuth setup, while retaining the SHA-256 signer check as the APK verification gate.
+  - This reports a fingerprint only; it does not prove that the Android OAuth client/package/certificate configuration is complete.
+
+- **JARVIS Google Account Sign-In — PR #18 (Draft/Open, not merged):**
+  - Branch: `candidate/google-account-login-2026-12-05`; based on `candidate/read-aloud-2026-12-05`, not directly on the Integration branch.
+  - Optional entry point: Settings → AI & Account → Continue with Google; no Google login is required at app launch.
+  - Uses Android Credential Manager. The local Google subject/email/display name are stored through encrypted local storage; Google ID/access tokens are not persisted.
+  - This creates a local JARVIS identity only. It does **not** create a backend session or connect Google Drive. Drive access still requires a separate Google AuthorizationClient consent flow.
+  - ChatGPT remains an AI provider. ChatGPT account sign-in UI is removed from the new flow; existing saved ChatGPT sessions are intended to remain untouched. Other providers remain usable without a Google account.
+  - Sign-out disconnects the local JARVIS Google identity only; it must not be described as revoking Drive authorization.
+  - Latest test-only correction removed an obsolete assertion that contradicted the actual optional-provider onboarding status.
+  - PR #18: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/pull/18
+  - Commit: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/commit/3eca9e8d2c92376cd609beb823fd8402c7e4227c
+
+### Verified CI and candidate artifacts
+
+- Quality Gate #302 passed on commit `3eca9e8d2c92376cd609beb823fd8402c7e4227c`: local/app unit tests, lint, debug builds, signed Remote Config staging diagnostic, Relay prompt-context security tests, and Android 10/API 29 instrumented tests.
+  - https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/47532219562
+- Candidate APK Build #46 passed: unit tests, signed candidate build, APK signer verification, candidate artifact upload, source archive upload, and temporary signing-key cleanup.
+  - https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/47532213338
+- Uploaded artifacts (not a published Release):
+  - Candidate APK artifact ID: `15937483634`, name `JARVIS-Candidate-0.8.5.3-3eca9e8d2c92`.
+  - Exact source archive artifact ID: `15937897698`, name `JARVIS-Source-v0.8.5.3-3eca9e8d2c92376cd609beb823fd8402c7e4227c`.
+  - Both artifacts were reported by GitHub as present and unexpired at this checkpoint. The artifact archive was not independently downloaded and inspected in this session.
+- PR #18 is still Draft/Open and unmerged. No GitHub Release was published.
+
+### Branch safety / promotion rule
+
+- Verified Integration branch HEAD on 2026-12-05: `6f559680fb22047eff32d775109b5cc1e0e327c0`.
+- The Google Sign-In candidate branch compares as diverged from Integration (89 commits ahead, 1 behind at this checkpoint) and is stacked on the Read Aloud candidate branch. **Do not merge the candidate branch wholesale into Integration.**
+- Before promotion, manually port/rebase the specific reviewed PR #17/#18 changes onto a fresh branch from the current Integration HEAD, preserve the H-1/H-2/H-3 code, resolve conflicts, and rerun the full quality/security/Android 10 suite plus signed candidate build.
+- Physical-device sign-in, real phone TTS/audio-focus behavior, and actual Google Drive authorization/backup are not verified by emulator CI. Do not claim these are complete.
+- Keep Main unchanged until work has been integrated, tested, and explicitly approved for promotion.
 
 ## H-1 / H-2 / H-3 integrated scope
 
