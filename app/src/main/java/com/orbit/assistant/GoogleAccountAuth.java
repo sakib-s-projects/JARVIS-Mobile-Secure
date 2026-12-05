@@ -76,7 +76,7 @@ public final class GoogleAccountAuth {
                             GoogleIdTokenCredential google =
                                     GoogleIdTokenCredential.createFrom(
                                             ((CustomCredential) credential).getData());
-                            String email = google.getId();
+                            String email = google.getEmail();
                             String name = google.getDisplayName();
                             if (email == null || email.trim().isEmpty()) {
                                 callback.onError("Google did not provide an account email.");
