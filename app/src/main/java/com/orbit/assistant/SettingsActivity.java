@@ -862,7 +862,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                             GoogleAccountAuth.signOut(this, () -> {
                                 updateGoogleAccountStatus();
                                 Toast.makeText(this, "Signed out of JARVIS", Toast.LENGTH_SHORT).show();
-                            }, null))
+                            }))
                     .create();
             styleOrbitDialog(dialog, true);
             dialog.show();
