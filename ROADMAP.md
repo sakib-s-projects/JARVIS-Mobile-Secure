@@ -7,6 +7,36 @@ canonical record of what actually shipped.
 
 ---
 
+## Current development — 2026-12-05
+
+This section is the active forward-looking plan. Candidate work below is **not yet part of the tested Integration branch or Stable APK**.
+
+### Verified recent candidate work
+
+- **Offline Queue retention (PR #17):** preserve queued/running requests during history pruning; prune expired terminal history first and excess terminal entries next. Regression test covers 105 active requests. Quality Gate #290 passed, including Android 10/API 29 emulator tests. PR remains Draft/Open and stacked on PR #16.
+- **Google Account Sign-In (PR #18):** optional local JARVIS identity through Android Credential Manager and encrypted local profile. Does not establish a backend session or Google Drive authorization. ChatGPT remains an AI provider; legacy saved ChatGPT sessions are intended to remain untouched. Quality Gate #302 and Candidate APK Build #46 passed. PR remains Draft/Open.
+- **Signing/OAuth diagnostic:** candidate workflow now prints the permanent signing certificate SHA-1 for Google Android OAuth setup while still enforcing the SHA-256 signing-certificate check.
+- **Read Aloud:** retain the existing user-controlled Read Aloud behavior and visible pause/resume/stop controls in the candidate stack. Real phone TTS voice/audio-focus and visual behavior remain unverified; do not mark hardware validation complete.
+
+### Next steps — in order
+
+1. Review PR #16 and PR #17 as a stack; do not merge the child PR before its base is reviewed.
+2. Confirm Google Cloud Android OAuth client configuration against package `com.orbit.assistant` and the permanent signing certificate. Never place client secrets or tokens in source/docs.
+3. Complete code review of PR #18, especially sign-out boundaries, token non-persistence, encrypted profile storage, and preservation of existing ChatGPT sessions.
+4. Manually port only the approved PR #17/#18 changes onto a fresh branch from the current Integration HEAD. The current Google Sign-In candidate is diverged from Integration; do not merge its full history wholesale.
+5. Run full unit tests, lint, debug build, Relay security tests, signed staging endpoint diagnostic, and Android 10/API 29 instrumented tests on the new integration candidate.
+6. Build and verify a signed candidate from that exact tested commit. Verify the artifact and SHA-256 before any distribution.
+7. Keep Google Drive Authorization, encrypted Drive backup/restore, scheduled 2 AM backup, and offline queue background resumption as separate work items. Google Sign-In alone does not complete Drive backup.
+8. Only after the above gates pass, propose promotion to Main. No automatic PR merge, production deployment, or GitHub Release.
+
+### Recent verification references
+
+- PR #17 / Quality Gate #290: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/pull/17 and https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/47517355795
+- PR #18 / Quality Gate #302: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/pull/18 and https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/47532219562
+- Candidate APK Build #46: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/47532213338
+
+---
+
 ## Shipped / Stable
 
 ### `0.8.5.0` Stable - Reminder destinations, Orbit Dock and Read Aloud
