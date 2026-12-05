@@ -248,6 +248,29 @@ public final class MemoryLanguageTest {
         assertTrue(recalled.text.contains("সাকিব"));
     }
 
+    @Test public void bengaliRememberMyProfessionIsSavedLocallyAndRecalledInANewTurn() {
+        String instruction = "মনে রাখো, আমার পেশা Civil Engineer এবং আমি Construction Site পরিচালনা করি।";
+        assertTrue(MemoryCommandRouter.canHandle(instruction));
+
+        AssistantReply saved = MemoryCommandRouter.tryHandle(context, instruction);
+        assertNotNull(saved);
+        assertTrue(saved.text.contains("Memory-তে সংরক্ষণ করেছি"));
+        assertEquals(1, memoryCount());
+
+        AssistantReply recalled = MemoryCommandRouter.tryHandle(context, "আমার পেশা কী?");
+        assertNotNull(recalled);
+        assertTrue(recalled.text.contains("Civil Engineer"));
+        assertTrue(recalled.text.contains("Construction Site"));
+        assertEquals(1, memoryCount());
+    }
+
+    @Test public void bengaliReminderWordingIsNotMistakenForPermanentMemory() {
+        String prompt = "মনে রাখো, কাল সকাল ৯টায় আমাকে সাইটে যেতে হবে";
+        assertFalse(MemoryCommandRouter.canHandle(prompt));
+        assertNull(MemoryCommandRouter.tryHandle(context, prompt));
+        assertEquals(0, memoryCount());
+    }
+
     @Test public void updatingBengaliNameDoesNotCreateDuplicateIdentityFacts() {
         MemoryCommandRouter.tryHandle(context, "আমার নাম সাকিব");
         MemoryCommandRouter.tryHandle(context, "আমার নাম সাকিব আহমেদ");
