@@ -822,6 +822,13 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         manageMemoryLp.setMargins(0, UiKit.dp(this, 9), 0, 0);
         personalDataCard.addView(target(SettingsSearchIndex.KEY_MEMORY, manageMemory), manageMemoryLp);
 
+        Button manageTasks = secondaryButton("Manage To-do tasks");
+        manageTasks.setOnClickListener(v -> startActivity(new Intent(this, TodoActivity.class)));
+        LinearLayout.LayoutParams manageTasksLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 48));
+        manageTasksLp.setMargins(0, UiKit.dp(this, 9), 0, 0);
+        personalDataCard.addView(manageTasks, manageTasksLp);
+
         Button manageApps = secondaryButton("Manage app profiles");
         manageApps.setOnClickListener(v -> startActivity(new Intent(this, AppsActivity.class)));
         LinearLayout.LayoutParams manageAppsLp = new LinearLayout.LayoutParams(
