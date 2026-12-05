@@ -108,13 +108,7 @@ public final class TodoStore {
     }
 
     static synchronized String backupJson(Context context) {
-        try {
-            JSONArray values = new JSONArray();
-            for (Task task : list(context)) values.put(task.toJson());
-            return values.toString();
-        } catch (Exception ignored) {
-            return "[]";
-        }
+        return context == null ? "[]" : prefs(context).getString(KEY_ITEMS, "[]");
     }
 
     static synchronized boolean restoreBackupJson(Context context, String raw) {
@@ -122,16 +116,18 @@ public final class TodoStore {
         try {
             JSONArray values = new JSONArray(raw);
             if (values.length() > MAX_TASKS) return false;
-            ArrayList<Task> validated = new ArrayList<>();
+            JSONArray canonical = new JSONArray();
             java.util.HashSet<String> ids = new java.util.HashSet<>();
             for (int i = 0; i < values.length(); i++) {
-                Task task = Task.fromJson(values.optJSONObject(i));
-                if (task == null || task.title.length() > MAX_TITLE_CHARS || task.id.length() > 80
-                        || task.dueAt < 0L || !ids.add(task.id)) return false;
-                validated.add(task);
+                JSONObject source = values.optJSONObject(i);
+                Task task = Task.fromJson(source);
+                if (source == null || task == null || task.title.length() > MAX_TITLE_CHARS
+                        || task.id.length() > 80 || source.optLong("dueAt", 0L) < 0L
+                        || (source.has("completed") && !(source.opt("completed") instanceof Boolean))
+                        || !ids.add(task.id)) return false;
+                canonical.put(task.toJson());
             }
-            write(context, validated);
-            return true;
+            return prefs(context).edit().putString(KEY_ITEMS, canonical.toString()).commit();
         } catch (Exception ignored) {
             return false;
         }
