@@ -449,9 +449,22 @@ public final class MemoryCommandRouter {
      */
     private static String normalizedRaw(String prompt) {
         String value = prompt == null ? "" : prompt.trim().replaceAll("\\s+", " ");
+        // Users often paste the suggested command with its surrounding quotation marks.
+        // Strip only a matching outer pair; leave quoted content inside the sentence untouched.
+        boolean unquoted = true;
+        while (unquoted && value.length() >= 2) {
+            char first = value.charAt(0);
+            char last = value.charAt(value.length() - 1);
+            boolean pair = (first == '“' && last == '”') ||
+                    (first == '‘' && last == '’') ||
+                    (first == '"' && last == '"') ||
+                    (first == '\\'' && last == '\\'');
+            if (pair) value = value.substring(1, value.length() - 1).trim();
+            else unquoted = false;
+        }
         while (!value.isEmpty()) {
             char last = value.charAt(value.length() - 1);
-            if (last != '?' && last != '!' && last != '.') break;
+            if (last != '?' && last != '!' && last != '.' && last != '।') break;
             value = value.substring(0, value.length() - 1).trim();
         }
         return value;
