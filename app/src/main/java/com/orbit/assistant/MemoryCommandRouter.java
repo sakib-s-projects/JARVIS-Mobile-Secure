@@ -457,7 +457,7 @@ public final class MemoryCommandRouter {
             char last = value.charAt(value.length() - 1);
             boolean pair = (first == '“' && last == '”') ||
                     (first == '‘' && last == '’') ||
-                    (first == '"' && last == '"') ||
+                    (first == '"' && last == '"');
             if (pair) value = value.substring(1, value.length() - 1).trim();
             else unquoted = false;
         }
