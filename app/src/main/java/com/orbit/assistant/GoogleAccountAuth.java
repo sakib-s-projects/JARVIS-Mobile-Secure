@@ -2,7 +2,6 @@ package com.orbit.assistant;
 
 import android.app.Activity;
 import android.os.CancellationSignal;
-import android.util.Base64;
 
 import androidx.core.content.ContextCompat;
 import androidx.credentials.ClearCredentialStateRequest;
@@ -19,7 +18,6 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException;
 
-import java.security.SecureRandom;
 import java.util.concurrent.Executor;
 
 /**
@@ -49,14 +47,8 @@ public final class GoogleAccountAuth {
 
     public static void signIn(Activity activity, Callback callback) {
         CredentialManager manager = CredentialManager.create(activity);
-        byte[] bytes = new byte[32];
-        new SecureRandom().nextBytes(bytes);
-        String nonce = Base64.encodeToString(bytes,
-                Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
-
-        GetSignInWithGoogleOption option = new GetSignInWithGoogleOption.Builder(WEB_CLIENT_ID)
-                .setNonce(nonce)
-                .build();
+        GetSignInWithGoogleOption option =
+                new GetSignInWithGoogleOption.Builder(WEB_CLIENT_ID).build();
         GetCredentialRequest request = new GetCredentialRequest.Builder()
                 .addCredentialOption(option)
                 .build();
@@ -82,7 +74,7 @@ public final class GoogleAccountAuth {
                                 callback.onError("Google did not provide an account email.");
                                 return;
                             }
-                            if (!SecureStore.saveGoogleAccount(activity, email, name)) {
+                            if (!SecureStore.saveGoogleAccount(activity, google.getUniqueId(), email, name)) {
                                 callback.onError("JARVIS could not securely save this Google account on the phone.");
                                 return;
                             }
@@ -100,7 +92,7 @@ public final class GoogleAccountAuth {
                 });
     }
 
-    public static void signOut(Activity activity, Runnable onComplete, Callback callback) {
+    public static void signOut(Activity activity, Runnable onComplete) {
         CredentialManager manager = CredentialManager.create(activity);
         manager.clearCredentialStateAsync(new ClearCredentialStateRequest(),
                 new CancellationSignal(), ContextCompat.getMainExecutor(activity),
