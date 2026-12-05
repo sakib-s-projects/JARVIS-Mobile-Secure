@@ -155,7 +155,7 @@ public final class TodoActivity extends Activity {
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Save task", null)
                 .create();
-        dialog.setOnShowListener(ignored -> {
+        UiKit.styleOrbitDialog(dialog, this, false, () -> {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 String value = title.getText().toString().trim();
                 if (value.isEmpty()) {
@@ -185,7 +185,6 @@ public final class TodoActivity extends Activity {
                         Toast.LENGTH_LONG).show();
             });
         });
-        UiKit.styleOrbitDialog(dialog, this, false);
         dialog.show();
     }
 
