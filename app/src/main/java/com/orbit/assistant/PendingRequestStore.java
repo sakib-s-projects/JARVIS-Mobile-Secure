@@ -360,7 +360,12 @@ public final class PendingRequestStore {
     private static void trim(List<Item> all) {
         long cutoff = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000;
         all.removeIf(i -> isTerminal(i.status) && i.updatedAt < cutoff);
-        if (all.size() > 100) all.subList(100, all.size()).clear();
+        // Never evict a queued or running request to satisfy the metadata bound. WorkManager
+        // still owns active work; dropping its metadata would make the request impossible to
+        // recover or display. Prune terminal history only, and allow more than 100 active items.
+        for (int x = all.size() - 1; x >= 0 && all.size() > 100; x--) {
+            if (isTerminal(all.get(x).status)) all.remove(x);
+        }
     }
 
     private static List<Item> readAll(Context c) {

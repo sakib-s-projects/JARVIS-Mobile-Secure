@@ -9,6 +9,9 @@ canonical record of what actually shipped.
 
 ## Current development — 2026-12-05
 
+- **Integration offline-queue candidate:** PR #20 ports the active-request retention fix onto a clean branch based on the Integration HEAD. Candidate Build #48 and Quality Gate #307 passed, including Android 10 (API 29) emulator tests. The PR remains unmerged pending integration.
+
+
 This section is the active forward-looking plan. Candidate work below is **not yet part of the tested Integration branch or Stable APK**.
 
 ### Verified recent candidate work
