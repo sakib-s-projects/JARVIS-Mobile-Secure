@@ -1,6 +1,9 @@
 package com.orbit.assistant;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.DatePickerDialog;
+import android.app.TimePickerDialog;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -8,6 +11,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -16,6 +20,8 @@ import android.widget.Toast;
 
 import java.text.DateFormat;
 import java.util.Date;
+import java.util.Calendar;
+import java.util.UUID;
 import java.util.List;
 
 /** Simple manager for pending one-time reminders created through Orbit. */
@@ -74,6 +80,10 @@ public final class RemindersActivity extends Activity {
         titles.addView(UiKit.text(this, "Reminders", 26, UiKit.TEXT, true));
         titles.addView(UiKit.text(this, "Scheduled tasks", 12, UiKit.MUTED, false));
         header.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        Button create = secondaryButton("New reminder");
+        create.setOnClickListener(v -> showReminderEditor(null));
+        header.addView(create, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, UiKit.dp(this, 44)));
         page.addView(header);
 
         TextView intro = UiKit.text(this,
@@ -131,11 +141,21 @@ public final class RemindersActivity extends Activity {
                     12, UiKit.MUTED, false);
             when.setPadding(0, UiKit.dp(this, 5), 0, 0);
             card.addView(when);
-            Button cancel = secondaryButton("Cancel reminder");
-            LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(
+            LinearLayout actions = new LinearLayout(this);
+            actions.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 44));
-            cancelLp.setMargins(0, UiKit.dp(this, 12), 0, 0);
-            card.addView(cancel, cancelLp);
+            actionsLp.setMargins(0, UiKit.dp(this, 12), 0, 0);
+            Button edit = secondaryButton("Edit");
+            Button cancel = secondaryButton("Cancel reminder");
+            LinearLayout.LayoutParams actionButtonLp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+            actionButtonLp.rightMargin = UiKit.dp(this, 8);
+            actions.addView(edit, actionButtonLp);
+            actions.addView(cancel, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+            card.addView(actions, actionsLp);
+            edit.setOnClickListener(v -> showReminderEditor(item));
             cancel.setOnClickListener(v -> {
                 ReminderScheduler.cancel(this, item.id);
                 Toast.makeText(this, "Reminder cancelled", Toast.LENGTH_SHORT).show();
@@ -143,6 +163,59 @@ public final class RemindersActivity extends Activity {
             });
             reminderList.addView(card, cardLp());
         }
+    }
+
+    private void showReminderEditor(ReminderStore.Item existing) {
+        Calendar initial = Calendar.getInstance();
+        if (existing != null) initial.setTimeInMillis(existing.triggerAt);
+        EditText message = new EditText(this);
+        message.setSingleLine(false);
+        message.setMinLines(1);
+        message.setMaxLines(3);
+        message.setHint("What should JARVIS remind you about?");
+        if (existing != null) message.setText(existing.message);
+        new AlertDialog.Builder(this)
+                .setTitle(existing == null ? "New reminder" : "Edit reminder")
+                .setView(message)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Choose date and time", (dialog, which) -> {
+                    String text = message.getText().toString().trim();
+                    if (text.isEmpty()) {
+                        Toast.makeText(this, "Enter a reminder message", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    chooseReminderDateTime(text, existing, initial);
+                }).show();
+    }
+
+    private void chooseReminderDateTime(String message, ReminderStore.Item existing, Calendar chosen) {
+        DatePickerDialog date = new DatePickerDialog(this, (view, year, month, day) -> {
+            chosen.set(Calendar.YEAR, year);
+            chosen.set(Calendar.MONTH, month);
+            chosen.set(Calendar.DAY_OF_MONTH, day);
+            new TimePickerDialog(this, (timeView, hour, minute) -> {
+                chosen.set(Calendar.HOUR_OF_DAY, hour);
+                chosen.set(Calendar.MINUTE, minute);
+                chosen.set(Calendar.SECOND, 0);
+                chosen.set(Calendar.MILLISECOND, 0);
+                long triggerAt = chosen.getTimeInMillis();
+                if (triggerAt <= System.currentTimeMillis() + 500L) {
+                    Toast.makeText(this, "Choose a future date and time", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                String id = existing == null ? UUID.randomUUID().toString() : existing.id;
+                long createdAt = existing == null ? System.currentTimeMillis() : existing.createdAt;
+                ReminderStore.Item item = new ReminderStore.Item(id, message, triggerAt,
+                        createdAt, existing == null ? "" : existing.repeat);
+                ReminderScheduler.ScheduleResult result = ReminderScheduler.schedule(this, item);
+                Toast.makeText(this, result.scheduled
+                        ? (result.exact ? "Reminder scheduled" : "Reminder scheduled approximately")
+                        : result.message, Toast.LENGTH_LONG).show();
+                refresh();
+            }, chosen.get(Calendar.HOUR_OF_DAY), chosen.get(Calendar.MINUTE), false).show();
+        }, chosen.get(Calendar.YEAR), chosen.get(Calendar.MONTH), chosen.get(Calendar.DAY_OF_MONTH));
+        date.getDatePicker().setMinDate(System.currentTimeMillis() - 1000L);
+        date.show();
     }
 
     private LinearLayout card() {
