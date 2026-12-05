@@ -33,7 +33,7 @@ public final class GoogleAccountAuth {
     // The Web application client ID is the serverClientId expected by Credential Manager.
     // The Android OAuth client is configured in Google Cloud for package + signing certificate.
     private static final String WEB_CLIENT_ID =
-            "1069137741889-1tab0en619hhjs7c56res4c95m0n7thl.apps.googleusercontent.com";
+            "1069137741889-46urtaod4ki1mo8fil5p33mkudvf3jjq.apps.googleusercontent.com";
 
     private GoogleAccountAuth() {}
 
