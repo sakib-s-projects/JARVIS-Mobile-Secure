@@ -174,18 +174,20 @@ public final class RemindersActivity extends Activity {
         message.setMaxLines(3);
         message.setHint("What should JARVIS remind you about?");
         if (existing != null) message.setText(existing.message);
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(existing == null ? "New reminder" : "Edit reminder")
                 .setView(message)
                 .setNegativeButton("Cancel", null)
-                .setPositiveButton("Choose date and time", (dialog, which) -> {
+                .setPositiveButton("Choose date and time", (dialogInterface, which) -> {
                     String text = message.getText().toString().trim();
                     if (text.isEmpty()) {
                         Toast.makeText(this, "Enter a reminder message", Toast.LENGTH_SHORT).show();
                         return;
                     }
                     chooseReminderDateTime(text, existing, initial);
-                }).show();
+                }).create();
+        UiKit.styleOrbitDialog(dialog, this, false);
+        dialog.show();
     }
 
     private void chooseReminderDateTime(String message, ReminderStore.Item existing, Calendar chosen) {
