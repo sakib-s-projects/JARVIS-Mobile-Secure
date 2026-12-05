@@ -110,6 +110,32 @@ public final class MemoryCommandRouter {
         String lower = canonical(prompt);
         if (raw.isEmpty()) return null;
 
+        // Explicit Bengali "remember my ..." instructions are handled locally. Restrict the
+        // matcher to user-fact phrasing so reminder requests such as "মনে রাখো, কাল..." do not
+        // become permanent memories by accident.
+        String bengaliFact = extractBengaliFact(raw, lower);
+        if (!bengaliFact.isEmpty()) {
+            MemoryStore.Memory duplicate = MemoryStore.findDuplicate(c, bengaliFact, null);
+            if (duplicate != null) {
+                return new AssistantReply("এই তথ্যটি আগে থেকেই Memory-তে সংরক্ষিত আছে: " + duplicate.text);
+            }
+            MemoryStore.Memory saved = MemoryStore.add(c,
+                    MemoryStore.inferCategory(bengaliFact), bengaliFact);
+            return saved == null
+                    ? new AssistantReply("তথ্যটি Memory-তে সংরক্ষণ করা যায়নি।")
+                    : new AssistantReply("তথ্যটি এই ফোনের JARVIS Memory-তে সংরক্ষণ করেছি: " + saved.text);
+        }
+
+        if (isBengaliProfessionQuestion(lower)) {
+            for (MemoryStore.Memory saved : MemoryStore.list(c)) {
+                if (saved.enabled && (saved.text.contains("পেশা") ||
+                        saved.text.toLowerCase(Locale.ROOT).contains("profession"))) {
+                    return new AssistantReply("তুমি আগে জানিয়েছিলে: " + saved.text);
+                }
+            }
+            return new AssistantReply("তোমার পেশা সম্পর্কে কোনো তথ্য এখনো Memory-তে সংরক্ষিত নেই।");
+        }
+
         // Bengali identity facts are explicit, durable user-provided information.
         if (isBengaliNameQuestion(lower)) {
             for (MemoryStore.Memory saved : MemoryStore.list(c)) {
@@ -247,6 +273,31 @@ public final class MemoryCommandRouter {
             return new AssistantReply("I forgot this Orbit memory: " + match.text);
         }
         return null;
+    }
+
+    private static String extractBengaliFact(String raw, String lower) {
+        if (raw == null || lower == null) return "";
+        String[] prefixes = {
+                "মনে রাখো, আমার ", "মনে রাখো আমার ",
+                "মনে রেখো, আমার ", "মনে রেখো আমার ",
+                "মনে রাখবে, আমার ", "মনে রাখবে আমার "
+        };
+        for (String prefix : prefixes) {
+            if (!lower.startsWith(prefix)) continue;
+            String fact = raw.substring(prefix.length()).trim();
+            if (fact.length() < 3 || fact.length() > 280) return "";
+            // Do not turn a question or a reminder into a durable personal fact.
+            String factLower = fact.toLowerCase(Locale.ROOT);
+            if (factLower.startsWith("কাল ") || factLower.startsWith("আগামীকাল ") ||
+                    factLower.startsWith("আজ ") || factLower.startsWith("আমাকে মনে করিয়ে")) return "";
+            return fact;
+        }
+        return "";
+    }
+
+    private static boolean isBengaliProfessionQuestion(String lower) {
+        return lower.equals("আমার পেশা কী") || lower.equals("আমার পেশা কি") ||
+                lower.equals("আমার কাজ কী") || lower.equals("আমার কাজ কি");
     }
 
     private static boolean isBengaliNameQuestion(String lower) {
