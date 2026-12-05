@@ -7,6 +7,7 @@ import android.app.TimePickerDialog;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
+import android.text.InputFilter;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -114,6 +115,7 @@ public final class TodoActivity extends Activity {
 
         EditText title = new EditText(this);
         title.setSingleLine(true);
+        title.setFilters(new InputFilter[]{new InputFilter.LengthFilter(TodoStore.MAX_TITLE_CHARS)});
         title.setHint("What do you need to do?");
         form.addView(title, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 54)));
@@ -225,7 +227,12 @@ public final class TodoActivity extends Activity {
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             done.setOnCheckedChangeListener((button, checked) -> {
                 if (TodoStore.setCompleted(this, task.id, checked)) {
-                    if (checked) ReminderScheduler.cancel(this, task.id);
+                    if (checked) {
+                        ReminderScheduler.cancel(this, task.id);
+                    } else if (task.dueAt > System.currentTimeMillis()) {
+                        ReminderScheduler.schedule(this, new ReminderStore.Item(
+                                task.id, task.title, task.dueAt, task.createdAt));
+                    }
                     refresh();
                 }
             });
