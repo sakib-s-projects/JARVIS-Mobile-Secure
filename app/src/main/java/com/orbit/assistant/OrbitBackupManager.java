@@ -602,7 +602,7 @@ public final class OrbitBackupManager {
             String id = task == null ? "" : task.optString("id", "").trim();
             String title = task == null ? "" : task.optString("title", "").trim();
             if (task == null || !addUnique(ids, id) || id.length() > 80
-                    || title.isEmpty() || title.length() > 500
+                    || title.isEmpty() || title.length() > TodoStore.MAX_TITLE_CHARS
                     || task.optLong("createdAt", 0L) <= 0L
                     || task.optLong("dueAt", 0L) < 0L
                     || (task.has("completed") && !(task.opt("completed") instanceof Boolean)))
