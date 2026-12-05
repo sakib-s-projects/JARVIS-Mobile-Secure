@@ -288,10 +288,12 @@ public final class SecureStore {
     }
 
     /** Persist the Google account identity shown by Credential Manager; no bearer token is retained. */
-    public static boolean saveGoogleAccount(Context c, String email, String displayName) {
+    public static boolean saveGoogleAccount(Context c, String uniqueId, String email, String displayName) {
         try {
             if (email == null || email.trim().isEmpty()) return false;
             JSONObject account = new JSONObject();
+            if (uniqueId == null || uniqueId.trim().isEmpty()) return false;
+            account.put("sub", uniqueId.trim());
             account.put("email", email.trim());
             account.put("name", displayName == null ? "" : displayName.trim());
             return encrypt(c, GOOGLE_ACCOUNT_ALIAS, GOOGLE_ACCOUNT_ENC, GOOGLE_ACCOUNT_IV,
@@ -308,7 +310,9 @@ public final class SecureStore {
             JSONObject account = new JSONObject(raw);
             String email = account.optString("email", "").trim();
             if (email.isEmpty()) return null;
-            return new GoogleAccount(email, account.optString("name", ""));
+            String uniqueId = account.optString("sub", "").trim();
+            if (uniqueId.isEmpty()) return null;
+            return new GoogleAccount(uniqueId, email, account.optString("name", ""));
         } catch (Exception e) {
             return null;
         }
@@ -319,9 +323,11 @@ public final class SecureStore {
     }
 
     public static final class GoogleAccount {
+        public final String uniqueId;
         public final String email;
         public final String displayName;
-        GoogleAccount(String email, String displayName) {
+        GoogleAccount(String uniqueId, String email, String displayName) {
+            this.uniqueId = uniqueId;
             this.email = email;
             this.displayName = displayName;
         }
