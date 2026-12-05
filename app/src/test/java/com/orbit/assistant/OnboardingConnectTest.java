@@ -42,6 +42,11 @@ public final class OnboardingConnectTest {
     @Before public void setUp() {
         context = RuntimeEnvironment.getApplication();
         Prefs.get(context).edit().clear().commit();
+        // The app's account credentials live in SecureStore, not in orbit_prefs.
+        // Clear only this Robolectric test application's isolated credential state so the
+        // signed-out onboarding assertion cannot inherit a session from another test.
+        SecureStore.clearChatGpt(context);
+        SecureStore.clearPendingChatGptLogin(context);
     }
 
     /** The Connect step, rendered. */
