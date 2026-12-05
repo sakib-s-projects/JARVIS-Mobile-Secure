@@ -106,6 +106,36 @@ public final class TodoStore {
         return changed;
     }
 
+    static synchronized String backupJson(Context context) {
+        try {
+            JSONArray values = new JSONArray();
+            for (Task task : list(context)) values.put(task.toJson());
+            return values.toString();
+        } catch (Exception ignored) {
+            return "[]";
+        }
+    }
+
+    static synchronized boolean restoreBackupJson(Context context, String raw) {
+        if (context == null || raw == null) return false;
+        try {
+            JSONArray values = new JSONArray(raw);
+            if (values.length() > MAX_TASKS) return false;
+            ArrayList<Task> validated = new ArrayList<>();
+            java.util.HashSet<String> ids = new java.util.HashSet<>();
+            for (int i = 0; i < values.length(); i++) {
+                Task task = Task.fromJson(values.optJSONObject(i));
+                if (task == null || task.title.length() > 500 || task.id.length() > 80
+                        || task.dueAt < 0L || !ids.add(task.id)) return false;
+                validated.add(task);
+            }
+            write(context, validated);
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     private static void write(Context context, List<Task> tasks) {
         JSONArray values = new JSONArray();
         for (Task task : tasks) {
