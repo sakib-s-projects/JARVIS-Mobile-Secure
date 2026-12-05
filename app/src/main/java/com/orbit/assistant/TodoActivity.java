@@ -178,7 +178,7 @@ public final class TodoActivity extends Activity {
                 if (dueAt > 0L) {
                     ReminderStore.Item reminder = new ReminderStore.Item(
                             task.id, task.title, task.dueAt, task.createdAt);
-                    alarmOk = ReminderScheduler.schedule(this, reminder).scheduled;
+                    alarmOk = scheduleTaskReminder(task);
                 }
                 dialog.dismiss();
                 refresh();
@@ -188,6 +188,15 @@ public final class TodoActivity extends Activity {
             });
         });
         dialog.show();
+    }
+
+    private boolean scheduleTaskReminder(TodoStore.Task task) {
+        if (task == null) return false;
+        if (ReminderStore.get(this, task.id) == null
+                && ReminderStore.list(this).size() >= ReminderStore.MAX_ITEMS) return false;
+        ReminderStore.Item reminder = new ReminderStore.Item(
+                task.id, task.title, task.dueAt, task.createdAt);
+        return ReminderScheduler.schedule(this, reminder).scheduled;
     }
 
     private void refresh() {
@@ -230,8 +239,10 @@ public final class TodoActivity extends Activity {
                     if (checked) {
                         ReminderScheduler.cancel(this, task.id);
                     } else if (task.dueAt > System.currentTimeMillis()) {
-                        ReminderScheduler.schedule(this, new ReminderStore.Item(
-                                task.id, task.title, task.dueAt, task.createdAt));
+                        if (!scheduleTaskReminder(task)) {
+                            Toast.makeText(this, "Task reopened, but no reminder slot is available",
+                                    Toast.LENGTH_LONG).show();
+                        }
                     }
                     refresh();
                 }
