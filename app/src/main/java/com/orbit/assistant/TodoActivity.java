@@ -261,15 +261,20 @@ public final class TodoActivity extends Activity {
             delete.setTextColor(UiKit.accent(this));
             delete.setBackground(UiKit.rippleOutlined(UiKit.SURFACE_2,
                     UiKit.withAlpha(UiKit.accent(this), 72), UiKit.accent(this), 12, this));
-            delete.setOnClickListener(v -> new AlertDialog.Builder(this)
-                    .setTitle("Delete task?")
-                    .setMessage("“" + task.title + "” will be removed from this device.")
-                    .setNegativeButton("Keep", null)
-                    .setPositiveButton("Delete", (d, which) -> {
-                        ReminderScheduler.cancel(this, task.id);
-                        TodoStore.delete(this, task.id);
-                        refresh();
-                    }).show());
+            delete.setOnClickListener(v -> {
+                AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                        .setTitle("Delete task?")
+                        .setMessage("“" + task.title + "” will be removed from this device.")
+                        .setNegativeButton("Keep", null)
+                        .setPositiveButton("Delete", (d, which) -> {
+                            ReminderScheduler.cancel(this, task.id);
+                            TodoStore.delete(this, task.id);
+                            refresh();
+                        });
+                AlertDialog confirmation = builder.create();
+                UiKit.styleOrbitDialog(confirmation, this, true);
+                confirmation.show();
+            });
             LinearLayout.LayoutParams deleteLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 42));
             deleteLp.topMargin = UiKit.dp(this, 8);
