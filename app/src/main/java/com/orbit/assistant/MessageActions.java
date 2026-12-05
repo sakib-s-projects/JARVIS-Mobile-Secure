@@ -354,6 +354,14 @@ final class MessageActions {
                     v -> saveToVault(c, rawText, a.sourceUrls)));
         }
         readAloud(a, c, rawText);
+        // Read aloud is a common action, not a hidden More-menu item: the user reported
+        // being unable to find any speaker control after receiving a text answer.
+        if (a.readAloud != null) {
+            ImageButton readButton = stripButton(c, R.drawable.ic_read_aloud,
+                    "Read response aloud", null);
+            bindReadAloudButton(readButton, a.readAloudText, a.readAloud);
+            strip.addView(readButton);
+        }
         if (!moreMenu(a).isEmpty()) {
             ImageButton moreButton = stripButton(c, R.drawable.ic_more, "More response actions", null);
             moreButton.setOnClickListener(v -> {
@@ -366,6 +374,29 @@ final class MessageActions {
             strip.addView(moreButton);
         }
         return strip;
+    }
+
+    private static void bindReadAloudButton(ImageButton button, String text, Runnable action) {
+        Runnable refresh = () -> {
+            boolean reading = ReadAloud.isReading(text);
+            button.setImageResource(reading ? R.drawable.ic_stop : R.drawable.ic_read_aloud);
+            button.setContentDescription(reading ? "Stop reading response" : "Read response aloud");
+        };
+        ReadAloud.Listener listener = refresh::run;
+        button.setOnClickListener(v -> {
+            action.run();
+            refresh.run();
+        });
+        button.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View view) {
+                ReadAloud.addListener(listener);
+                refresh.run();
+            }
+            @Override public void onViewDetachedFromWindow(View view) {
+                ReadAloud.removeListener(listener);
+            }
+        });
+        refresh.run();
     }
 
     private static ImageButton stripButton(Context c, int icon, String description,

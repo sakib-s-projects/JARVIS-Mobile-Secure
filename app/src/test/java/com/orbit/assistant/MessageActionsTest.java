@@ -10,6 +10,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.widget.TextView;
+import android.widget.LinearLayout;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -86,6 +87,21 @@ public final class MessageActionsTest {
         assertEquals(3, icons.length);
         assertEquals(R.drawable.ic_edit, icons[1]);
         assertEquals("Reply no longer borrows the edit pencil", R.drawable.ic_reply, icons[2]);
+    }
+
+    @Test public void responseStripExposesAVisibleReadAloudControl() {
+        android.app.Activity activity = Robolectric.buildActivity(android.app.Activity.class).setup().get();
+        MessageActions.AssistantActions actions = new MessageActions.AssistantActions();
+        LinearLayout strip = MessageActions.actionStrip(activity, "A short answer.", actions);
+        boolean found = false;
+        for (int i = 0; i < strip.getChildCount(); i++) {
+            android.view.View child = strip.getChildAt(i);
+            if ("Read response aloud".contentEquals(child.getContentDescription())) {
+                found = true;
+                break;
+            }
+        }
+        assertTrue("Read aloud must be directly visible below an assistant response", found);
     }
 
     @Test public void copyingPutsTheAssistantTextOnTheClipboard() {
