@@ -354,6 +354,14 @@ final class MessageActions {
                     v -> saveToVault(c, rawText, a.sourceUrls)));
         }
         readAloud(a, c, rawText);
+        // Read aloud is a common action, not a hidden More-menu item: the user reported
+        // being unable to find any speaker control after receiving a text answer.
+        if (a.readAloud != null) {
+            boolean reading = ReadAloud.isReading(a.readAloudText);
+            strip.addView(stripButton(c, reading ? R.drawable.ic_stop : R.drawable.ic_read_aloud,
+                    reading ? "Stop reading response" : "Read response aloud",
+                    v -> a.readAloud.run()));
+        }
         if (!moreMenu(a).isEmpty()) {
             ImageButton moreButton = stripButton(c, R.drawable.ic_more, "More response actions", null);
             moreButton.setOnClickListener(v -> {
