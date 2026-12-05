@@ -77,11 +77,10 @@ public final class ReminderCommandParser {
         trigger.set(Calendar.MINUTE, minute);
         if (trigger.getTimeInMillis() <= nowMillis + 500L) return null;
 
-        // Remove time before any other replacement so matcher offsets remain valid.
         String message = text.substring(0, selected.start()) + " " + text.substring(selected.end());
         message = message.replaceAll("আগামীকাল|কাল|আজ|tomorrow|today", " ");
         message = message.replaceAll("(?i)মনে\\s*করিয়ে\\s*দাও|মনে\\s*করিয়ে\\s*দাও|remind\\s+me|set\\s+a\\s+reminder|রিমাইন্ডার", " ");
-        message = message.replaceAll("(?i)এর\\s*কথা|কথা\\s*মনে|\\bto\\b", " ");
+        message = message.replaceAll("(?i)(?:এর|ের)\\s*কথা|কথা\\s*মনে|\\bto\\b", " ");
         message = message.replaceAll("[,،.!?।:;\\-]+", " ").replaceAll("\\s+", " ").trim();
         if (message.isEmpty()) return null;
         return new Parsed(message, trigger.getTimeInMillis());
