@@ -458,7 +458,6 @@ public final class MemoryCommandRouter {
             boolean pair = (first == '“' && last == '”') ||
                     (first == '‘' && last == '’') ||
                     (first == '"' && last == '"') ||
-                    (first == '\\'' && last == '\\'');
             if (pair) value = value.substring(1, value.length() - 1).trim();
             else unquoted = false;
         }
