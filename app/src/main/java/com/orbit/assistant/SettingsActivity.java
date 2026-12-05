@@ -64,11 +64,12 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
     private static final String SECTION_UPDATES = "updates";
     static final String SECTION_ADVANCED = "advanced";
 
-    /** The ChatGPT account card, where "Sign in with ChatGPT" lives. */
-    static Intent chatGptAccountIntent(Context context) {
+    /** The JARVIS Google account card. */
+    static Intent googleAccountIntent(Context context) {
         return new Intent(context, SettingsActivity.class).putExtra(EXTRA_SECTION, SECTION_AI)
-                .putExtra(EXTRA_FOCUS, SettingsSearchIndex.KEY_CHATGPT_ACCOUNT);
+                .putExtra(EXTRA_FOCUS, SettingsSearchIndex.KEY_GOOGLE_ACCOUNT);
     }
+    static Intent chatGptAccountIntent(Context context) { return googleAccountIntent(context); }
 
     public static Intent assistantSetupIntent(Context context) {
         return new Intent(context, SettingsActivity.class).putExtra(EXTRA_SECTION, SECTION_ASSISTANT);
@@ -79,16 +80,13 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
     private Button smartVaultButton;
     private OverlayPreviewView overlayPreview;
     private TextView quickRoutineSelection;
-    private TextView chatGptStatus;
+    private TextView googleAccountStatus;
+    private Button googleAccountSignIn;
+    private Button googleAccountSignOut;
     private LinearLayout providerDetails;
     private TextView providerRowStatus;
     /** Which provider the details block is currently built for, so onResume can catch switches. */
     private String providerDetailsFor;
-    private TextView chatGptHelp;
-    private Button chatGptSignIn;
-    private Button chatGptSignOut;
-    /** "Having trouble? Use code sign-in": the device-code fallback, always one tap away. */
-    private Button chatGptCodeSignIn;
     private ScrollView settingsScroll;
     private String appliedAppearance = "";
     /** Accent/AMOLED only — the appearance that forces a rebuild. */
@@ -112,44 +110,6 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
     private ImageButton searchClear;
     /** The hub's category cards, put aside while results are showing. */
     private LinearLayout categoryList;
-    private final ChatGptAuth.LoginCallback chatGptLoginCallback = new ChatGptAuth.LoginCallback() {
-        @Override public void onSuccess(ChatGptAuth.AccountInfo account) {
-            runOnUiThread(() -> {
-                if (!canShowAuthResult()) return;
-                updateChatGptStatus();
-                Toast.makeText(SettingsActivity.this,
-                        "ChatGPT connected to Orbit", Toast.LENGTH_LONG).show();
-            });
-        }
-
-        @Override public void onError(String message) {
-            runOnUiThread(() -> {
-                if (!canShowAuthResult()) return;
-                updateChatGptStatus();
-                showOrbitMessageDialog("ChatGPT sign-in could not complete", message);
-            });
-        }
-    };
-
-    /** Hears how a browser sign-in ended. Attached while this screen is in front. */
-    private final ChatGptBrowserAuth.Listener chatGptBrowserListener = new ChatGptBrowserAuth.Listener() {
-         public void onSignedIn(ChatGptAuth.AccountInfo account) {
-            if (!canShowAuthResult()) return;
-            updateChatGptStatus();
-            Toast.makeText(SettingsActivity.this, "ChatGPT connected to Orbit", Toast.LENGTH_LONG).show();
-        }
-
-         public void onFailed(String message, boolean offerCodeSignIn) {
-            if (!canShowAuthResult()) return;
-            updateChatGptStatus();
-            showBrowserSignInFailure(message, offerCodeSignIn);
-        }
-
-         public void onCancelled() {
-            if (canShowAuthResult()) updateChatGptStatus();
-        }
-    };
-
     /** Interactive Back for this page. Its classification lives in OrbitNavigation. */
     private OrbitPredictiveBack navigation;
 
@@ -195,21 +155,12 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         updateAssistantStatus();
         refreshQuickRoutineSelection();
         refreshProviderSection();
-        ChatGptBrowserAuth.attach(chatGptBrowserListener);
-        updateChatGptStatus();
-        if (chatGptStatus != null && !ChatGptAuth.isSignedIn(this) &&
-                ChatGptAuth.resumePendingDeviceCode(this, chatGptLoginCallback)) {
-            chatGptStatus.setText("Finishing secure ChatGPT sign-in…");
-            chatGptStatus.setTextColor(UiKit.TEXT);
-        }
+        updateGoogleAccountStatus();
     }
 
     @Override
     protected void onPause() {
         UiPresence.leave(this);
-        // The attempt keeps running while the browser is in front; this screen just stops being
-        // the one told about it, and hears the outcome when it comes back.
-        ChatGptBrowserAuth.detach(chatGptBrowserListener);
         super.onPause();
     }
 
@@ -294,7 +245,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         categories.addView(settingsCategoryCard(SECTION_ASSISTANT, "Assistant setup",
                 "Default assistant, Side button and Quick Settings access"), categoryLp());
         categories.addView(settingsCategoryCard(SECTION_AI, "AI & account",
-                "AI Providers, ChatGPT sign-in and default AI"), categoryLp());
+                "AI Providers, Google account, AI Providers and default AI"), categoryLp());
         categories.addView(settingsCategoryCard(SECTION_VOICE, "Voice, context & permissions",
                 "Voice Beta, screen context and capabilities"), categoryLp());
         categories.addView(settingsCategoryCard(SECTION_DATA, "Personalization & data",
@@ -613,7 +564,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
 
     private String sectionDescription(String section) {
         if (SECTION_ASSISTANT.equals(section)) return "Set Orbit as your assistant and configure Side button and Quick Settings access.";
-        if (SECTION_AI.equals(section)) return "Choose and configure Orbit's active AI provider, manage your ChatGPT connection, and set default intelligence.";
+        if (SECTION_AI.equals(section)) return "Choose and configure Orbit's active AI provider, manage your Google account and AI provider, and set default intelligence.";
         if (SECTION_VOICE.equals(section)) return "Control Voice Beta, screen awareness and device permissions.";
         if (SECTION_DATA.equals(section)) return "Manage weather preferences and the local information Orbit uses to personalize and organize your assistant experience.";
         if (SECTION_DECK.equals(section)) return "Choose how Orbit Deck is reached and whether it may suggest shortcuts.";
@@ -884,6 +835,40 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         page.addView(sectionTitle("CONNECTION & PROVIDER", "account"));
         LinearLayout accountCard = card();
         tagSectionCard(accountCard, "account");
+        googleAccountStatus = UiKit.text(this, "Checking Google account…", 14, UiKit.TEXT, true);
+        accountCard.addView(googleAccountStatus);
+        TextView googleAccountHelp = UiKit.text(this,
+                "Use your Google account to sign in to JARVIS. This is separate from the AI provider you choose below.",
+                12, UiKit.MUTED, false);
+        googleAccountHelp.setPadding(0, UiKit.dp(this, 5), 0, UiKit.dp(this, 10));
+        accountCard.addView(googleAccountHelp);
+
+        googleAccountSignIn = primaryButton("Continue with Google");
+        googleAccountSignIn.setOnClickListener(v -> startGoogleAccountSignIn());
+        accountCard.addView(googleAccountSignIn, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 48)));
+
+        googleAccountSignOut = dangerOutlineButton("Sign out of JARVIS");
+        LinearLayout.LayoutParams googleSignOutLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 46));
+        googleSignOutLp.setMargins(0, UiKit.dp(this, 7), 0, UiKit.dp(this, 12));
+        accountCard.addView(googleAccountSignOut, googleSignOutLp);
+        googleAccountSignOut.setOnClickListener(v -> {
+            AlertDialog dialog = new AlertDialog.Builder(this)
+                    .setTitle("Sign out of JARVIS?")
+                    .setMessage("This disconnects the Google account from JARVIS on this phone. It does not delete your Google account or Drive files.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Sign out", (d, w) ->
+                            GoogleAccountAuth.signOut(this, () -> {
+                                updateGoogleAccountStatus();
+                                Toast.makeText(this, "Signed out of JARVIS", Toast.LENGTH_SHORT).show();
+                            }, null))
+                    .create();
+            styleOrbitDialog(dialog, true);
+            dialog.show();
+        });
+        updateGoogleAccountStatus();
+
         AiProvider activeProvider = AiProviders.active(this);
         LinearLayout providersRow = new LinearLayout(this);
         providersRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -921,9 +906,9 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         populateProviderDetails(providerDetails);
         accountCard.addView(providerDetails);
         page.addView(target(SettingsSearchIndex.KEY_PROVIDER, accountCard));
-        // The provider block and the ChatGPT sign-in inside it are two things people look for
+        // The provider block and the Google account sign-in inside it are two things people look for
         // separately, so both are reachable; the second lands inside the first, which is correct.
-        if (providerDetails != null) target(SettingsSearchIndex.KEY_CHATGPT_ACCOUNT, providerDetails);
+        if (googleAccountStatus != null) target(SettingsSearchIndex.KEY_GOOGLE_ACCOUNT, googleAccountStatus);
 
         page.addView(sectionTitle("VOICE & CONTEXT", "voice"));
         LinearLayout voiceCard = card();
@@ -1245,104 +1230,42 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         return scroll;
     }
 
-    /**
-     * Sign in with ChatGPT: the browser flow. One tap opens OpenAI's normal sign-in page; the
-     * result arrives through {@link #chatGptBrowserListener}. A failure explains itself and offers
-     * code sign-in, and Orbit never switches methods without the user choosing to.
-     */
-    private void confirmUnofficialChatGptAuth(Runnable proceed) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("Experimental ChatGPT account connection")
-                .setMessage("This sign-in uses an undocumented OpenAI/Codex account interface, not the official OpenAI API. OpenAI may change or block it at any time. Gemini through the official API is the recommended default. Continue only if you understand this risk.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Continue", (d, w) -> proceed.run());
-        AlertDialog dialog = builder.create();
-        styleOrbitDialog(dialog, false);
-        dialog.show();
-    }
-
-    private void startChatGptLogin() {
-        ChatGptBrowserAuth.Started started = ChatGptBrowserAuth.start(this, chatGptBrowserListener);
-        if (!started.ok()) {
-            showBrowserSignInFailure(started.error, true);
-            return;
-        }
-        ChatGptSignInReturnActivity.returnTo = SettingsActivity.class;
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(started.authorizeUrl))
-                    .addCategory(Intent.CATEGORY_BROWSABLE));
-        } catch (Exception e) {
-            ChatGptBrowserAuth.cancel();
-            showBrowserSignInFailure("Orbit could not open a web browser on this phone.", true);
-            return;
-        }
-        updateChatGptStatus();
-    }
-
-    private void showBrowserSignInFailure(String message, boolean offerCodeSignIn) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this)
-                .setTitle("ChatGPT sign-in could not complete")
-                .setMessage(message);
-        if (offerCodeSignIn) {
-            builder.setPositiveButton("Use code sign-in", (d, w) -> startCodeSignIn())
-                    .setNegativeButton("Close", null);
-        } else {
-            builder.setPositiveButton("OK", null);
-        }
-        AlertDialog dialog = builder.create();
-        styleOrbitDialog(dialog, false);
-        dialog.show();
-    }
-
-    /** The device-code fallback, unchanged: a one-time code entered on OpenAI's page. */
-    private void startCodeSignIn() {
-        if (chatGptStatus != null) {
-            chatGptStatus.setText("Starting secure ChatGPT sign-in…");
-            chatGptStatus.setTextColor(UiKit.TEXT);
-        }
-        ChatGptAuth.requestDeviceCode(this, new ChatGptAuth.StartCallback() {
-            @Override public void onSuccess(ChatGptAuth.DeviceCode code) {
-                runOnUiThread(() -> {
-                    if (canShowAuthResult()) showDeviceCode(code);
-                });
-                ChatGptAuth.completeDeviceCode(
-                        SettingsActivity.this, code, chatGptLoginCallback);
-            }
-            @Override public void onError(String message) {
-                runOnUiThread(() -> {
-                    if (!canShowAuthResult()) return;
-                    updateChatGptStatus();
-                    showOrbitMessageDialog("Could not start ChatGPT sign-in", message);
-                });
-            }
-        });
-    }
-
     private boolean canShowAuthResult() {
         return !isFinishing() && !isDestroyed();
     }
 
-    private void showDeviceCode(ChatGptAuth.DeviceCode code) {
-        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-        if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("Orbit ChatGPT code", code.userCode));
+    private void startGoogleAccountSignIn() {
+        if (googleAccountStatus != null) {
+            googleAccountStatus.setText("Connecting to Google…");
+            googleAccountStatus.setTextColor(UiKit.TEXT);
+        }
+        GoogleAccountAuth.signIn(this, new GoogleAccountAuth.Callback() {
+            @Override public void onSuccess(SecureStore.GoogleAccount account) {
+                if (!canShowAuthResult()) return;
+                updateGoogleAccountStatus();
+                Toast.makeText(SettingsActivity.this, "Google account connected to JARVIS",
+                        Toast.LENGTH_LONG).show();
+            }
+            @Override public void onError(String message) {
+                if (!canShowAuthResult()) return;
+                updateGoogleAccountStatus();
+                showOrbitMessageDialog("Google sign-in could not complete", message);
+            }
+        });
+    }
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Sign in with ChatGPT")
-                .setMessage("Your one-time code is:\n\n" + code.userCode +
-                        "\n\nIt has been copied to your clipboard. Open OpenAI's sign-in page, sign into your normal ChatGPT account, and enter this code. Orbit will finish connecting automatically.")
-                .setPositiveButton("Open ChatGPT sign-in", (d, which) -> {
-                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(code.verificationUrl))); }
-                    catch (Exception e) { Toast.makeText(this, code.verificationUrl, Toast.LENGTH_LONG).show(); }
-                })
-                .setNeutralButton("Copy code", (d, which) -> {
-                    ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Orbit ChatGPT code", code.userCode));
-                    Toast.makeText(this, "Code copied", Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton("Close", null)
-                .create();
-        styleOrbitDialog(dialog, false);
-        dialog.show();
+    private void updateGoogleAccountStatus() {
+        if (googleAccountStatus == null) return;
+        SecureStore.GoogleAccount account = GoogleAccountAuth.current(this);
+        boolean connected = account != null;
+        googleAccountStatus.setText(connected
+                ? "✓ Connected to Google\\n" + account.email
+                : "○ Not signed in to JARVIS");
+        googleAccountStatus.setTextColor(connected ? UiKit.SUCCESS : UiKit.TEXT);
+        if (googleAccountSignIn != null)
+            googleAccountSignIn.setVisibility(connected ? View.GONE : View.VISIBLE);
+        if (googleAccountSignOut != null)
+            googleAccountSignOut.setVisibility(connected ? View.VISIBLE : View.GONE);
     }
 
     private void showOrbitMessageDialog(String title, String message) {
@@ -1391,7 +1314,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                             + "account-backed ChatGPT/Codex allowance and does not need an OpenAI API key.");
         }
         if (!connected && ChatGptBrowserAuth.inProgress()) {
-            chatGptStatus.setText("Waiting for ChatGPT sign-in in your browser…");
+            chatGptStatus.setText("Waiting for Google account sign-in in your browser…");
             chatGptStatus.setTextColor(UiKit.TEXT);
             return;
         }
@@ -1420,7 +1343,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         providerDetailsFor = AiProviders.active(this).id();
         if (Prefs.PROVIDER_LOCAL.equals(providerDetailsFor)) {
             TextView localHelp = UiKit.text(this,
-                    "Orbit Local answers on this phone with no account and no internet. Your ChatGPT sign-in, if present, stays securely saved but inactive while Orbit Local is selected.",
+                    "Orbit Local answers on this phone with no account and no internet. Your Google account sign-in, if present, stays securely saved but inactive while Orbit Local is selected.",
                     13, UiKit.MUTED, false);
             localHelp.setPadding(0, 0, 0, UiKit.dp(this, 12));
             container.addView(localHelp);
@@ -1473,61 +1396,14 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
             return;
         }
 
-        chatGptStatus = UiKit.text(this, "Checking ChatGPT sign-in…", 15, UiKit.TEXT, true);
-        container.addView(chatGptStatus);
-        chatGptHelp = UiKit.text(this, "Experimental: this uses an undocumented ChatGPT/Codex interface and may stop working without notice. Use Gemini for the official API route.", 13, UiKit.MUTED, false);
-        chatGptHelp.setLineSpacing(0, 1.13f);
-        chatGptHelp.setPadding(0, UiKit.dp(this, 7), 0, UiKit.dp(this, 13));
-        container.addView(chatGptHelp);
-
-        chatGptSignIn = primaryButton("Sign in with ChatGPT");
-        chatGptSignIn.setOnClickListener(v -> confirmUnofficialChatGptAuth(this::startChatGptLogin));
-        container.addView(chatGptSignIn, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 48)));
-
-        // The fallback is a quiet text action, not a second primary button: most people never need
-        // it, and it must never look like the recommended path.
-        chatGptCodeSignIn = new Button(this);
-        chatGptCodeSignIn.setText("Having trouble? Use code sign-in");
-        chatGptCodeSignIn.setAllCaps(false);
-        chatGptCodeSignIn.setTextSize(13);
-        chatGptCodeSignIn.setTextColor(UiKit.accent(this));
-        chatGptCodeSignIn.setBackground(UiKit.ripple(Color.TRANSPARENT, UiKit.accent(this), 14, this));
-        chatGptCodeSignIn.setStateListAnimator(null);
-        chatGptCodeSignIn.setMinHeight(UiKit.dp(this, 44));
-        chatGptCodeSignIn.setMinimumHeight(UiKit.dp(this, 44));
-        chatGptCodeSignIn.setOnClickListener(v -> confirmUnofficialChatGptAuth(this::startCodeSignIn));
-        container.addView(chatGptCodeSignIn, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 44)));
-
-        // Signing out is disruptive rather than dangerous, so it stays a restrained outlined
-        // action with a confirmation, never a bright primary competing with the connected state.
-        chatGptSignOut = dangerOutlineButton("Sign out of ChatGPT");
-        LinearLayout.LayoutParams signOutLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 48));
-        signOutLp.setMargins(0, UiKit.dp(this, 8), 0, 0);
-        container.addView(chatGptSignOut, signOutLp);
-        chatGptSignOut.setOnClickListener(v -> {
-            AlertDialog dialog = new AlertDialog.Builder(this)
-                    .setTitle("Sign out of ChatGPT?")
-                    .setMessage("Orbit forgets this ChatGPT connection on this phone. You can sign in again at any time.")
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Sign out", (d, w) -> {
-                        ChatGptAuth.logout(this);
-                        updateChatGptStatus();
-                        Toast.makeText(this, "Signed out of ChatGPT in Orbit", Toast.LENGTH_SHORT).show();
-                    })
-                    .create();
-            styleOrbitDialog(dialog, true);
-            dialog.show();
-        });
-
-        TextView experimental = UiKit.text(this,
-                "Orbit signs in through OpenAI's public Codex OAuth sign-in (browser, or a one-time code). Because OpenAI does not document the Codex backend as a general third-party mobile API, this integration is experimental and the API relay remains available as an explicit fallback.",
-                12, UiKit.MUTED, false);
-        experimental.setPadding(0, UiKit.dp(this, 8), 0, 0);
-        container.addView(experimental);
-        updateChatGptStatus();
+        TextView providerHelp = UiKit.text(this,
+                Prefs.PROVIDER_CHATGPT.equals(providerDetailsFor)
+                        ? "ChatGPT remains an AI provider, separate from your JARVIS Google account. New ChatGPT account sign-in has been removed. Any previously saved ChatGPT session is left untouched."
+                        : "Your JARVIS Google account is separate from this AI provider. Configure the selected provider here if it requires its own credentials.",
+                13, UiKit.MUTED, false);
+        providerHelp.setLineSpacing(0, 1.12f);
+        providerHelp.setPadding(0, UiKit.dp(this, 8), 0, 0);
+        container.addView(providerHelp);
     }
 
     /** Reflects a provider switch made in AI Providers when the user returns here. */
@@ -1739,7 +1615,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
             setContentView(content);
             UiKit.applyActivityInsets(this, content, true);
             updateAssistantStatus();
-            updateChatGptStatus();
+            updateGoogleAccountStatus();
             return;
         }
         if (requestCode == REQ_NOTIFICATIONS) {
@@ -1752,7 +1628,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
             setContentView(content);
             UiKit.applyActivityInsets(this, content, true);
             updateAssistantStatus();
-            updateChatGptStatus();
+            updateGoogleAccountStatus();
         }
     }
 
@@ -2454,7 +2330,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
             appliedAppearance = UiKit.appearanceSignature(this);
             appliedStructuralAppearance = desiredStructural;
             updateAssistantStatus();
-            updateChatGptStatus();
+            updateGoogleAccountStatus();
             restoreScrollBeforeFirstDraw(oldScrollY);
             return true;
         } finally {
