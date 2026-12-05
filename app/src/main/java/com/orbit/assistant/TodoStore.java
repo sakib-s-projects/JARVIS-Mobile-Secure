@@ -8,7 +8,6 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -17,6 +16,7 @@ public final class TodoStore {
     private static final String PREFS = "orbit_todo_v1";
     private static final String KEY_ITEMS = "items";
     public static final int MAX_TASKS = 500;
+    public static final int MAX_TITLE_CHARS = 500;
 
     public static final class Task {
         public final String id;
@@ -53,7 +53,8 @@ public final class TodoStore {
     private TodoStore() {}
 
     public static synchronized Task add(Context context, String title, long dueAt) {
-        if (context == null || title == null || title.trim().isEmpty()) return null;
+        if (context == null || title == null || title.trim().isEmpty()
+                || title.trim().length() > MAX_TITLE_CHARS) return null;
         List<Task> tasks = list(context);
         if (tasks.size() >= MAX_TASKS) return null;
         Task task = new Task(UUID.randomUUID().toString(), title.trim(), dueAt,
@@ -125,7 +126,7 @@ public final class TodoStore {
             java.util.HashSet<String> ids = new java.util.HashSet<>();
             for (int i = 0; i < values.length(); i++) {
                 Task task = Task.fromJson(values.optJSONObject(i));
-                if (task == null || task.title.length() > 500 || task.id.length() > 80
+                if (task == null || task.title.length() > MAX_TITLE_CHARS || task.id.length() > 80
                         || task.dueAt < 0L || !ids.add(task.id)) return false;
                 validated.add(task);
             }
