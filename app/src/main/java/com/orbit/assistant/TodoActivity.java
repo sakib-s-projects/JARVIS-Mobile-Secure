@@ -176,8 +176,6 @@ public final class TodoActivity extends Activity {
                 }
                 boolean alarmOk = true;
                 if (dueAt > 0L) {
-                    ReminderStore.Item reminder = new ReminderStore.Item(
-                            task.id, task.title, task.dueAt, task.createdAt);
                     alarmOk = scheduleTaskReminder(task);
                 }
                 dialog.dismiss();
