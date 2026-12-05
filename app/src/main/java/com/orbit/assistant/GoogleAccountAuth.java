@@ -24,9 +24,11 @@ import java.util.concurrent.Executor;
  * Google identity for the JARVIS app itself.
  *
  * <p>This is deliberately separate from AiProvider credentials. The Google ID token is consumed
- * only to complete the Credential Manager identity flow and is never persisted or sent to an AI
- * provider. The locally displayed account profile is encrypted by Android Keystore through
- * SecureStore. Drive authorization will use Google's separate AuthorizationClient consent flow.
+ * only by Credential Manager and is never persisted or sent to an AI provider. The local account
+ * profile (stable Google subject, email and display name) is encrypted by Android Keystore through
+ * SecureStore. This establishes a local JARVIS account identity only; it does not create a backend
+ * session or grant Drive access. Drive authorization will use Google's separate AuthorizationClient
+ * consent flow after the account-login behavior is finalized.
  */
 public final class GoogleAccountAuth {
     // The Web application client ID is the serverClientId expected by Credential Manager.
