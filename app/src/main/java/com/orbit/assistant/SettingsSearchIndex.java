@@ -89,7 +89,9 @@ public final class SettingsSearchIndex {
     public static final String KEY_QUICK_TILES = "quick_tiles";
     public static final String KEY_WIDGETS = "widgets";
     public static final String KEY_PROVIDER = "provider";
-    public static final String KEY_CHATGPT_ACCOUNT = "chatgpt_account";
+    public static final String KEY_GOOGLE_ACCOUNT = "google_account";
+    /** Legacy navigation key retained for older intents; resolves to the Google account card. */
+    public static final String KEY_CHATGPT_ACCOUNT = KEY_GOOGLE_ACCOUNT;
     public static final String KEY_DEFAULT_AI = "default_ai";
     public static final String KEY_THINKING_UPDATES = "thinking_updates";
     public static final String KEY_RICH_ANSWERS = "rich_answers";
@@ -270,10 +272,10 @@ public final class SettingsSearchIndex {
                 "Choose which AI backend Orbit sends requests to.",
                 S_AI, "ai", KEY_PROVIDER,
                 "provider", "backend", "openrouter", "relay", "orbit local", "chatgpt", "account"));
-        out.add(new Entry("ChatGPT sign-in",
-                "Connect or disconnect your ChatGPT account.",
-                S_AI, "ai", KEY_CHATGPT_ACCOUNT,
-                "chatgpt", "sign in", "log in", "sign out", "account", "openai", "codex"));
+        out.add(new Entry("JARVIS Google account",
+                "Sign in to JARVIS with your Google account.",
+                S_AI, "ai", KEY_GOOGLE_ACCOUNT,
+                "google", "google account", "sign in", "log in", "sign out", "jarvis account"));
         out.add(new Entry("Default AI for new chats",
                 "Provider, model and strength new chats start with.",
                 S_AI, "ai", KEY_DEFAULT_AI,
