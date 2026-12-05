@@ -26,6 +26,11 @@ public final class SecureStore {
     private static final String CHATGPT_PENDING_ENC = "chatgpt_pending_auth_enc";
     private static final String CHATGPT_PENDING_IV = "chatgpt_pending_auth_iv";
 
+    // JARVIS app identity. Store only the verified account profile, never a Google ID/access token.
+    private static final String GOOGLE_ACCOUNT_ALIAS = "jarvis_google_account_v1";
+    private static final String GOOGLE_ACCOUNT_ENC = "jarvis_google_account_enc";
+    private static final String GOOGLE_ACCOUNT_IV = "jarvis_google_account_iv";
+
     private static final String OPENROUTER_ALIAS = "orbit_openrouter_key_v1";
     private static final String OPENROUTER_ENC = "openrouter_key_enc";
     private static final String OPENROUTER_IV = "openrouter_key_iv";
@@ -280,6 +285,46 @@ public final class SecureStore {
 
     public static void clearPendingChatGptLogin(Context c) {
         Prefs.get(c).edit().remove(CHATGPT_PENDING_ENC).remove(CHATGPT_PENDING_IV).commit();
+    }
+
+    /** Persist the Google account identity shown by Credential Manager; no bearer token is retained. */
+    public static boolean saveGoogleAccount(Context c, String email, String displayName) {
+        try {
+            if (email == null || email.trim().isEmpty()) return false;
+            JSONObject account = new JSONObject();
+            account.put("email", email.trim());
+            account.put("name", displayName == null ? "" : displayName.trim());
+            return encrypt(c, GOOGLE_ACCOUNT_ALIAS, GOOGLE_ACCOUNT_ENC, GOOGLE_ACCOUNT_IV,
+                    account.toString());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static GoogleAccount loadGoogleAccount(Context c) {
+        try {
+            String raw = decrypt(c, GOOGLE_ACCOUNT_ALIAS, GOOGLE_ACCOUNT_ENC, GOOGLE_ACCOUNT_IV);
+            if (raw.isEmpty()) return null;
+            JSONObject account = new JSONObject(raw);
+            String email = account.optString("email", "").trim();
+            if (email.isEmpty()) return null;
+            return new GoogleAccount(email, account.optString("name", ""));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public static void clearGoogleAccount(Context c) {
+        Prefs.get(c).edit().remove(GOOGLE_ACCOUNT_ENC).remove(GOOGLE_ACCOUNT_IV).commit();
+    }
+
+    public static final class GoogleAccount {
+        public final String email;
+        public final String displayName;
+        GoogleAccount(String email, String displayName) {
+            this.email = email;
+            this.displayName = displayName;
+        }
     }
 
     private static boolean encrypt(Context c, String alias, String encKey, String ivKey,
