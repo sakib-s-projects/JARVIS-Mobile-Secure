@@ -16,7 +16,6 @@ import androidx.credentials.exceptions.GetCredentialException;
 
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
-import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException;
 
 import java.util.concurrent.Executor;
 
@@ -81,7 +80,7 @@ public final class GoogleAccountAuth {
                                 return;
                             }
                             callback.onSuccess(SecureStore.loadGoogleAccount(activity));
-                        } catch (GoogleIdTokenParsingException | RuntimeException e) {
+                        } catch (RuntimeException e) {
                             callback.onError("Google sign-in returned an invalid credential. Please try again.");
                         }
                     }
