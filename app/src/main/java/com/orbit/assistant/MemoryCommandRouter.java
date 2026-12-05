@@ -59,6 +59,8 @@ public final class MemoryCommandRouter {
         if (lower.isEmpty()) return false;
 
         if (equalsAny(lower, LIST_ALL) || equalsAny(lower, CLEAR_ALL)) return true;
+        if (!extractBengaliFact(lower, lower).isEmpty() ||
+                isBengaliProfessionQuestion(lower)) return true;
         if (startsWithAny(lower, LIST_ABOUT)) return true;
         if (startsWithAny(lower, DELETE_ABOUT)) return true;
         if (parseChangeIntent(lower) != null) return true;
