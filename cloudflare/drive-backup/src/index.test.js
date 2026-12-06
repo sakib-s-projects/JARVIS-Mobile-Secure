@@ -138,7 +138,7 @@ test("scheduled Drive upload uses valid multipart CRLF framing and encrypted ref
    if(target==="https://oauth2.googleapis.com/token") return new Response(JSON.stringify({access_token:"access-token"}),{status:200});
    if(target.startsWith("https://www.googleapis.com/drive/v3/files?q=")) return new Response(JSON.stringify({files:[]}),{status:200});
    if(target.startsWith("https://www.googleapis.com/upload/drive/v3/files?")) {
-     multipart=String(options.body);
+     multipart=new TextDecoder().decode(options.body);
      return new Response(JSON.stringify({id:"drive-file-1"}),{status:200});
    }
    throw new Error("Unexpected request in cron test: "+target);
