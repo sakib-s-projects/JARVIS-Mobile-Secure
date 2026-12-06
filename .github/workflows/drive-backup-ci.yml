@@ -1,0 +1,82 @@
+name: Verify JARVIS Drive Backup
+on:
+  push:
+    branches: [feature/google-drive-backup-2026-12-06]
+    paths:
+      - 'cloudflare/drive-backup/**'
+      - 'app/src/main/java/com/orbit/assistant/DriveBackupCrypto.java'
+      - 'app/src/main/java/com/orbit/assistant/DriveBackupApi.java'
+      - 'app/src/main/java/com/orbit/assistant/DriveBackupPassphraseStore.java'
+      - 'app/src/main/java/com/orbit/assistant/DriveBackupWorker.java'
+      - 'app/src/main/java/com/orbit/assistant/DriveBackupWorkScheduler.java'
+      - 'app/src/main/java/com/orbit/assistant/DriveSessionStore.java'
+      - 'app/src/main/java/com/orbit/assistant/GoogleDriveIdentityAuth.java'
+      - 'app/src/main/java/com/orbit/assistant/OrbitBackupManager.java'
+      - 'app/src/main/java/com/orbit/assistant/SettingsActivity.java'
+      - 'app/src/test/java/com/orbit/assistant/DriveBackupCryptoTest.java'
+      - 'app/src/test/java/com/orbit/assistant/DriveBackupApiTest.java'
+      - 'app/src/test/java/com/orbit/assistant/DriveBackupWorkSchedulerTest.java'
+      - 'app/src/androidTest/java/com/orbit/assistant/DriveBackupKeystoreInstrumentedTest.java'
+      - 'app/src/main/AndroidManifest.xml'
+      - 'app/build.gradle'
+      - '.github/workflows/drive-backup-ci.yml'
+  pull_request:
+    branches: [integration/jarvis-full-stack-0.8.5.2]
+    paths:
+      - 'cloudflare/drive-backup/**'
+      - 'app/src/main/java/com/orbit/assistant/DriveBackupCrypto.java'
+      - 'app/src/main/java/com/orbit/assistant/DriveBackupApi.java'
+      - 'app/src/main/java/com/orbit/assistant/DriveBackupPassphraseStore.java'
+      - 'app/src/main/java/com/orbit/assistant/DriveBackupWorker.java'
+      - 'app/src/main/java/com/orbit/assistant/DriveBackupWorkScheduler.java'
+      - 'app/src/main/java/com/orbit/assistant/DriveSessionStore.java'
+      - 'app/src/main/java/com/orbit/assistant/GoogleDriveIdentityAuth.java'
+      - 'app/src/main/java/com/orbit/assistant/OrbitBackupManager.java'
+      - 'app/src/main/java/com/orbit/assistant/SettingsActivity.java'
+      - 'app/src/test/java/com/orbit/assistant/DriveBackupCryptoTest.java'
+      - 'app/src/test/java/com/orbit/assistant/DriveBackupApiTest.java'
+      - 'app/src/test/java/com/orbit/assistant/DriveBackupWorkSchedulerTest.java'
+      - 'app/src/androidTest/java/com/orbit/assistant/DriveBackupKeystoreInstrumentedTest.java'
+      - 'app/src/main/AndroidManifest.xml'
+      - 'app/build.gradle'
+      - '.github/workflows/drive-backup-ci.yml'
+permissions:
+  contents: read
+concurrency:
+  group: jarvis-drive-backup-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  staging-health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check live staging Worker health
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$(curl --fail --silent --show-error --retry 4 --retry-all-errors --retry-delay 3 --max-time 15 'https://jarvis-drive-backup-staging.sakib468932.workers.dev/health')"
+          echo "$response" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const v=JSON.parse(s);if(v.status!=="ok"||v.service!=="jarvis-drive-backup"||v.stage!=="staging")process.exit(1);console.log("Staging health verified:",JSON.stringify(v));});'
+  worker-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --check cloudflare/drive-backup/src/index.js
+      - run: node --test cloudflare/drive-backup/src/index.test.js
+  android-drive-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+      - run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew --no-daemon :app:testDebugUnitTest --tests com.orbit.assistant.DriveBackupCryptoTest --tests com.orbit.assistant.DriveBackupApiTest --tests com.orbit.assistant.DriveBackupWorkSchedulerTest
