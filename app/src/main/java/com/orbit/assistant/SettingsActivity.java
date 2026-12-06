@@ -1867,7 +1867,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
     private void disableAutomaticDriveBackup() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle("Turn off automatic backup?")
-                .setMessage("JARVIS will cancel scheduled cloud backups and delete the locally stored encrypted passphrase. Your existing Google Drive backup and Drive connection will remain.")
+                .setMessage("JARVIS will stop this phone's automatic backup schedule and delete the locally stored encrypted passphrase. Your existing Google Drive backup and Drive connection will remain.")
                 .setNegativeButton("Keep enabled", null)
                 .setPositiveButton("Turn off", (dialog, which) -> {
                     DriveBackupWorkScheduler.disable(getApplicationContext());
@@ -1941,7 +1941,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                 driveBackupApi().uploadEncryptedBackup(session, envelope);
                 runOnUiThread(() -> {
                     if (!isFinishing()) {
-                        Toast.makeText(this, "Encrypted backup uploaded to the secure queue. Google Drive sync runs at 02:00 Bangladesh time.", Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, "Encrypted backup uploaded directly to your Google Drive.", Toast.LENGTH_LONG).show();
                         refreshDriveBackupStatus();
                     }
                 });
