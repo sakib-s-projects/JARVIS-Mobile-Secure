@@ -22,6 +22,16 @@ public final class DriveBackupApi {
     private static final int READ_TIMEOUT_MS = 30_000;
     private final String baseUrl;
 
+    public static final class ApiException extends IllegalStateException {
+        public final int statusCode;
+        public final String errorCode;
+        ApiException(int statusCode, String errorCode) {
+            super("Drive Backup request failed: " + errorCode);
+            this.statusCode = statusCode;
+            this.errorCode = errorCode;
+        }
+    }
+
     public static final class DriveStatus {
         public final boolean connected;
         public final long lastSyncedAt;
@@ -100,6 +110,14 @@ public final class DriveBackupApi {
         }
     }
 
+    /** Revokes the Google Drive grant on the server and invalidates all JARVIS Drive sessions. */
+    public void disconnectDrive(String sessionToken) throws Exception {
+        JSONObject response = requestJson("/v1/drive/disconnect", "POST", sessionToken, new byte[0]);
+        if (!"disconnected".equals(response.optString("status"))) {
+            throw new IllegalStateException("Google Drive could not be disconnected securely.");
+        }
+    }
+
     public DriveStatus getStatus(String googleIdToken) throws Exception {
         JSONObject response = requestJson("/v1/drive/status", "GET", googleIdToken, null);
         return new DriveStatus(response);
@@ -169,7 +187,7 @@ public final class DriveBackupApi {
                 code = new JSONObject(new String(bytes, StandardCharsets.UTF_8)).optString("error", code);
             }
         } catch (Exception ignored) { }
-        return new IllegalStateException("Drive Backup request failed: " + code);
+        return new ApiException(status, code);
     }
 
     static void validateEnvelope(JSONObject envelope) {
