@@ -2,10 +2,15 @@ const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache
 const MAX_ENVELOPE_BYTES = 25 * 1024 * 1024;
 const DRIVE_FILE_NAME = "jarvis-backup.enc";
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+const GOOGLE_ISSUERS = new Set(["accounts.google.com", "https://accounts.google.com"]);
 
 function json(data, status=200) { return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS }); }
-function b64url(bytes) { return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
-function fromB64url(s) { const x=s.replace(/-/g,"+").replace(/_/g,"/"); return Uint8Array.from(atob(x+"=".repeat((4-x.length%4)%4)), c=>c.charCodeAt(0)); }
+function b64url(bytes) { return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,""); }
+function fromB64url(s) {
+  if (typeof s !== "string" || !/^[A-Za-z0-9_-]+$/.test(s)) throw new Error("INVALID_BASE64URL");
+  const x=s.replace(/-/g,"+").replace(/_/g,"/");
+  return Uint8Array.from(atob(x+"=".repeat((4-x.length%4)%4)), c=>c.charCodeAt(0));
+}
 async function sha256(text) { return b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))); }
 async function tokenKey(env) {
   const raw = fromB64url(env.TOKEN_ENCRYPTION_KEY || "");
@@ -18,24 +23,35 @@ async function encryptToken(env, token) {
   return b64url(iv)+"."+b64url(cipher);
 }
 async function decryptToken(env, value) {
-  const [iv,cipher]=value.split(".");
-  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:fromB64url(iv)},await tokenKey(env),fromB64url(cipher));
+  const parts=value.split(".");
+  if(parts.length!==2) throw new Error("INVALID_ENCRYPTED_TOKEN");
+  const [iv,cipher]=parts;
+  const ivBytes=fromB64url(iv), cipherBytes=fromB64url(cipher);
+  if(ivBytes.length!==12 || cipherBytes.length<16) throw new Error("INVALID_ENCRYPTED_TOKEN");
+  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:ivBytes},await tokenKey(env),cipherBytes);
   return new TextDecoder().decode(plain);
 }
 async function identify(request, env) {
   const auth=request.headers.get("authorization")||"";
-  const match=auth.match(/^Bearer\s+(.+)$/i);
-  if(!match) return null;
-  const response=await fetch("https://oauth2.googleapis.com/tokeninfo?id_token="+encodeURIComponent(match[1]));
-  if(!response.ok) return null;
-  const claims=await response.json();
-  if(claims.aud!==env.GOOGLE_CLIENT_ID || !claims.sub || (claims.email_verified!=="true" && claims.email_verified!==true)) return null;
-  return {sub:claims.sub,email:claims.email||""};
+  const match=auth.match(/^Bearer\\s+(.+)$/i);
+  if(!match || !env.GOOGLE_CLIENT_ID) return null;
+  try {
+    const response=await fetch("https://oauth2.googleapis.com/tokeninfo?id_token="+encodeURIComponent(match[1]));
+    if(!response.ok) return null;
+    const claims=await response.json();
+    const now=Math.floor(Date.now()/1000), exp=Number(claims.exp), iat=Number(claims.iat);
+    if(claims.aud!==env.GOOGLE_CLIENT_ID || !claims.sub ||
+       (claims.email_verified!=="true" && claims.email_verified!==true) ||
+       !GOOGLE_ISSUERS.has(claims.iss) || !Number.isFinite(exp) || exp<=now ||
+       !Number.isFinite(iat) || iat>now+60) return null;
+    return {sub:claims.sub,email:claims.email||""};
+  } catch (_e) { return null; }
 }
 async function ensureUser(db,user) {
   await db.prepare("INSERT OR IGNORE INTO drive_users (google_sub,email,created_at) VALUES (?,?,?)").bind(user.sub,user.email,Date.now()).run();
 }
-async function oauthStart(request, env, user) {
+async function oauthStart(env, user) {
+  if(!env.GOOGLE_CLIENT_ID || !env.GOOGLE_REDIRECT_URI) return json({error:"DRIVE_OAUTH_NOT_CONFIGURED"},503);
   const state=b64url(crypto.getRandomValues(new Uint8Array(32)));
   await env.DB.prepare("INSERT INTO oauth_states (state_hash,google_sub,expires_at) VALUES (?,?,?)").bind(await sha256(state),user.sub,Date.now()+10*60*1000).run();
   const url=new URL("https://accounts.google.com/o/oauth2/v2/auth");
@@ -44,44 +60,55 @@ async function oauthStart(request, env, user) {
 }
 async function callback(request, env) {
   const u=new URL(request.url), state=u.searchParams.get("state"), code=u.searchParams.get("code");
-  if(!state||!code) return json({error:"OAUTH_CALLBACK_INVALID"},400);
-  const hash=await sha256(state), row=await env.DB.prepare("SELECT google_sub,expires_at FROM oauth_states WHERE state_hash=?").bind(hash).first();
-  await env.DB.prepare("DELETE FROM oauth_states WHERE state_hash=?").bind(hash).run();
-  if(!row || row.expires_at<Date.now()) return json({error:"OAUTH_STATE_INVALID"},400);
+  if(!state||!code||!env.DB) return json({error:"OAUTH_CALLBACK_INVALID"},400);
+  // Consume state atomically: concurrent/replayed callbacks cannot both redeem it.
+  const row=await env.DB.prepare("DELETE FROM oauth_states WHERE state_hash=? RETURNING google_sub,expires_at").bind(await sha256(state)).first();
+  if(!row || Number(row.expires_at)<Date.now()) return json({error:"OAUTH_STATE_INVALID"},400);
+  if(!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.GOOGLE_REDIRECT_URI)
+    return json({error:"DRIVE_OAUTH_NOT_CONFIGURED"},503);
   const body=new URLSearchParams({code,client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,redirect_uri:env.GOOGLE_REDIRECT_URI,grant_type:"authorization_code"});
   const tokenResponse=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body});
   const tokens=await tokenResponse.json();
-  if(!tokenResponse.ok || !tokens.refresh_token) return json({error:"GOOGLE_TOKEN_EXCHANGE_FAILED"},502);
-  const encrypted=await encryptToken(env,tokens.refresh_token);
-  await env.DB.prepare("UPDATE drive_users SET encrypted_refresh_token=?,updated_at=? WHERE google_sub=?").bind(encrypted,Date.now(),row.google_sub).run();
-  return new Response("<!doctype html><meta charset=utf-8><title>JARVIS Drive</title><p>Google Drive সংযোগ সম্পন্ন হয়েছে। JARVIS-এ ফিরে যান।</p>",{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+  if(!tokenResponse.ok || (!tokens.refresh_token && !tokens.access_token)) return json({error:"GOOGLE_TOKEN_EXCHANGE_FAILED"},502);
+  if(tokens.refresh_token) {
+    const encrypted=await encryptToken(env,tokens.refresh_token);
+    await env.DB.prepare("UPDATE drive_users SET encrypted_refresh_token=?,updated_at=? WHERE google_sub=?").bind(encrypted,Date.now(),row.google_sub).run();
+  }
+  return new Response("<!doctype html><meta charset=utf-8><title>JARVIS Drive</title><p>Google Drive সংযোগ সম্পন্ন হয়েছে। JARVIS-এ ফিরে যান।</p>",{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store","content-security-policy":"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'","x-content-type-options":"nosniff"}});
 }
 async function accessToken(env, sub) {
   const row=await env.DB.prepare("SELECT encrypted_refresh_token FROM drive_users WHERE google_sub=?").bind(sub).first();
   if(!row?.encrypted_refresh_token) return null;
   const refresh=await decryptToken(env,row.encrypted_refresh_token);
   const r=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,refresh_token:refresh,grant_type:"refresh_token"})});
-  const data=await r.json(); return r.ok?data.access_token:null;
+  const data=await r.json(); return r.ok && typeof data.access_token==="string"?data.access_token:null;
+}
+function driveQuery() {
+  return "appProperties has { key='jarvisBackup' and value='v1' } and trashed=false";
 }
 async function drivePut(access, bytes) {
-  const list=await fetch("https://www.googleapis.com/drive/v3/files?q="+encodeURIComponent("name='"+DRIVE_FILE_NAME+"' and trashed=false")+"&fields=files(id,name)",{headers:{authorization:"Bearer "+access}});
+  const list=await fetch("https://www.googleapis.com/drive/v3/files?q="+encodeURIComponent(driveQuery())+"&fields=files(id,name)",{headers:{authorization:"Bearer "+access}});
   if(!list.ok) throw new Error("DRIVE_LIST_FAILED");
   const files=(await list.json()).files||[];
   const metadata={name:DRIVE_FILE_NAME,mimeType:"application/octet-stream",appProperties:{jarvisBackup:"v1"}};
   const boundary="jarvis_"+crypto.randomUUID();
-  const body=new Uint8Array([...new TextEncoder().encode("--"+boundary+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(metadata)+"\r\n--"+boundary+"\r\nContent-Type: application/octet-stream\r\n\r\n"),...bytes,...new TextEncoder().encode("\r\n--"+boundary+"--")]);
-  const id=files[0]?.id, url=id?"https://www.googleapis.com/upload/drive/v3/files/"+id+"?uploadType=multipart":"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart";
+  const prefix=new TextEncoder().encode("--"+boundary+"\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n"+JSON.stringify(metadata)+"\\r\\n--"+boundary+"\\r\\nContent-Type: application/octet-stream\\r\\n\\r\\n");
+  const suffix=new TextEncoder().encode("\\r\\n--"+boundary+"--");
+  const body=new Uint8Array(prefix.length+bytes.length+suffix.length); body.set(prefix); body.set(bytes,prefix.length); body.set(suffix,prefix.length+bytes.length);
+  const id=files[0]?.id, url=id?"https://www.googleapis.com/upload/drive/v3/files/"+encodeURIComponent(id)+"?uploadType=multipart":"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart";
   const r=await fetch(url,{method:id?"PATCH":"POST",headers:{authorization:"Bearer "+access,"content-type":"multipart/related; boundary="+boundary},body});
   if(!r.ok) throw new Error("DRIVE_UPLOAD_FAILED");
   return r.json();
 }
 async function driveGet(access) {
-  const list=await fetch("https://www.googleapis.com/drive/v3/files?q="+encodeURIComponent("name='"+DRIVE_FILE_NAME+"' and trashed=false")+"&fields=files(id)",{headers:{authorization:"Bearer "+access}});
+  const list=await fetch("https://www.googleapis.com/drive/v3/files?q="+encodeURIComponent(driveQuery())+"&fields=files(id)",{headers:{authorization:"Bearer "+access}});
   if(!list.ok) throw new Error("DRIVE_LIST_FAILED");
   const file=(await list.json()).files?.[0]; if(!file) return null;
-  const r=await fetch("https://www.googleapis.com/drive/v3/files/"+file.id+"?alt=media",{headers:{authorization:"Bearer "+access}});
+  const r=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(file.id)+"?alt=media",{headers:{authorization:"Bearer "+access}});
   if(!r.ok) throw new Error("DRIVE_DOWNLOAD_FAILED");
-  return new Uint8Array(await r.arrayBuffer());
+  const bytes=new Uint8Array(await r.arrayBuffer());
+  if(bytes.length>MAX_ENVELOPE_BYTES) throw new Error("DRIVE_BACKUP_TOO_LARGE");
+  return bytes;
 }
 export default {
  async fetch(request,env) {
@@ -90,13 +117,22 @@ export default {
    if(u.pathname==="/health" && request.method==="GET") return json({status:"ok",service:"jarvis-drive-backup",stage:"staging"});
    if(u.pathname==="/oauth/google/callback" && request.method==="GET") return callback(request,env);
    const user=await identify(request,env); if(!user) return json({error:"GOOGLE_IDENTITY_REQUIRED"},401);
+   if(!env.DB || !env.BACKUPS) return json({error:"BACKUP_STORAGE_NOT_CONFIGURED"},503);
    await ensureUser(env.DB,user);
-   if(u.pathname==="/oauth/google/start" && request.method==="GET") return oauthStart(request,env,user);
+   if(u.pathname==="/oauth/google/start" && request.method==="GET") return oauthStart(env,user);
    if(u.pathname==="/v1/backup" && request.method==="PUT") {
+    const declared=Number(request.headers.get("content-length")||0);
+    if(declared>MAX_ENVELOPE_BYTES) return json({error:"BACKUP_SIZE_INVALID"},413);
     const bytes=new Uint8Array(await request.arrayBuffer());
     if(bytes.length<32||bytes.length>MAX_ENVELOPE_BYTES) return json({error:"BACKUP_SIZE_INVALID"},413);
-    let envelope; try{envelope=JSON.parse(new TextDecoder().decode(bytes));}catch{return json({error:"BACKUP_ENVELOPE_INVALID"},400);}
-    if(envelope.format!=="jarvis-encrypted-backup"||envelope.version!==1||typeof envelope.ciphertext!=="string"||!envelope.ciphertext) return json({error:"BACKUP_MUST_BE_CLIENT_ENCRYPTED"},400);
+    let envelope; try{envelope=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));}catch{return json({error:"BACKUP_ENVELOPE_INVALID"},400);}
+    if(!envelope || envelope.format!=="jarvis-encrypted-backup"||envelope.version!==1||
+       envelope.algorithm!=="AES-256-GCM"||typeof envelope.ciphertext!=="string"||
+       typeof envelope.iv!=="string"||typeof envelope.salt!=="string") return json({error:"BACKUP_MUST_BE_CLIENT_ENCRYPTED"},400);
+    try {
+      const iv=fromB64url(envelope.iv), salt=fromB64url(envelope.salt), cipher=fromB64url(envelope.ciphertext);
+      if(iv.length!==12 || salt.length<16 || salt.length>64 || cipher.length<16) return json({error:"BACKUP_ENVELOPE_INVALID"},400);
+    } catch { return json({error:"BACKUP_ENVELOPE_INVALID"},400); }
     await env.BACKUPS.put("pending/"+user.sub,bytes,{customMetadata:{googleSub:user.sub,updatedAt:String(Date.now())}});
     await env.DB.prepare("UPDATE drive_users SET last_sync_at=? WHERE google_sub=?").bind(Date.now(),user.sub).run();
     return json({status:"synced_encrypted_blob",driveUpload:"scheduled"});
@@ -104,21 +140,26 @@ export default {
    if(u.pathname==="/v1/backup" && request.method==="GET") {
     const access=await accessToken(env,user.sub); if(!access) return json({error:"DRIVE_NOT_CONNECTED"},409);
     const bytes=await driveGet(access); if(!bytes) return json({error:"BACKUP_NOT_FOUND"},404);
-    return new Response(bytes,{headers:{"content-type":"application/json","cache-control":"no-store"}});
+    return new Response(bytes,{headers:{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"}});
    }
    if(u.pathname==="/v1/drive/status" && request.method==="GET") {
-    const row=await env.DB.prepare("SELECT encrypted_refresh_token,last_sync_at FROM drive_users WHERE google_sub=?").bind(user.sub).first();
-    return json({connected:!!row?.encrypted_refresh_token,lastSyncedAt:row?.last_sync_at||null});
+    const row=await env.DB.prepare("SELECT encrypted_refresh_token,last_sync_at,last_drive_backup_at FROM drive_users WHERE google_sub=?").bind(user.sub).first();
+    return json({connected:!!row?.encrypted_refresh_token,lastSyncedAt:row?.last_sync_at||null,lastDriveBackupAt:row?.last_drive_backup_at||null});
    }
    return json({error:"NOT_FOUND"},404);
-  } catch(e) { return json({error:"INTERNAL_ERROR"},500); }
+  } catch(_e) { return json({error:"INTERNAL_ERROR"},500); }
  },
  async scheduled(_event,env) {
   const rows=await env.DB.prepare("SELECT google_sub FROM drive_users WHERE encrypted_refresh_token IS NOT NULL").all();
   for(const row of rows.results||[]) {
    const object=await env.BACKUPS.get("pending/"+row.google_sub); if(!object) continue;
-   try { const access=await accessToken(env,row.google_sub); if(!access) continue; await drivePut(access,new Uint8Array(await object.arrayBuffer())); await env.DB.prepare("UPDATE drive_users SET last_drive_backup_at=? WHERE google_sub=?").bind(Date.now(),row.google_sub).run(); }
-   catch(_e) { /* retry on next scheduled run; never log tokens or backup contents */ }
+   try {
+    const bytes=new Uint8Array(await object.arrayBuffer());
+    if(bytes.length>MAX_ENVELOPE_BYTES) continue;
+    const access=await accessToken(env,row.google_sub); if(!access) continue;
+    await drivePut(access,bytes);
+    await env.DB.prepare("UPDATE drive_users SET last_drive_backup_at=? WHERE google_sub=?").bind(Date.now(),row.google_sub).run();
+   } catch(_e) { /* retry next scheduled run; never log tokens or backup contents */ }
   }
  }
 };
