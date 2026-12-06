@@ -226,8 +226,7 @@ export default {
       // Google returns 400 for an already-invalid/revoked token; either way it is no longer usable.
       if(!revoked.ok && revoked.status!==400) return json({error:"GOOGLE_REVOKE_FAILED"},502);
     }
-    // Invalidate credentials first. If R2 cleanup fails, a durable flag lets the daily cron
-    // retry deletion without retaining a usable Drive grant or JARVIS session.
+    // Revoke credentials and invalidate all sessions; the encrypted Drive file is retained.
     await env.DB.prepare("UPDATE drive_users SET encrypted_refresh_token=NULL,updated_at=? WHERE google_sub=?")
       .bind(Date.now(),user.sub).run();
     await env.DB.prepare("DELETE FROM drive_sessions WHERE google_sub=?").bind(user.sub).run();
