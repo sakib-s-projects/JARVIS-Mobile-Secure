@@ -153,3 +153,24 @@ test("scheduled Drive upload uses valid multipart CRLF framing and encrypted ref
    await worker.scheduled({},env);
  } finally {globalThis.fetch=original;}
 });
+
+
+test("exchanges a verified Google ID token for a hashed 30-day JARVIS session",async()=>{
+ const m=mockEnv(claims()), restore=m.installFetch();
+ const inserts=[];
+ m.env.DB={prepare(sql){return {bind(...args){return {
+   async run(){if(sql.includes("INSERT INTO drive_sessions")) inserts.push(args);return {success:true};},
+   async first(){return null;},
+   async all(){return {results:[]};}
+ };}};}};
+ try {
+   const r=await worker.fetch(request("/v1/session","POST",{authorization:"Bearer fake"}),m.env);
+   assert.equal(r.status,201);
+   const body=await r.json();
+   assert.match(body.sessionToken,/^[A-Za-z0-9_-]{43}$/);
+   assert.ok(body.expiresAt>Date.now()+29*24*60*60*1000);
+   assert.equal(inserts.length,1);
+   assert.notEqual(inserts[0][0],body.sessionToken);
+   assert.equal(inserts[0][1],"google-user-123");
+ } finally {restore();}
+});
