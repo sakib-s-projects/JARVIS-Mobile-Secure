@@ -30,7 +30,9 @@ public final class DriveBackupWorker extends Worker {
             DriveBackupApi api = new DriveBackupApi(DriveBackupConfig.WORKER_URL);
             // Refresh the 30-day session expiry before uploading. This never extends a revoked session.
             api.renewSession(session);
+            if (isStopped()) return Result.failure();
             JSONObject envelope = OrbitBackupManager.createEncryptedBackup(context, passphrase);
+            if (isStopped()) return Result.failure();
             api.uploadEncryptedBackup(session, envelope);
             return Result.success();
         } catch (DriveBackupApi.ApiException e) {
