@@ -51,7 +51,7 @@ async function readLimitedBody(request, limit) {
 }
 async function identify(request, env) {
   const auth=request.headers.get("authorization")||"";
-  const match=auth.match(/^Bearer\\s+(.+)$/i);
+  const match=auth.match(/^Bearer\s+(.+)$/i);
   if(!match) return null;
   const bearer=match[1];
   if(env.GOOGLE_CLIENT_ID) {
