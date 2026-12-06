@@ -30,6 +30,13 @@ async function encryptedRefreshToken(value="refresh-token") {
   const cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(value));
   return {key:b64url(keyBytes),cipher:b64url(iv)+"."+b64url(cipher)};
 }
+async function decryptFixture(keyText, encrypted) {
+  const [ivText,cipherText]=encrypted.split(".");
+  const key=await crypto.subtle.importKey("raw",Buffer.from(keyText,"base64url"),"AES-GCM",false,["decrypt"]);
+  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:Buffer.from(ivText,"base64url")},
+    key,Buffer.from(cipherText,"base64url"));
+  return new TextDecoder().decode(plain);
+}
 function mockEnv(tokenClaims=claims()) {
   const stored=[], deleted=[];
   const db={prepare(sql){return {bind(...args){return {
@@ -280,8 +287,17 @@ test("OAuth start stores only a hashed single-use state and requests drive.file"
   assert.notEqual(inserts[0][0],target.searchParams.get("state"));
   assert.equal(inserts[0][1],"123456789012345");
   assert.notEqual(inserts[0][2],"pkce-test");
+  const verifier=await decryptFixture(encryption.key,inserts[0][2]);
+  const expectedChallenge=b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier)));
+  assert.equal(target.searchParams.get("code_challenge"),expectedChallenge);
   assert.equal(inserts[0][3] > Date.now(),true);
  } finally {restore();}
+});
+
+test("OAuth D1 schema stores the encrypted PKCE verifier",async()=>{
+ const fs=await import("node:fs/promises");
+ const schema=await fs.readFile(new URL("../migrations/0001_init.sql",import.meta.url),"utf8");
+ assert.match(schema,/code_verifier TEXT NOT NULL/);
 });
 test("rejects expired OAuth state without exchanging the authorization code",async()=>{
  let exchangeCalls=0;
