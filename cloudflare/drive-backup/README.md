@@ -9,7 +9,7 @@ This is an isolated, **not deployed** staging implementation. It does not change
 - OAuth uses PKCE S256. State is one-time, hashed in D1, expires after 10 minutes, and its verifier is encrypted at rest with the dedicated 32-byte AES-GCM key.
 - Refresh tokens are encrypted at rest using that dedicated 32-byte AES-GCM key. Never reuse the JARVIS provider/session/admin encryption keys.
 - Opaque 43-character JARVIS session tokens are SHA-256 checked directly against D1 and are never sent to Google's tokeninfo endpoint.
-- Disconnect explicitly revokes the Google refresh-token grant, removes the pending encrypted R2 object and invalidates every JARVIS Drive session. The existing backup file in Google Drive is intentionally retained.
+- Disconnect explicitly revokes the Google refresh-token grant and invalidates every JARVIS Drive session. It removes the pending encrypted R2 object; if R2 is temporarily unavailable, a durable D1 cleanup marker causes the daily cron to retry. The existing backup file in Google Drive is intentionally retained.
 - Android must encrypt the backup envelope locally before PUT. The Worker rejects plaintext or unrecognized backup envelopes.
 - The encrypted envelope is staged in R2. The Cloudflare Cron runs at `0 20 * * *` UTC = 02:00 Bangladesh time and uploads the latest synced envelope to the user's Google Drive.
 - GET returns the encrypted envelope; Android must decrypt it and show a restore preview before any restore. This Worker never performs an Android restore.
