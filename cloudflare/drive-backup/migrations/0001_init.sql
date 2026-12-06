@@ -13,3 +13,12 @@ CREATE TABLE IF NOT EXISTS oauth_states (
  expires_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS oauth_states_expiry ON oauth_states(expires_at);
+
+CREATE TABLE IF NOT EXISTS drive_sessions (
+ session_hash TEXT PRIMARY KEY,
+ google_sub TEXT NOT NULL,
+ created_at INTEGER NOT NULL,
+ expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS drive_sessions_user ON drive_sessions(google_sub);
+CREATE INDEX IF NOT EXISTS drive_sessions_expiry ON drive_sessions(expires_at);
