@@ -21,7 +21,12 @@ This isolated Worker is intended for staging only. It does not change the existi
 - Android uses HTTPS-only transport with redirects disabled, Android Keystore-protected session/passphrase storage, and explicit restore confirmation.
 
 ## Required staging bindings/secrets
-D1 binding `DB`; secrets `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY`. The latter must be a unique 32-byte base64url value. Configure `GOOGLE_REDIRECT_URI` to exactly match the Google OAuth client's authorized redirect URI.
+D1 binding `DB`; plain-text variables `GOOGLE_CLIENT_ID` and `GOOGLE_REDIRECT_URI`; secrets `GOOGLE_CLIENT_SECRET` and `TOKEN_ENCRYPTION_KEY`. The encryption key must be a unique 32-byte base64url value. Configure `GOOGLE_REDIRECT_URI` to exactly match the Google OAuth Web Client's authorized redirect URI.
+
+## Google OAuth client types
+- The **Web application OAuth Client ID** is the server client ID passed to Android Credential Manager as `serverClientId`, and is also configured on the Cloudflare Worker for ID-token audience validation and authorization-code exchange.
+- The separate **Android OAuth Client ID** is registered against the Android package name (`com.orbit.assistant`) and the SHA-1 signing-certificate fingerprint(s). It is not substituted for the Web Client ID in `GoogleDriveIdentityAuth`.
+- The app's package ID is confirmed in `app/build.gradle`. Before real-device sign-in, verify the Android OAuth client in Google Cloud has the SHA-1 fingerprint for the exact APK signing certificate being installed (debug, GitHub release, or Play signing certificates can differ). Do not delete either OAuth client.
 
 ## Android behavior
 - WorkManager creates an encrypted full snapshot and uploads it directly to Google Drive through the Worker. It requires network connectivity and explicit user opt-in for automatic backup.
