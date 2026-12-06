@@ -69,4 +69,4 @@ jobs:
           packages: ''
       - run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew --no-daemon :app:testDebugUnitTest --tests com.orbit.assistant.DriveBackupCryptoTest --tests com.orbit.assistant.DriveBackupApiTest
+      - run: ./gradlew --no-daemon :app:testDebugUnitTest --tests com.orbit.assistant.DriveBackupCryptoTest --tests com.orbit.assistant.DriveBackupApiTest --tests com.orbit.assistant.DriveBackupWorkSchedulerTest
