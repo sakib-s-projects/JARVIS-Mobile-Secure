@@ -1659,8 +1659,11 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         if (driveBackupStatus == null) return;
         String session = DriveSessionStore.load(this);
         if (session == null) {
-            driveBackupStatus.setText("Google Drive: not connected • " +
-                    (DriveBackupPassphraseStore.isEnabled(this) ? "automatic backup enabled" : "automatic backup off"));
+            if (DriveBackupPassphraseStore.isEnabled(this)) {
+                DriveBackupWorkScheduler.disable(getApplicationContext());
+                DriveBackupPassphraseStore.clear(getApplicationContext());
+            }
+            driveBackupStatus.setText("Google Drive: not connected • automatic backup off");
             return;
         }
         new Thread(() -> {
@@ -1827,7 +1830,12 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                     throw new IllegalStateException("Complete Google Drive consent before enabling automatic backups.");
                 if (!DriveBackupPassphraseStore.save(getApplicationContext(), passphrase))
                     throw new IllegalStateException("Android Keystore could not protect the backup passphrase.");
-                DriveBackupWorkScheduler.enable(getApplicationContext());
+                try {
+                    DriveBackupWorkScheduler.enable(getApplicationContext());
+                } catch (Exception scheduleError) {
+                    DriveBackupPassphraseStore.clear(getApplicationContext());
+                    throw scheduleError;
+                }
                 runOnUiThread(() -> {
                     if (isFinishing()) return;
                     refreshDriveBackupStatus();
