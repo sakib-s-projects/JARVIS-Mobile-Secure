@@ -31,6 +31,8 @@ import android.widget.Toast;
 
 import java.util.List;
 
+import org.json.JSONObject;
+
 
 public class SettingsActivity extends Activity implements UiKit.AppearanceListener {
     private static final int REQ_AUDIO = 71;
