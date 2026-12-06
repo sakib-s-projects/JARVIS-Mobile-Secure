@@ -9,4 +9,5 @@ database_name = "jarvis-drive-backup-staging"
 database_id = "63877697-f7b4-4c44-ab30-4e7e95df35d1"
 
 [vars]
+GOOGLE_CLIENT_ID = "1069137741889-1tab0en619hhjs7c56res4c95m0n7thl.apps.googleusercontent.com"
 GOOGLE_REDIRECT_URI = "https://jarvis-drive-backup-staging.sakib468932.workers.dev/oauth/google/callback"
