@@ -88,7 +88,7 @@ public final class DriveBackupCrypto {
         PBEKeySpec spec = new PBEKeySpec(passphrase, salt, ITERATIONS, 256);
         byte[] keyBytes = null;
         try {
-            keyBytes = SecretKeyFactory.getInstance(KDF).generateSecret(spec).getEncoded();
+            keyBytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(mode, new SecretKeySpec(keyBytes, "AES"), new GCMParameterSpec(TAG_BITS, iv));
             cipher.updateAAD(aad);
