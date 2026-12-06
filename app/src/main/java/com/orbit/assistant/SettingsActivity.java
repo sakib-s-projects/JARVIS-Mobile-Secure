@@ -885,6 +885,15 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         Button driveRestore = secondaryButton("Restore from Google Drive");
         driveRestore.setOnClickListener(v -> promptDrivePassphrase(true));
         addDriveButton(backupCard, driveRestore);
+        Button driveAutoEnable = secondaryButton("Enable daily automatic backup");
+        driveAutoEnable.setOnClickListener(v -> promptAutomaticDriveBackup());
+        addDriveButton(backupCard, driveAutoEnable);
+        Button driveAutoDisable = secondaryButton("Turn off automatic backup");
+        driveAutoDisable.setOnClickListener(v -> disableAutomaticDriveBackup());
+        addDriveButton(backupCard, driveAutoDisable);
+        Button driveDisconnect = secondaryButton("Disconnect Google Drive");
+        driveDisconnect.setOnClickListener(v -> confirmDriveDisconnect());
+        addDriveButton(backupCard, driveDisconnect);
         // Added last in Personalization & data below.
 
         page.addView(sectionTitle("CONNECTION & PROVIDER", "account"));
@@ -1650,7 +1659,8 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         if (driveBackupStatus == null) return;
         String session = DriveSessionStore.load(this);
         if (session == null) {
-            driveBackupStatus.setText("Google Drive: not connected");
+            driveBackupStatus.setText("Google Drive: not connected • " +
+                    (DriveBackupPassphraseStore.isEnabled(this) ? "automatic backup enabled" : "automatic backup off"));
             return;
         }
         new Thread(() -> {
@@ -1659,13 +1669,16 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                 runOnUiThread(() -> {
                     if (isFinishing() || driveBackupStatus == null) return;
                     if (!status.connected) {
-                        driveBackupStatus.setText("JARVIS account linked; Google Drive permission is not connected yet.");
+                        driveBackupStatus.setText("Google sign-in ready; Drive permission is not connected • " +
+                                (DriveBackupPassphraseStore.isEnabled(SettingsActivity.this) ? "automatic backup enabled" : "automatic backup off"));
                     } else {
                         String text = "Google Drive: connected";
                         if (status.lastDriveBackupAt > 0L)
                             text += " • last cloud backup " + android.text.format.DateFormat.format("dd MMM yyyy, HH:mm", status.lastDriveBackupAt);
                         else
                             text += " • waiting for first cloud backup";
+                        text += DriveBackupPassphraseStore.isEnabled(SettingsActivity.this)
+                                ? " • automatic backup enabled" : " • automatic backup off";
                         driveBackupStatus.setText(text);
                     }
                 });
@@ -1767,6 +1780,117 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                     if (restore) restoreFromDrive(passphrase); else backupToDrive(passphrase);
                 }));
         dialog.show();
+    }
+
+    /** Explicitly opts the user into storing the backup passphrase encrypted by Android Keystore. */
+    private void promptAutomaticDriveBackup() {
+        EditText field = new EditText(this);
+        field.setSingleLine(true);
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        field.setHint("At least 12 characters");
+        field.setPadding(UiKit.dp(this, 14), UiKit.dp(this, 12), UiKit.dp(this, 14), UiKit.dp(this, 12));
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Enable daily automatic backup")
+                .setMessage("JARVIS will save this passphrase encrypted with Android Keystore so it can encrypt backups while the phone is idle. The passphrase is never sent to Google or the backup server. You can turn this off or disconnect Drive at any time.")
+                .setView(field)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Enable", null)
+                .create();
+        UiKit.styleOrbitDialog(dialog, this, false, () ->
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                    String value = field.getText() == null ? "" : field.getText().toString();
+                    if (value.length() < 12) {
+                        field.setError("Use at least 12 characters.");
+                        return;
+                    }
+                    char[] passphrase = value.toCharArray();
+                    field.setText("");
+                    dialog.dismiss();
+                    enableAutomaticDriveBackup(passphrase);
+                }));
+        dialog.show();
+    }
+
+    private void enableAutomaticDriveBackup(char[] passphrase) {
+        String session = DriveSessionStore.load(this);
+        if (session == null) {
+            java.util.Arrays.fill(passphrase, Character.MIN_VALUE);
+            showOrbitMessageDialog("Google Drive is not connected",
+                    "Connect Google Drive and finish setup before enabling automatic backups.");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                DriveBackupApi api = driveBackupApi();
+                DriveBackupApi.DriveStatus status = api.getStatus(session);
+                if (!status.connected)
+                    throw new IllegalStateException("Complete Google Drive consent before enabling automatic backups.");
+                if (!DriveBackupPassphraseStore.save(getApplicationContext(), passphrase))
+                    throw new IllegalStateException("Android Keystore could not protect the backup passphrase.");
+                DriveBackupWorkScheduler.enable(getApplicationContext());
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    refreshDriveBackupStatus();
+                    Toast.makeText(this, "Daily encrypted backup enabled. JARVIS will use Wi-Fi or mobile data when available and the battery is not low.", Toast.LENGTH_LONG).show();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (!isFinishing()) showOrbitMessageDialog("Could not enable automatic backup", safeDriveError(e));
+                });
+            } finally {
+                java.util.Arrays.fill(passphrase, Character.MIN_VALUE);
+            }
+        }, "jarvis-drive-auto-enable").start();
+    }
+
+    private void disableAutomaticDriveBackup() {
+        new AlertDialog.Builder(this)
+                .setTitle("Turn off automatic backup?")
+                .setMessage("JARVIS will cancel scheduled cloud backups and delete the locally stored encrypted passphrase. Your existing Google Drive backup and Drive connection will remain.")
+                .setNegativeButton("Keep enabled", null)
+                .setPositiveButton("Turn off", (dialog, which) -> {
+                    DriveBackupWorkScheduler.disable(getApplicationContext());
+                    DriveBackupPassphraseStore.clear(getApplicationContext());
+                    refreshDriveBackupStatus();
+                    Toast.makeText(this, "Automatic backup turned off.", Toast.LENGTH_LONG).show();
+                }).show();
+    }
+
+    private void confirmDriveDisconnect() {
+        new AlertDialog.Builder(this)
+                .setTitle("Disconnect Google Drive?")
+                .setMessage("JARVIS will revoke its Google Drive access, invalidate Drive sessions and stop automatic backups. The existing backup file in your Google Drive will not be deleted.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Disconnect", (dialog, which) -> disconnectDriveNow())
+                .show();
+    }
+
+    private void disconnectDriveNow() {
+        String session = DriveSessionStore.load(this);
+        if (session == null) {
+            DriveBackupWorkScheduler.disable(getApplicationContext());
+            DriveBackupPassphraseStore.clear(getApplicationContext());
+            DriveSessionStore.clear(getApplicationContext());
+            refreshDriveBackupStatus();
+            return;
+        }
+        new Thread(() -> {
+            try {
+                driveBackupApi().disconnectDrive(session);
+                DriveBackupWorkScheduler.disable(getApplicationContext());
+                DriveBackupPassphraseStore.clear(getApplicationContext());
+                DriveSessionStore.clear(getApplicationContext());
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    refreshDriveBackupStatus();
+                    Toast.makeText(this, "Google Drive disconnected. Existing Drive backup was kept.", Toast.LENGTH_LONG).show();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (!isFinishing()) showOrbitMessageDialog("Could not disconnect Google Drive", safeDriveError(e));
+                });
+            }
+        }, "jarvis-drive-disconnect").start();
     }
 
     private void backupToDrive(char[] passphrase) {
