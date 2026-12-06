@@ -100,5 +100,5 @@ test("rejects oversized declared request bodies before reading them",async()=>{
 test("scheduled backup cron is declared for Bangladesh 02:00",async()=>{
  const fs=await import("node:fs/promises");
  const config=await fs.readFile(new URL("../wrangler.toml",import.meta.url),"utf8");
- assert.match(config,/crons\\s*=\\s*\\["0 20 \\* \\* \\*"\\]/);
+ assert.match(config,/crons\s*=\s*\["0 20 \* \* \*"\]/);
 });
