@@ -6,7 +6,6 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 
-import androidx.test.core.app.ApplicationProvider;
 import androidx.work.Configuration;
 import androidx.work.WorkInfo;
 import androidx.work.NetworkType;
@@ -16,6 +15,7 @@ import androidx.work.testing.WorkManagerTestInitHelper;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
 import java.util.List;
@@ -25,7 +25,7 @@ import java.util.concurrent.TimeUnit;
 @Config(manifest = Config.NONE)
 public final class DriveBackupWorkSchedulerTest {
     @Test public void enableSchedulesOneImmediateAndOneDailyBackupWork() throws Exception {
-        Context context = ApplicationProvider.getApplicationContext();
+        Context context = RuntimeEnvironment.getApplication();
         Configuration configuration = new Configuration.Builder()
                 .setMinimumLoggingLevel(android.util.Log.ERROR)
                 .build();
