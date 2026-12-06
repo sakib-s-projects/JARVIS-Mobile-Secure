@@ -39,6 +39,16 @@ public final class DriveBackupCryptoTest {
         }
     }
 
+    @Test public void rejectsPlaintextLargerThanDriveEnvelopeBudgetBeforeEncryption() throws Exception {
+        byte[] tooLarge = new byte[DriveBackupCrypto.MAX_PLAINTEXT_BYTES + 1];
+        try {
+            DriveBackupCrypto.encrypt(tooLarge, "long-enough-passphrase".toCharArray());
+            fail("Oversized Drive backup must be rejected before encryption");
+        } catch (IllegalArgumentException expected) {
+            assertTrue(expected.getMessage().contains("25 MiB"));
+        }
+    }
+
     @Test public void modifiedCiphertextIsRejected() throws Exception {
         JSONObject envelope = DriveBackupCrypto.encrypt("backup".getBytes(StandardCharsets.UTF_8), PASSPHRASE);
         String ciphertext = envelope.getString("ciphertext");
