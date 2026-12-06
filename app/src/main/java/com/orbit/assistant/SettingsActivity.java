@@ -1772,7 +1772,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
     private void backupToDrive(char[] passphrase) {
         String session = DriveSessionStore.load(this);
         if (session == null) {
-            java.util.Arrays.fill(passphrase, '\\0');
+            java.util.Arrays.fill(passphrase, Character.MIN_VALUE);
             showOrbitMessageDialog("Google Drive is not connected", "Connect Google Drive and finish setup before backing up.");
             return;
         }
@@ -1791,7 +1791,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                     if (!isFinishing()) showOrbitMessageDialog("Google Drive backup failed", safeDriveError(e));
                 });
             } finally {
-                java.util.Arrays.fill(passphrase, '\\0');
+            java.util.Arrays.fill(passphrase, Character.MIN_VALUE);
             }
         }, "jarvis-drive-backup").start();
     }
@@ -1799,7 +1799,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
     private void restoreFromDrive(char[] passphrase) {
         String session = DriveSessionStore.load(this);
         if (session == null) {
-            java.util.Arrays.fill(passphrase, '\\0');
+            java.util.Arrays.fill(passphrase, Character.MIN_VALUE);
             showOrbitMessageDialog("Google Drive is not connected", "Connect Google Drive and finish setup before restoring.");
             return;
         }
@@ -1816,7 +1816,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                     if (!isFinishing()) showOrbitMessageDialog("Could not prepare Drive restore", safeDriveError(e));
                 });
             } finally {
-                java.util.Arrays.fill(passphrase, '\\0');
+            java.util.Arrays.fill(passphrase, Character.MIN_VALUE);
             }
         }, "jarvis-drive-restore").start();
     }
