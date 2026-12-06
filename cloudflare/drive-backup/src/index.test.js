@@ -41,7 +41,7 @@ function mockEnv(tokenClaims=claims()) {
   const stored=[], deleted=[];
   const db={prepare(sql){return {bind(...args){return {
     async run(){return {success:true};},
-    async first(){return {encrypted_refresh_token:null,last_sync_at:null,last_drive_backup_at:null};},
+    async first(){return {encrypted_refresh_token:"encrypted-refresh-token",disconnect_cleanup_pending:0,last_sync_at:null,last_drive_backup_at:null};},
     async all(){return {results:[]};}
   };}};}};
   return {
@@ -108,6 +108,19 @@ test("accepts only a structurally valid client-encrypted envelope and scopes its
   assert.equal(m.stored[0].options.customMetadata.googleSub,"123456789012345");
  } finally {restore();}
 });
+test("refuses new uploads after Drive has been disconnected",async()=>{
+ const m=mockEnv(),restore=m.installFetch();
+ m.env.DB={prepare(sql){return {bind(){return {
+   async first(){if(sql.includes("SELECT encrypted_refresh_token,disconnect_cleanup_pending")) return {encrypted_refresh_token:null,disconnect_cleanup_pending:0};return null;},
+   async run(){return {success:true};},async all(){return {results:[]};}
+ };}};}};
+ try {
+  const r=await worker.fetch(request("/v1/backup","PUT",{authorization:"Bearer header.payload.signature"},validEnvelope()),m.env);
+  assert.equal(r.status,409);
+  assert.equal((await r.json()).error,"DRIVE_NOT_CONNECTED");
+  assert.equal(m.stored.length,0);
+ } finally {restore();}
+});
 test("rejects an envelope with a weaker or unknown KDF configuration",async()=>{
  const m=mockEnv(),restore=m.installFetch();
  try {
@@ -146,7 +159,7 @@ test("scheduled Drive upload uses valid multipart framing and encrypted refresh 
  const backup=new TextEncoder().encode(validEnvelope());
  const updates=[];
  const db={prepare(sql){return {
-   async all(){return {results:[{google_sub:"123456789012345"}]};},
+   async all(){return sql.includes("disconnect_cleanup_pending=1") ? {results:[]} : {results:[{google_sub:"123456789012345"}]};},
    bind(...args){return {
      async first(){return {encrypted_refresh_token:token.cipher};},
      async run(){updates.push({sql,args});return {success:true};}
