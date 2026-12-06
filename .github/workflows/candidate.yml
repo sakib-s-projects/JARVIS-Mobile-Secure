@@ -139,6 +139,12 @@ jobs:
             "${apksigner}" verify --verbose --print-certs "${apk_path}" > "${report}" 2>&1
             signer_count="$(grep -ciF 'certificate SHA-256 digest:' "${report}" || true)"
             actual_cert="$(grep -iF 'certificate SHA-256 digest:' "${report}" | head -n 1 | sed 's/.*digest:[[:space:]]*//' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+            actual_sha1="$(grep -iF 'certificate SHA-1 digest:' "${report}" | head -n 1 | sed 's/.*digest:[[:space:]]*//')"
+            if [[ -z "${actual_sha1}" ]]; then
+              echo "::error::Could not extract the permanent signer SHA-1 fingerprint."
+              return 1
+            fi
+            echo "Permanent signer SHA-1 (${expected_package}): ${actual_sha1}" | tee -a "${GITHUB_STEP_SUMMARY}"
             if [[ "${signer_count}" != '1' || "${actual_cert}" != "${expected_cert}" ]]; then
               echo "::error::Signer count or certificate verification failed for ${apk_path}."
               return 1
