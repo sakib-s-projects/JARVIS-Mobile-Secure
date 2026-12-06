@@ -91,7 +91,7 @@ test("rejects an envelope with a weaker or unknown KDF configuration",async()=>{
   assert.equal(m.stored.length,0);
  } finally {restore();}
 });
-\ntest("rejects malformed IV, salt and ciphertext encodings",async()=>{
+test("rejects malformed IV, salt and ciphertext encodings",async()=>{
  const m=mockEnv(claims()), restore=m.installFetch();
  try {
   const bad=JSON.parse(validEnvelope()); bad.iv="not base64!";
