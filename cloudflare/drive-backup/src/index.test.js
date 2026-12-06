@@ -114,3 +114,40 @@ test("scheduled backup cron is declared for Bangladesh 02:00",async()=>{
  const config=await fs.readFile(new URL("../wrangler.toml",import.meta.url),"utf8");
  assert.match(config,/crons\s*=\s*\["0 20 \* \* \*"\]/);
 });
+
+test("scheduled Drive upload uses valid multipart CRLF framing and encrypted refresh token",async()=>{
+ const keyBytes=crypto.getRandomValues(new Uint8Array(32));
+ const key=await crypto.subtle.importKey("raw",keyBytes,"AES-GCM",false,["encrypt"]);
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode("refresh-token"));
+ const encode=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+ const tokenCipher=encode(iv)+"."+encode(encrypted);
+ const tokenEncryptionKey=encode(keyBytes);
+ const backup=new TextEncoder().encode(validEnvelope());
+ const db={prepare(sql){return {bind(){return {
+   async all(){return {results:[{google_sub:"google-user-123"}]};},
+   async first(){return {encrypted_refresh_token:tokenCipher};},
+   async run(){return {success:true};}
+ };}};}};
+ const env={DB:db,BACKUPS:{async get(){return {async arrayBuffer(){return backup.buffer.slice(backup.byteOffset,backup.byteOffset+backup.byteLength);}};}},
+   GOOGLE_CLIENT_ID:"jarvis-test-client.apps.googleusercontent.com",
+   GOOGLE_CLIENT_SECRET:"test-secret",TOKEN_ENCRYPTION_KEY:tokenEncryptionKey};
+ const original=globalThis.fetch; let multipart="";
+ globalThis.fetch=async(url,options={})=>{
+   const target=String(url);
+   if(target==="https://oauth2.googleapis.com/token") return new Response(JSON.stringify({access_token:"access-token"}),{status:200});
+   if(target.startsWith("https://www.googleapis.com/drive/v3/files?q=")) return new Response(JSON.stringify({files:[]}),{status:200});
+   if(target.startsWith("https://www.googleapis.com/upload/drive/v3/files?")) {
+     multipart=String(options.body);
+     return new Response(JSON.stringify({id:"drive-file-1"}),{status:200});
+   }
+   throw new Error("Unexpected request in cron test: "+target);
+ };
+ try {
+   await worker.scheduled({},env);
+   assert.match(multipart,/\\r\\nContent-Type: application\\/json/);
+   assert.match(multipart,/\\r\\nContent-Type: application\\/octet-stream/);
+   assert.doesNotMatch(multipart,/\\\\r\\\\n/);
+   assert.match(multipart,/jarvisBackup/);
+ } finally {globalThis.fetch=original;}
+});
