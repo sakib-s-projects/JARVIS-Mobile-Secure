@@ -2,6 +2,8 @@ name: Verify installed JARVIS APK certificate
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ fix/drive-oauth-apk-certificate-check ]
 
 permissions:
   actions: read
