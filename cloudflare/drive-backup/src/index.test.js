@@ -120,7 +120,7 @@ test("scheduled Drive upload uses valid multipart CRLF framing and encrypted ref
  const key=await crypto.subtle.importKey("raw",keyBytes,"AES-GCM",false,["encrypt"]);
  const iv=crypto.getRandomValues(new Uint8Array(12));
  const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode("refresh-token"));
- const encode=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+ const encode=b=>Buffer.from(b).toString("base64url");
  const tokenCipher=encode(iv)+"."+encode(encrypted);
  const tokenEncryptionKey=encode(keyBytes);
  const backup=new TextEncoder().encode(validEnvelope());
