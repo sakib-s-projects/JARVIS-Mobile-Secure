@@ -51,19 +51,33 @@ async function readLimitedBody(request, limit) {
 }
 async function identify(request, env) {
   const auth=request.headers.get("authorization")||"";
-  const match=auth.match(/^Bearer\s+(.+)$/i);
-  if(!match || !env.GOOGLE_CLIENT_ID) return null;
-  try {
-    const response=await fetch("https://oauth2.googleapis.com/tokeninfo?id_token="+encodeURIComponent(match[1]));
-    if(!response.ok) return null;
-    const claims=await response.json();
-    const now=Math.floor(Date.now()/1000), exp=Number(claims.exp), iat=Number(claims.iat);
-    if(claims.aud!==env.GOOGLE_CLIENT_ID || !claims.sub ||
-       (claims.email_verified!=="true" && claims.email_verified!==true) ||
-       !GOOGLE_ISSUERS.has(claims.iss) || !Number.isFinite(exp) || exp<=now ||
-       !Number.isFinite(iat) || iat>now+60) return null;
-    return {sub:claims.sub,email:claims.email||""};
-  } catch (_e) { return null; }
+  const match=auth.match(/^Bearer\\s+(.+)$/i);
+  if(!match) return null;
+  const bearer=match[1];
+  if(env.GOOGLE_CLIENT_ID) {
+    try {
+      const response=await fetch("https://oauth2.googleapis.com/tokeninfo?id_token="+encodeURIComponent(bearer));
+      if(response.ok) {
+        const claims=await response.json();
+        const now=Math.floor(Date.now()/1000), exp=Number(claims.exp), iat=Number(claims.iat);
+        if(claims.aud===env.GOOGLE_CLIENT_ID && claims.sub &&
+           (claims.email_verified==="true" || claims.email_verified===true) &&
+           GOOGLE_ISSUERS.has(claims.iss) && Number.isFinite(exp) && exp>now &&
+           Number.isFinite(iat) && iat<=now+60) {
+          return {sub:claims.sub,email:claims.email||"",authType:"google"};
+        }
+      }
+    } catch (_e) { /* An opaque JARVIS session token is checked below. */ }
+  }
+  if(env.DB) {
+    try {
+      const row=await env.DB.prepare("SELECT google_sub,expires_at FROM drive_sessions WHERE session_hash=?")
+        .bind(await sha256(bearer)).first();
+      if(row && Number(row.expires_at)>Date.now())
+        return {sub:row.google_sub,email:"",authType:"session",sessionHash:await sha256(bearer)};
+    } catch (_e) { /* Fail closed if session storage is unavailable. */ }
+  }
+  return null;
 }
 async function ensureUser(db,user) {
   await db.prepare("INSERT OR IGNORE INTO drive_users (google_sub,email,created_at) VALUES (?,?,?)").bind(user.sub,user.email,Date.now()).run();
@@ -141,7 +155,33 @@ export default {
    const user=await identify(request,env); if(!user) return json({error:"GOOGLE_IDENTITY_REQUIRED"},401);
    if(!env.DB || !env.BACKUPS) return json({error:"BACKUP_STORAGE_NOT_CONFIGURED"},503);
    await ensureUser(env.DB,user);
-   if(u.pathname==="/oauth/google/start" && request.method==="GET") return oauthStart(env,user);
+   if(u.pathname==="/v1/session" && request.method==="POST") {
+    if(user.authType!=="google") return json({error:"GOOGLE_IDENTITY_REQUIRED"},403);
+    const sessionToken=b64url(crypto.getRandomValues(new Uint8Array(32)));
+    const expiresAt=Date.now()+30*24*60*60*1000;
+    await env.DB.prepare("INSERT INTO drive_sessions (session_hash,google_sub,created_at,expires_at) VALUES (?,?,?,?)")
+      .bind(await sha256(sessionToken),user.sub,Date.now(),expiresAt).run();
+    return json({sessionToken,expiresAt},201);
+   }
+   if(u.pathname==="/v1/session/renew" && request.method==="POST") {
+    if(user.authType!=="session") return json({error:"JARVIS_SESSION_REQUIRED"},401);
+    const expiresAt=Date.now()+30*24*60*60*1000;
+    await env.DB.prepare("UPDATE drive_sessions SET expires_at=? WHERE session_hash=?")
+      .bind(expiresAt,user.sessionHash).run();
+    return json({status:"renewed",expiresAt});
+   }
+   if(u.pathname==="/v1/session" && request.method==="DELETE") {
+    if(user.authType==="session") {
+      await env.DB.prepare("DELETE FROM drive_sessions WHERE session_hash=?").bind(user.sessionHash).run();
+    } else {
+      await env.DB.prepare("DELETE FROM drive_sessions WHERE google_sub=?").bind(user.sub).run();
+    }
+    return json({status:"revoked"});
+   }
+   if(u.pathname==="/oauth/google/start" && request.method==="GET") {
+    if(user.authType!=="google") return json({error:"GOOGLE_IDENTITY_REQUIRED"},403);
+    return oauthStart(env,user);
+   }
    if(u.pathname==="/v1/backup" && request.method==="PUT") {
     const declared=Number(request.headers.get("content-length")||0);
     if(declared>MAX_ENVELOPE_BYTES) return json({error:"BACKUP_SIZE_INVALID"},413);
