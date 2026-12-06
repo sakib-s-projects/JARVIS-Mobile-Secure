@@ -35,8 +35,9 @@ public final class DriveBackupPassphraseStore {
     public static synchronized boolean save(Context context, char[] passphrase) {
         if (context == null || passphrase == null || passphrase.length < 12) return false;
         byte[] plain = null;
+        ByteBuffer encoded = null;
         try {
-            ByteBuffer encoded = StandardCharsets.UTF_8.encode(CharBuffer.wrap(passphrase));
+            encoded = StandardCharsets.UTF_8.encode(CharBuffer.wrap(passphrase));
             plain = new byte[encoded.remaining()];
             encoded.get(plain);
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
@@ -51,6 +52,7 @@ public final class DriveBackupPassphraseStore {
             return false;
         } finally {
             if (plain != null) Arrays.fill(plain, (byte) 0);
+            if (encoded != null && encoded.hasArray()) Arrays.fill(encoded.array(), (byte) 0);
         }
     }
 
@@ -71,6 +73,7 @@ public final class DriveBackupPassphraseStore {
             CharBuffer decoded = StandardCharsets.UTF_8.decode(ByteBuffer.wrap(plain));
             char[] result = new char[decoded.remaining()];
             decoded.get(result);
+            if (decoded.hasArray()) Arrays.fill(decoded.array(), Character.MIN_VALUE);
             if (result.length < 12) {
                 Arrays.fill(result, Character.MIN_VALUE);
                 throw new IllegalArgumentException("Invalid stored passphrase");
