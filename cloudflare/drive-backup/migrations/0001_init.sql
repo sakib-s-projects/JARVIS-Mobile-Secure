@@ -5,7 +5,8 @@ CREATE TABLE IF NOT EXISTS drive_users (
  created_at INTEGER NOT NULL,
  updated_at INTEGER,
  last_sync_at INTEGER,
- last_drive_backup_at INTEGER
+ last_drive_backup_at INTEGER,
+ disconnect_cleanup_pending INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS oauth_states (
  state_hash TEXT PRIMARY KEY,
