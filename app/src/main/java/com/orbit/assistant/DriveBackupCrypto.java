@@ -27,6 +27,8 @@ public final class DriveBackupCrypto {
     public static final String ALGORITHM = "AES-256-GCM";
     public static final String KDF = "PBKDF2-HMAC-SHA256";
     public static final int ITERATIONS = 310_000;
+    // Base64 expands ciphertext by roughly 4/3; 18 MiB plaintext stays below the 25 MiB envelope cap.
+    public static final int MAX_PLAINTEXT_BYTES = 18 * 1024 * 1024;
     private static final int SALT_BYTES = 16;
     private static final int IV_BYTES = 12;
     private static final int TAG_BITS = 128;
@@ -36,6 +38,8 @@ public final class DriveBackupCrypto {
 
     public static JSONObject encrypt(byte[] plaintext, char[] passphrase) throws Exception {
         if (plaintext == null || plaintext.length == 0) throw new IllegalArgumentException("Backup data is empty.");
+        if (plaintext.length > MAX_PLAINTEXT_BYTES)
+            throw new IllegalArgumentException("This Drive backup is too large for the secure 25 MiB upload limit. Use a local backup or reduce large attachments.");
         validatePassphrase(passphrase);
         byte[] salt = new byte[SALT_BYTES], iv = new byte[IV_BYTES];
         RANDOM.nextBytes(salt);
