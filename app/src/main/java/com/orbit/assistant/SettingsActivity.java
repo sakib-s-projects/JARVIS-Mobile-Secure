@@ -1865,8 +1865,8 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
     }
 
     private void disableAutomaticDriveBackup() {
-        new AlertDialog.Builder(this)
-                .setTitle("Turn off automatic backup?")
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Turn off automatic backup?")
                 .setMessage("JARVIS will cancel scheduled cloud backups and delete the locally stored encrypted passphrase. Your existing Google Drive backup and Drive connection will remain.")
                 .setNegativeButton("Keep enabled", null)
                 .setPositiveButton("Turn off", (dialog, which) -> {
@@ -1874,16 +1874,21 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                     DriveBackupPassphraseStore.clear(getApplicationContext());
                     refreshDriveBackupStatus();
                     Toast.makeText(this, "Automatic backup turned off.", Toast.LENGTH_LONG).show();
-                }).show();
+                });
+        AlertDialog dialog = builder.create();
+        UiKit.styleOrbitDialog(dialog, this, false);
+        dialog.show();
     }
 
     private void confirmDriveDisconnect() {
-        new AlertDialog.Builder(this)
-                .setTitle("Disconnect Google Drive?")
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Disconnect Google Drive?")
                 .setMessage("JARVIS will revoke its Google Drive access, invalidate Drive sessions and stop automatic backups. The existing backup file in your Google Drive will not be deleted.")
                 .setNegativeButton("Cancel", null)
-                .setPositiveButton("Disconnect", (dialog, which) -> disconnectDriveNow())
-                .show();
+                .setPositiveButton("Disconnect", (dialog, which) -> disconnectDriveNow());
+        AlertDialog dialog = builder.create();
+        UiKit.styleOrbitDialog(dialog, this, false);
+        dialog.show();
     }
 
     private void disconnectDriveNow() {
