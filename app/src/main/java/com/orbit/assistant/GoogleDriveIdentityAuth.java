@@ -20,7 +20,7 @@ import java.util.concurrent.Executor;
 /** Obtains a short-lived Google ID token for a user-initiated Drive authorization/session exchange. */
 public final class GoogleDriveIdentityAuth {
     private static final String WEB_CLIENT_ID =
-            "1069137741889-46urtaod4ki1mo8fil5p33mkudvf3jjq.apps.googleusercontent.com";
+            "1069137741889-1tab0en619hhjs7c56res4c95m0n7thl.apps.googleusercontent.com";
 
     private GoogleDriveIdentityAuth() {}
 
