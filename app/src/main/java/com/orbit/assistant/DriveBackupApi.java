@@ -60,7 +60,7 @@ public final class DriveBackupApi {
         try {
             int status = connection.getResponseCode();
             if (status != HttpURLConnection.HTTP_MOVED_TEMP &&
-                    status != HttpURLConnection.HTTP_FOUND &&
+                    status != 302 &&
                     status != HttpURLConnection.HTTP_SEE_OTHER) {
                 throw apiError(connection, status);
             }
