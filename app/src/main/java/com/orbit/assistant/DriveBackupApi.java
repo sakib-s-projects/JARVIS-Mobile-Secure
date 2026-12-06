@@ -51,6 +51,8 @@ public final class DriveBackupApi {
         }
     }
 
+    String baseUrlForTest() { return baseUrl; }
+
     /** Starts the separate Google Drive consent flow; opening the returned URL is a user action. */
     public String beginGoogleDriveConsent(String googleIdToken) throws Exception {
         requireToken(googleIdToken);
