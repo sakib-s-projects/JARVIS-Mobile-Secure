@@ -114,8 +114,8 @@ async function drivePut(access, bytes) {
   const files=(await list.json()).files||[];
   const metadata={name:DRIVE_FILE_NAME,mimeType:"application/octet-stream",appProperties:{jarvisBackup:"v1"}};
   const boundary="jarvis_"+crypto.randomUUID();
-  const prefix=new TextEncoder().encode("--"+boundary+"\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n"+JSON.stringify(metadata)+"\\r\\n--"+boundary+"\\r\\nContent-Type: application/octet-stream\\r\\n\\r\\n");
-  const suffix=new TextEncoder().encode("\\r\\n--"+boundary+"--");
+  const prefix=new TextEncoder().encode("--"+boundary+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(metadata)+"\r\n--"+boundary+"\r\nContent-Type: application/octet-stream\r\n\r\n");
+  const suffix=new TextEncoder().encode("\r\n--"+boundary+"--");
   const body=new Uint8Array(prefix.length+bytes.length+suffix.length); body.set(prefix); body.set(bytes,prefix.length); body.set(suffix,prefix.length+bytes.length);
   const id=files[0]?.id, url=id?"https://www.googleapis.com/upload/drive/v3/files/"+encodeURIComponent(id)+"?uploadType=multipart":"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart";
   const r=await fetch(url,{method:id?"PATCH":"POST",headers:{authorization:"Bearer "+access,"content-type":"multipart/related; boundary="+boundary},body});
