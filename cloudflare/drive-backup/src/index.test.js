@@ -124,11 +124,13 @@ test("scheduled Drive upload uses valid multipart CRLF framing and encrypted ref
  const tokenCipher=encode(iv)+"."+encode(encrypted);
  const tokenEncryptionKey=encode(keyBytes);
  const backup=new TextEncoder().encode(validEnvelope());
- const db={prepare(sql){return {bind(){return {
+ const db={prepare(sql){return {
    async all(){return {results:[{google_sub:"google-user-123"}]};},
-   async first(){return {encrypted_refresh_token:tokenCipher};},
-   async run(){return {success:true};}
- };}};}};
+   bind(){return {
+     async first(){return {encrypted_refresh_token:tokenCipher};},
+     async run(){return {success:true};}
+   };}
+ };}};
  const env={DB:db,BACKUPS:{async get(){return {async arrayBuffer(){return backup.buffer.slice(backup.byteOffset,backup.byteOffset+backup.byteLength);}};}},
    GOOGLE_CLIENT_ID:"jarvis-test-client.apps.googleusercontent.com",
    GOOGLE_CLIENT_SECRET:"test-secret",TOKEN_ENCRYPTION_KEY:tokenEncryptionKey};
