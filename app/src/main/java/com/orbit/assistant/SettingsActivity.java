@@ -1713,7 +1713,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                 new Thread(() -> {
                     try {
                         DriveBackupApi api = driveBackupApi();
-                        String session = api.createSession(idToken);
+                        String session = api.createDriveSession(idToken);
                         if (!DriveSessionStore.save(getApplicationContext(), session))
                             throw new IllegalStateException("JARVIS could not protect the Drive session with Android Keystore.");
                         DriveBackupApi.DriveStatus status = api.getStatus(session);
