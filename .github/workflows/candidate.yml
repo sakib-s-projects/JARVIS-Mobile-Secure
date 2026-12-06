@@ -1,6 +1,6 @@
 name: Candidate JARVIS APK
 
-# Builds an installable, permanently signed Orbit APK from a candidate branch so a device-specific
+# Builds an installable, permanently signed JARVIS integration candidate from a candidate branch so a device-specific
 # interaction fix can be tested on real hardware BEFORE anything is published.
 #
 # This workflow deliberately publishes nothing: no tag, no GitHub Release, no orbit-update.json,
