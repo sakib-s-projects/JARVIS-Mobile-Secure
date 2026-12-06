@@ -3,17 +3,10 @@ main = "src/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
-[triggers]
-crons = ["0 20 * * *"]
-
 [[d1_databases]]
 binding = "DB"
 database_name = "jarvis-drive-backup-staging"
-database_id = "SET_AFTER_STAGING_RESOURCE_APPROVAL"
-
-[[r2_buckets]]
-binding = "BACKUPS"
-bucket_name = "jarvis-drive-backup-staging"
+database_id = "63877697-f7b4-4c44-ab30-4e7e95df35d1"
 
 [vars]
-GOOGLE_REDIRECT_URI = "https://jarvis-drive-backup-staging.<your-subdomain>.workers.dev/oauth/google/callback"
+GOOGLE_REDIRECT_URI = "https://jarvis-drive-backup-staging.sakib468932.workers.dev/oauth/google/callback"
