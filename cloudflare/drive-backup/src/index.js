@@ -212,10 +212,12 @@ export default {
       // Google returns 400 for an already-invalid/revoked token; either way it is no longer usable.
       if(!revoked.ok && revoked.status!==400) return json({error:"GOOGLE_REVOKE_FAILED"},502);
     }
+    // Remove the encrypted pending object before invalidating the session. If R2 is unavailable,
+    // the caller can retry while the JARVIS session is still valid.
+    await env.BACKUPS.delete("pending/"+user.sub);
     await env.DB.prepare("UPDATE drive_users SET encrypted_refresh_token=NULL,updated_at=? WHERE google_sub=?")
       .bind(Date.now(),user.sub).run();
     await env.DB.prepare("DELETE FROM drive_sessions WHERE google_sub=?").bind(user.sub).run();
-    await env.BACKUPS.delete("pending/"+user.sub);
     return json({status:"disconnected",backupRetainedInGoogleDrive:true});
    }
    if(u.pathname==="/oauth/google/start" && request.method==="GET") {
