@@ -31,6 +31,24 @@ async function decryptToken(env, value) {
   const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:ivBytes},await tokenKey(env),cipherBytes);
   return new TextDecoder().decode(plain);
 }
+async function readLimitedBody(request, limit) {
+  if (!request.body) return new Uint8Array();
+  const reader=request.body.getReader(), chunks=[];
+  let total=0;
+  try {
+    while (true) {
+      const part=await reader.read();
+      if (part.done) break;
+      total+=part.value.byteLength;
+      if (total>limit) { await reader.cancel(); return null; }
+      chunks.push(part.value);
+    }
+  } finally { reader.releaseLock(); }
+  const bytes=new Uint8Array(total);
+  let offset=0;
+  for (const chunk of chunks) { bytes.set(chunk,offset); offset+=chunk.byteLength; }
+  return bytes;
+}
 async function identify(request, env) {
   const auth=request.headers.get("authorization")||"";
   const match=auth.match(/^Bearer\s+(.+)$/i);
@@ -127,8 +145,8 @@ export default {
    if(u.pathname==="/v1/backup" && request.method==="PUT") {
     const declared=Number(request.headers.get("content-length")||0);
     if(declared>MAX_ENVELOPE_BYTES) return json({error:"BACKUP_SIZE_INVALID"},413);
-    const bytes=new Uint8Array(await request.arrayBuffer());
-    if(bytes.length<32||bytes.length>MAX_ENVELOPE_BYTES) return json({error:"BACKUP_SIZE_INVALID"},413);
+    const bytes=await readLimitedBody(request,MAX_ENVELOPE_BYTES);
+    if(!bytes || bytes.length<32) return json({error:"BACKUP_SIZE_INVALID"},413);
     let envelope; try{envelope=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));}catch{return json({error:"BACKUP_ENVELOPE_INVALID"},400);}
     if(!envelope || envelope.format!=="jarvis-encrypted-backup"||envelope.version!==1||
        envelope.algorithm!=="AES-256-GCM"||envelope.kdf!=="PBKDF2-HMAC-SHA256"||
