@@ -318,10 +318,10 @@ test("OAuth callback consumes state once and encrypts refresh tokens at rest",as
  const env={DB:db,GOOGLE_CLIENT_ID:"client",GOOGLE_CLIENT_SECRET:"secret",
    GOOGLE_REDIRECT_URI:"https://drive-backup.test/oauth/google/callback",TOKEN_ENCRYPTION_KEY:token.key};
  const original=globalThis.fetch;
- globalThis.fetch=async url=>{
+ globalThis.fetch=async (url,options={})=>{
    if(String(url)==="https://oauth2.googleapis.com/token") {
      exchangeCalls++;
-     exchangedVerifier=new URLSearchParams(arguments[1]?.body).get("code_verifier");
+     exchangedVerifier=new URLSearchParams(options.body).get("code_verifier");
      return new Response(JSON.stringify({refresh_token:"google-refresh-secret"}),{status:200});
    }
    throw new Error("Unexpected request");
