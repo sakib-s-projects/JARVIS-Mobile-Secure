@@ -1659,10 +1659,8 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         if (driveBackupStatus == null) return;
         String session = DriveSessionStore.load(this);
         if (session == null) {
-            if (DriveBackupPassphraseStore.isEnabled(this)) {
-                DriveBackupWorkScheduler.disable(getApplicationContext());
-                DriveBackupPassphraseStore.clear(getApplicationContext());
-            }
+            DriveBackupWorkScheduler.disable(getApplicationContext());
+            DriveBackupPassphraseStore.clear(getApplicationContext());
             driveBackupStatus.setText("Google Drive: not connected • automatic backup off");
             return;
         }
