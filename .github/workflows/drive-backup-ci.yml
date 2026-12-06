@@ -46,6 +46,16 @@ concurrency:
   group: jarvis-drive-backup-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  staging-health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check live staging Worker health
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$(curl --fail --silent --show-error --retry 4 --retry-all-errors --retry-delay 3 --max-time 15 'https://jarvis-drive-backup-staging.sakib468932.workers.dev/health')"
+          echo "$response" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const v=JSON.parse(s);if(v.status!=="ok"||v.service!=="jarvis-drive-backup"||v.stage!=="staging")process.exit(1);console.log("Staging health verified:",JSON.stringify(v));});'
   worker-tests:
     runs-on: ubuntu-latest
     steps:
