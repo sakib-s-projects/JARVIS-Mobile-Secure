@@ -237,14 +237,15 @@ export default {
     return oauthStart(env,user);
    }
    if(u.pathname==="/v1/backup" && request.method==="PUT") {
-    const connection=await env.DB.prepare("SELECT encrypted_refresh_token,disconnect_cleanup_pending FROM drive_users WHERE google_sub=?")
+    const connection=await env.DB.prepare("SELECT encrypted_refresh_token FROM drive_users WHERE google_sub=?")
       .bind(user.sub).first();
     if(!connection?.encrypted_refresh_token)
       return json({error:"DRIVE_NOT_CONNECTED"},409);
     const declared=Number(request.headers.get("content-length")||0);
     if(declared>MAX_ENVELOPE_BYTES) return json({error:"BACKUP_SIZE_INVALID"},413);
     const bytes=await readLimitedBody(request,MAX_ENVELOPE_BYTES);
-    if(!bytes || bytes.length<32) return json({error:"BACKUP_SIZE_INVALID"},413);
+    if(!bytes) return json({error:"BACKUP_SIZE_INVALID"},413);
+    if(bytes.length<32) return json({error:"BACKUP_ENVELOPE_INVALID"},400);
     let envelope; try{envelope=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));}catch{return json({error:"BACKUP_ENVELOPE_INVALID"},400);}
     if(!envelope || envelope.format!=="jarvis-encrypted-backup"||envelope.version!==1||
        envelope.algorithm!=="AES-256-GCM"||envelope.kdf!=="PBKDF2-HMAC-SHA256"||
