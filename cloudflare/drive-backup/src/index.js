@@ -70,6 +70,10 @@ async function callback(request, env) {
   const tokenResponse=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body});
   const tokens=await tokenResponse.json();
   if(!tokenResponse.ok || (!tokens.refresh_token && !tokens.access_token)) return json({error:"GOOGLE_TOKEN_EXCHANGE_FAILED"},502);
+  if(!tokens.refresh_token) {
+    const existing=await env.DB.prepare("SELECT encrypted_refresh_token FROM drive_users WHERE google_sub=?").bind(row.google_sub).first();
+    if(!existing?.encrypted_refresh_token) return json({error:"GOOGLE_REFRESH_TOKEN_MISSING"},502);
+  }
   if(tokens.refresh_token) {
     const encrypted=await encryptToken(env,tokens.refresh_token);
     await env.DB.prepare("UPDATE drive_users SET encrypted_refresh_token=?,updated_at=? WHERE google_sub=?").bind(encrypted,Date.now(),row.google_sub).run();
@@ -127,11 +131,12 @@ export default {
     if(bytes.length<32||bytes.length>MAX_ENVELOPE_BYTES) return json({error:"BACKUP_SIZE_INVALID"},413);
     let envelope; try{envelope=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));}catch{return json({error:"BACKUP_ENVELOPE_INVALID"},400);}
     if(!envelope || envelope.format!=="jarvis-encrypted-backup"||envelope.version!==1||
-       envelope.algorithm!=="AES-256-GCM"||typeof envelope.ciphertext!=="string"||
+       envelope.algorithm!=="AES-256-GCM"||envelope.kdf!=="PBKDF2-HMAC-SHA256"||
+       envelope.iterations!==310000||typeof envelope.ciphertext!=="string"||
        typeof envelope.iv!=="string"||typeof envelope.salt!=="string") return json({error:"BACKUP_MUST_BE_CLIENT_ENCRYPTED"},400);
     try {
       const iv=fromB64url(envelope.iv), salt=fromB64url(envelope.salt), cipher=fromB64url(envelope.ciphertext);
-      if(iv.length!==12 || salt.length<16 || salt.length>64 || cipher.length<16) return json({error:"BACKUP_ENVELOPE_INVALID"},400);
+      if(iv.length!==12 || salt.length!==16 || cipher.length<16) return json({error:"BACKUP_ENVELOPE_INVALID"},400);
     } catch { return json({error:"BACKUP_ENVELOPE_INVALID"},400); }
     await env.BACKUPS.put("pending/"+user.sub,bytes,{customMetadata:{googleSub:user.sub,updatedAt:String(Date.now())}});
     await env.DB.prepare("UPDATE drive_users SET last_sync_at=? WHERE google_sub=?").bind(Date.now(),user.sub).run();
