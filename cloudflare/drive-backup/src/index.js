@@ -5,7 +5,7 @@ const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 const GOOGLE_ISSUERS = new Set(["accounts.google.com", "https://accounts.google.com"]);
 
 function json(data, status=200) { return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS }); }
-function b64url(bytes) { return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,""); }
+function b64url(bytes) { return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
 function fromB64url(s) {
   if (typeof s !== "string" || !/^[A-Za-z0-9_-]+$/.test(s)) throw new Error("INVALID_BASE64URL");
   const x=s.replace(/-/g,"+").replace(/_/g,"/");
@@ -33,7 +33,7 @@ async function decryptToken(env, value) {
 }
 async function identify(request, env) {
   const auth=request.headers.get("authorization")||"";
-  const match=auth.match(/^Bearer\\s+(.+)$/i);
+  const match=auth.match(/^Bearer\s+(.+)$/i);
   if(!match || !env.GOOGLE_CLIENT_ID) return null;
   try {
     const response=await fetch("https://oauth2.googleapis.com/tokeninfo?id_token="+encodeURIComponent(match[1]));
