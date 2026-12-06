@@ -36,7 +36,9 @@ public final class DriveBackupWorker extends Worker {
             api.uploadEncryptedBackup(session, envelope);
             return Result.success();
         } catch (DriveBackupApi.ApiException e) {
-            if (e.statusCode == 401 || e.statusCode == 403 || e.statusCode == 409) return Result.failure();
+            if (e.statusCode == 400 || e.statusCode == 401 || e.statusCode == 403 ||
+                    e.statusCode == 404 || e.statusCode == 409 || e.statusCode == 413)
+                return Result.failure();
             return Result.retry();
         } catch (IllegalArgumentException e) {
             // Invalid or oversized local data cannot be repaired by a network retry.
