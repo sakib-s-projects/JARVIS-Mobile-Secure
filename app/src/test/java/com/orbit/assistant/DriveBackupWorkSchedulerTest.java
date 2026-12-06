@@ -2,13 +2,14 @@ package com.orbit.assistant;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 
 import androidx.test.core.app.ApplicationProvider;
 import androidx.work.Configuration;
-import androidx.work.ExistingWorkPolicy;
 import androidx.work.WorkInfo;
+import androidx.work.NetworkType;
 import androidx.work.WorkManager;
 import androidx.work.testing.WorkManagerTestInitHelper;
 
@@ -29,6 +30,13 @@ public final class DriveBackupWorkSchedulerTest {
                 .setMinimumLoggingLevel(android.util.Log.ERROR)
                 .build();
         WorkManagerTestInitHelper.initializeTestWorkManager(context, configuration);
+
+        DriveBackupPassphraseStore.clear(context);
+        assertFalse("Automatic backup must be opt-in", DriveBackupPassphraseStore.isEnabled(context));
+        assertFalse(DriveBackupPassphraseStore.load(context) != null);
+
+        assertEquals(NetworkType.CONNECTED, DriveBackupWorkScheduler.backupConstraints().getRequiredNetworkType());
+        assertTrue(DriveBackupWorkScheduler.backupConstraints().requiresBatteryNotLow());
 
         DriveBackupWorkScheduler.enable(context);
         WorkManager manager = WorkManager.getInstance(context);
