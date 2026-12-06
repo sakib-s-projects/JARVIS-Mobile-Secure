@@ -76,7 +76,7 @@ for (const [name,override] of [
  test("rejects Google identity with "+name,async()=>{
   const m=mockEnv(claims(override)),restore=m.installFetch();
   try {
-   const r=await worker.fetch(request("/v1/drive/status","GET",{authorization:"Bearer fake"}),m.env);
+   const r=await worker.fetch(request("/v1/drive/status","GET",{authorization:"Bearer header.payload.signature"}),m.env);
    assert.equal(r.status,401);
   } finally {restore();}
  });
@@ -84,7 +84,7 @@ for (const [name,override] of [
 test("rejects plaintext or legacy unencrypted backup payloads",async()=>{
  const m=mockEnv(),restore=m.installFetch();
  try {
-  const r=await worker.fetch(request("/v1/backup","PUT",{authorization:"Bearer fake","content-type":"application/json"},JSON.stringify({format:"jarvis-assistant-backup",data:{}})),m.env);
+  const r=await worker.fetch(request("/v1/backup","PUT",{authorization:"Bearer header.payload.signature","content-type":"application/json"},JSON.stringify({format:"jarvis-assistant-backup",data:{}})),m.env);
   assert.equal(r.status,400);
   assert.equal((await r.json()).error,"BACKUP_MUST_BE_CLIENT_ENCRYPTED");
   assert.equal(m.stored.length,0);
@@ -93,7 +93,7 @@ test("rejects plaintext or legacy unencrypted backup payloads",async()=>{
 test("accepts only a structurally valid client-encrypted envelope and scopes its R2 key to the Google subject",async()=>{
  const m=mockEnv(),restore=m.installFetch();
  try {
-  const r=await worker.fetch(request("/v1/backup","PUT",{authorization:"Bearer fake","content-type":"application/json"},validEnvelope()),m.env);
+  const r=await worker.fetch(request("/v1/backup","PUT",{authorization:"Bearer header.payload.signature","content-type":"application/json"},validEnvelope()),m.env);
   assert.equal(r.status,200);
   assert.equal((await r.json()).status,"synced_encrypted_blob");
   assert.equal(m.stored.length,1);
@@ -105,7 +105,7 @@ test("rejects an envelope with a weaker or unknown KDF configuration",async()=>{
  const m=mockEnv(),restore=m.installFetch();
  try {
   const bad=JSON.parse(validEnvelope()); bad.iterations=1000;
-  const r=await worker.fetch(request("/v1/backup","PUT",{authorization:"Bearer fake"},JSON.stringify(bad)),m.env);
+  const r=await worker.fetch(request("/v1/backup","PUT",{authorization:"Bearer header.payload.signature"},JSON.stringify(bad)),m.env);
   assert.equal(r.status,400);
   assert.equal(m.stored.length,0);
  } finally {restore();}
@@ -115,7 +115,7 @@ test("rejects malformed IV, salt and ciphertext encodings",async()=>{
  try {
   for(const field of ["iv","salt","ciphertext"]) {
    const bad=JSON.parse(validEnvelope()); bad[field]="not base64!";
-   const r=await worker.fetch(request("/v1/backup","PUT",{authorization:"Bearer fake"},JSON.stringify(bad)),m.env);
+   const r=await worker.fetch(request("/v1/backup","PUT",{authorization:"Bearer header.payload.signature"},JSON.stringify(bad)),m.env);
    assert.equal(r.status,400,field);
   }
   assert.equal(m.stored.length,0);
@@ -124,7 +124,7 @@ test("rejects malformed IV, salt and ciphertext encodings",async()=>{
 test("rejects oversized declared request bodies before reading them",async()=>{
  const m=mockEnv(),restore=m.installFetch();
  try {
-  const r=await worker.fetch(request("/v1/backup","PUT",{authorization:"Bearer fake","content-length":String(26*1024*1024)},validEnvelope()),m.env);
+  const r=await worker.fetch(request("/v1/backup","PUT",{authorization:"Bearer header.payload.signature","content-length":String(26*1024*1024)},validEnvelope()),m.env);
   assert.equal(r.status,413);
   assert.equal(m.stored.length,0);
  } finally {restore();}
@@ -199,7 +199,7 @@ test("creates a random 30-day JARVIS session and stores only its SHA-256 hash",a
    async first(){return null;},async all(){return {results:[]};}
  };}};}};
  try {
-   const r=await worker.fetch(request("/v1/session","POST",{authorization:"Bearer fake"}),m.env);
+   const r=await worker.fetch(request("/v1/session","POST",{authorization:"Bearer header.payload.signature"}),m.env);
    assert.equal(r.status,201);
    const body=await r.json();
    assert.match(body.sessionToken,/^[A-Za-z0-9_-]{43}$/);
@@ -217,7 +217,7 @@ test("rejects an expired JARVIS session",async()=>{
    async first(){if(sql.includes("FROM drive_sessions")) return {google_sub:"123456789012345",expires_at:Date.now()-1};return null;},
    async run(){return {success:true};},async all(){return {results:[]};}
  };}};}};
- globalThis.fetch=async()=>new Response("invalid",{status:401});
+ globalThis.fetch=async()=>{throw new Error("Opaque JARVIS session tokens must never be sent to Google tokeninfo.");};
  try {
   const r=await worker.fetch(request("/v1/drive/status","GET",{authorization:"Bearer "+token}),m.env);
   assert.equal(r.status,401);
@@ -231,7 +231,7 @@ test("renews only a currently valid session",async()=>{
    async run(){if(sql.includes("UPDATE drive_sessions")) updates.push({sql,args});return {success:true};},
    async all(){return {results:[]};}
  };}};}};
- globalThis.fetch=async()=>new Response("invalid",{status:401});
+ globalThis.fetch=async()=>{throw new Error("Opaque JARVIS session tokens must never be sent to Google tokeninfo.");};
  try {
   const r=await worker.fetch(request("/v1/session/renew","POST",{authorization:"Bearer "+token}),m.env);
   assert.equal(r.status,200);
@@ -248,7 +248,7 @@ test("revokes only the presented JARVIS session",async()=>{
    async run(){if(sql.includes("DELETE FROM drive_sessions")) deletes.push({sql,args});return {success:true};},
    async all(){return {results:[]};}
  };}};}};
- globalThis.fetch=async()=>new Response("invalid",{status:401});
+ globalThis.fetch=async()=>{throw new Error("Opaque JARVIS session tokens must never be sent to Google tokeninfo.");};
  try {
   const r=await worker.fetch(request("/v1/session","DELETE",{authorization:"Bearer "+token}),m.env);
   assert.equal(r.status,200);
@@ -259,22 +259,28 @@ test("revokes only the presented JARVIS session",async()=>{
 });
 test("OAuth start stores only a hashed single-use state and requests drive.file",async()=>{
  const m=mockEnv(),restore=m.installFetch(),inserts=[];
+ const encryption=await encryptedRefreshToken("pkce-test");
+ m.env.TOKEN_ENCRYPTION_KEY=encryption.key;
  m.env.GOOGLE_REDIRECT_URI="https://drive-backup.test/oauth/google/callback";
  m.env.DB={prepare(sql){return {bind(...args){return {
    async run(){if(sql.includes("INSERT INTO oauth_states")) inserts.push(args);return {success:true};},
    async first(){return null;},async all(){return {results:[]};}
  };}};}};
  try {
-  const r=await worker.fetch(request("/oauth/google/start","GET",{authorization:"Bearer fake"}),m.env);
+  const r=await worker.fetch(request("/oauth/google/start","GET",{authorization:"Bearer header.payload.signature"}),m.env);
   assert.equal(r.status,302);
   const target=new URL(r.headers.get("location"));
   assert.equal(target.hostname,"accounts.google.com");
   assert.equal(target.searchParams.get("scope"),"https://www.googleapis.com/auth/drive.file");
   assert.equal(target.searchParams.get("access_type"),"offline");
+  assert.equal(target.searchParams.get("code_challenge_method"),"S256");
+  assert.match(target.searchParams.get("code_challenge"),/^[A-Za-z0-9_-]{43}$/);
   assert.equal(inserts.length,1);
   assert.equal(inserts[0][0],await hashToken(target.searchParams.get("state")));
   assert.notEqual(inserts[0][0],target.searchParams.get("state"));
   assert.equal(inserts[0][1],"123456789012345");
+  assert.notEqual(inserts[0][2],"pkce-test");
+  assert.equal(inserts[0][3] > Date.now(),true);
  } finally {restore();}
 });
 test("rejects expired OAuth state without exchanging the authorization code",async()=>{
@@ -294,14 +300,14 @@ test("rejects expired OAuth state without exchanging the authorization code",asy
  } finally {globalThis.fetch=original;}
 });
 test("OAuth callback consumes state once and encrypts refresh tokens at rest",async()=>{
- const token=await encryptedRefreshToken("google-refresh-secret"),updates=[];
- let stateConsumed=false,exchangeCalls=0;
+ const token=await encryptedRefreshToken("code-verifier"),updates=[];
+ let stateConsumed=false,exchangeCalls=0,exchangedVerifier=null;
  const db={prepare(sql){return {bind(...args){return {
    async first(){
      if(sql.includes("DELETE FROM oauth_states")) {
        if(stateConsumed) return null;
        stateConsumed=true;
-       return {google_sub:"123456789012345",expires_at:Date.now()+60000};
+       return {google_sub:"123456789012345",code_verifier:token.cipher,expires_at:Date.now()+60000};
      }
      if(sql.includes("SELECT encrypted_refresh_token")) return null;
      return null;
@@ -315,6 +321,7 @@ test("OAuth callback consumes state once and encrypts refresh tokens at rest",as
  globalThis.fetch=async url=>{
    if(String(url)==="https://oauth2.googleapis.com/token") {
      exchangeCalls++;
+     exchangedVerifier=new URLSearchParams(arguments[1]?.body).get("code_verifier");
      return new Response(JSON.stringify({refresh_token:"google-refresh-secret"}),{status:200});
    }
    throw new Error("Unexpected request");
@@ -323,6 +330,7 @@ test("OAuth callback consumes state once and encrypts refresh tokens at rest",as
    const first=await worker.fetch(request("/oauth/google/callback?state=single-use&code=auth-code"),env);
    assert.equal(first.status,200);
    assert.equal(updates.length,1);
+   assert.equal(exchangedVerifier,"code-verifier");
    assert.notEqual(updates[0][0],"google-refresh-secret");
    assert.match(updates[0][0],/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
    const second=await worker.fetch(request("/oauth/google/callback?state=single-use&code=auth-code"),env);
@@ -346,7 +354,6 @@ test("Drive disconnect revokes the Google refresh token, deletes pending sync an
    BACKUPS:{async delete(key){deletedObjects.push(key);}}};
  const original=globalThis.fetch;let revokedToken=null;
  globalThis.fetch=async(url,options={})=>{
-   if(String(url).startsWith("https://oauth2.googleapis.com/tokeninfo")) return new Response("invalid",{status:401});
    if(String(url)==="https://oauth2.googleapis.com/revoke") {
      revokedToken=new URLSearchParams(options.body).get("token");
      return new Response("",{status:200});
@@ -374,8 +381,8 @@ test("Drive disconnect refuses to erase credentials when Google revocation has a
  };}};}};
  const env={DB:db,GOOGLE_CLIENT_ID:"client",TOKEN_ENCRYPTION_KEY:encrypted.key,BACKUPS:{async delete(){}}};
  const original=globalThis.fetch;
- globalThis.fetch=async url=>String(url).startsWith("https://oauth2.googleapis.com/tokeninfo")
-   ? new Response("invalid",{status:401}) : new Response("unavailable",{status:503});
+ globalThis.fetch=async url=>String(url)==="https://oauth2.googleapis.com/revoke"
+   ? new Response("unavailable",{status:503}) : Promise.reject(new Error("Session token leaked to Google tokeninfo"));
  try {
   const r=await worker.fetch(request("/v1/drive/disconnect","POST",{authorization:"Bearer "+token}),env);
   assert.equal(r.status,502);
