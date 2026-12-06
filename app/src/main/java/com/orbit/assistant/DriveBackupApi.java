@@ -12,7 +12,7 @@ import java.nio.charset.StandardCharsets;
 /**
  * HTTPS-only transport for the isolated JARVIS Drive Backup Worker.
  *
- * <p>Call from a background thread. ID tokens are supplied by the caller and are never persisted
+ * <p>Call from a background thread. Google ID tokens or opaque JARVIS session tokens are supplied by the caller and are never persisted
  * or logged here. Redirects are deliberately disabled so an Authorization header cannot be
  * forwarded to an untrusted host.
  */
@@ -129,7 +129,7 @@ public final class DriveBackupApi {
         byte[] bytes = envelope.toString().getBytes(StandardCharsets.UTF_8);
         if (bytes.length > MAX_ENVELOPE_BYTES) throw new IllegalArgumentException("The encrypted backup is larger than 25 MiB.");
         JSONObject response = requestJson("/v1/backup", "PUT", googleIdToken, bytes);
-        if (!"synced_encrypted_blob".equals(response.optString("status"))) {
+        if (!"backup_uploaded_to_google_drive".equals(response.optString("status"))) {
             throw new IllegalStateException("The Drive Backup service did not confirm the encrypted upload.");
         }
     }
@@ -212,7 +212,7 @@ public final class DriveBackupApi {
     private static void requireToken(String token) {
         if (token == null || token.trim().isEmpty() || token.length() > 16_384 ||
                 token.indexOf('\r') >= 0 || token.indexOf('\n') >= 0) {
-            throw new IllegalArgumentException("A valid Google sign-in token is required.");
+            throw new IllegalArgumentException("A valid Google sign-in or JARVIS session token is required.");
         }
     }
 
