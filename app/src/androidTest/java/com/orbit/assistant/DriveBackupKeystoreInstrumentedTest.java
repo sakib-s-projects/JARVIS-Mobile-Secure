@@ -79,7 +79,10 @@ public final class DriveBackupKeystoreInstrumentedTest {
     }
 
     @Test public void sessionTokenIsEncryptedInPrivatePreferencesAndClearRemovesIt() {
-        String token = "A".repeat(43);
+        char[] tokenChars = new char[43];
+        Arrays.fill(tokenChars, 'A');
+        String token = new String(tokenChars);
+        Arrays.fill(tokenChars, Character.MIN_VALUE);
         assertTrue(DriveSessionStore.save(context, token));
         assertEquals(token, DriveSessionStore.load(context));
 
