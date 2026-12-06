@@ -32,13 +32,13 @@ Last updated: 2026-12-06
 | Local module unit tests, lint and debug build | **Passed on rerun** — [Quality Gate #47641203682](https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/47641203682) |
 | Main app unit tests, lint and debug build | **Passed** — [Quality Gate #47641203682](https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/47641203682) |
 | Relay prompt-context security tests | **Passed** — [Quality Gate #47641203682](https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/47641203682) |
-| Android 10 (API 29) emulator E2E instrumentation | **Passed** — [Quality Gate #47641203682](https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/47641203682) |
+| Android 10 (API 29) emulator E2E instrumentation | **Passed** — [Quality Gate #47641203682](https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/47641203682) |\n| Live staging Worker `/health` endpoint | **Passed** — [Drive CI #47645622041](https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/47645622041) |
 
 The earlier Maven Central HTTP 429 dependency-fetch failure cleared on rerun; all jobs in the latest observed Quality Gate completed successfully.
 
 ## Remaining work — required before merge
 
-1. Verify the staging Worker health endpoint and OAuth callback against the configured Web Client ID and redirect URI.
+1. Live staging `/health` endpoint is verified. Complete the authenticated Google OAuth consent/callback flow against the configured Web Client ID and redirect URI.
 2. Confirm Android OAuth Client package `com.orbit.assistant` and SHA-1 fingerprint for the exact APK signing certificate (debug/release certificates may differ).
 3. Complete a real Google account OAuth consent flow in staging. Do not request or expose Client Secrets or access/refresh tokens in chat.
 4. Run a synthetic encrypted backup → Drive upload → download → decrypt/restore-preview round trip, then verify Disconnect/revocation. Do not use real user backup data without explicit opt-in.
