@@ -32,6 +32,7 @@ function mockEnv(tokenClaims) {
 }
 const validEnvelope=()=>JSON.stringify({
   format:"jarvis-encrypted-backup",version:1,algorithm:"AES-256-GCM",
+  kdf:"PBKDF2-HMAC-SHA256",iterations:310000,
   salt:"MDEyMzQ1Njc4OWFiY2RlZg",iv:"MDEyMzQ1Njc4OWFi",ciphertext:"MDEyMzQ1Njc4OWFiY2RlZg"
 });
 
@@ -79,7 +80,18 @@ test("accepts only a structurally valid client-encrypted envelope",async()=>{
   assert.equal(m.stored[0].options.customMetadata.googleSub,"google-user-123");
  } finally {restore();}
 });
-test("rejects malformed IV, salt and ciphertext encodings",async()=>{
+
+test("rejects an envelope with a weaker or unknown KDF configuration",async()=>{
+ const m=mockEnv(claims()), restore=m.installFetch();
+ try {
+  const bad=JSON.parse(validEnvelope()); bad.iterations=1000;
+  const r=await worker.fetch(request("/v1/backup","PUT",{authorization:"Bearer fake","content-type":"application/json"},JSON.stringify(bad)),m.env);
+  assert.equal(r.status,400);
+  assert.equal((await r.json()).error,"BACKUP_MUST_BE_CLIENT_ENCRYPTED");
+  assert.equal(m.stored.length,0);
+ } finally {restore();}
+});
+\ntest("rejects malformed IV, salt and ciphertext encodings",async()=>{
  const m=mockEnv(claims()), restore=m.installFetch();
  try {
   const bad=JSON.parse(validEnvelope()); bad.iv="not base64!";
