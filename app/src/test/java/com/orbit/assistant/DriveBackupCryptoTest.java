@@ -42,8 +42,8 @@ public final class DriveBackupCryptoTest {
     @Test public void modifiedCiphertextIsRejected() throws Exception {
         JSONObject envelope = DriveBackupCrypto.encrypt("backup".getBytes(StandardCharsets.UTF_8), PASSPHRASE);
         String ciphertext = envelope.getString("ciphertext");
-        char replacement = ciphertext.charAt(ciphertext.length() - 1) == 'A' ? 'B' : 'A';
-        envelope.put("ciphertext", ciphertext.substring(0, ciphertext.length() - 1) + replacement);
+        char replacement = ciphertext.charAt(0) == 'A' ? 'B' : 'A';
+        envelope.put("ciphertext", replacement + ciphertext.substring(1));
         try {
             DriveBackupCrypto.decrypt(envelope, PASSPHRASE);
             fail("modified ciphertext must fail authentication");
