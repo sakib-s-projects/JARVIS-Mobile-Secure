@@ -21,7 +21,7 @@ function setup({connected=true}={}) {
   const u=String(url);
   if(u.startsWith("https://oauth2.googleapis.com/tokeninfo")) return new Response(JSON.stringify(claims),{status:200});
   if(u==="https://oauth2.googleapis.com/token") return new Response(JSON.stringify({access_token:"drive-access"}),{status:200});
-  if(u.startsWith("https://www.googleapis.com/drive/v3/files?q=")) return new Response(JSON.stringify({files:[]}),{status:200});
+  if(u.startsWith("https://www.googleapis.com/drive/v3/files?q=")) return new Response(JSON.stringify({files:u.includes("fields=files(id)")?[{id:"file-123"}]:[]}),{status:200});
   if(u.startsWith("https://www.googleapis.com/upload/drive/v3/files?")) {uploads.push({url:u,body:opts.body});return new Response(JSON.stringify({id:"file-123"}),{status:200});}
   if(u.startsWith("https://www.googleapis.com/drive/v3/files/") && u.includes("alt=media")) return new Response(envelope(),{status:200});
   if(u==="https://oauth2.googleapis.com/revoke") return new Response("",{status:200});
