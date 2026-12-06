@@ -36,6 +36,9 @@ public final class DriveBackupWorker extends Worker {
         } catch (DriveBackupApi.ApiException e) {
             if (e.statusCode == 401 || e.statusCode == 403 || e.statusCode == 409) return Result.failure();
             return Result.retry();
+        } catch (IllegalArgumentException e) {
+            // Invalid or oversized local data cannot be repaired by a network retry.
+            return Result.failure();
         } catch (Exception e) {
             return Result.retry();
         } finally {
