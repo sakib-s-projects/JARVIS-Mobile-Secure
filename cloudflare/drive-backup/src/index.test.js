@@ -193,7 +193,7 @@ test("Drive cron does not mark a backup complete when Google Drive upload fails"
  const token=await encryptedRefreshToken(), backup=new TextEncoder().encode(validEnvelope());
  const updates=[];
  const db={prepare(sql){return {
-   async all(){return {results:[{google_sub:"123456789012345"}]};},
+   async all(){return sql.includes("disconnect_cleanup_pending=1") ? {results:[]} : {results:[{google_sub:"123456789012345"}]};},
    bind(){return {
      async first(){return {encrypted_refresh_token:token.cipher};},
      async run(){updates.push(sql);return {success:true};}
@@ -400,6 +400,38 @@ test("Drive disconnect revokes the Google refresh token, deletes pending sync an
   assert.deepEqual(deletedObjects,["pending/123456789012345"]);
   assert.equal(hash.length,43);
  } finally {globalThis.fetch=original;}
+});
+test("R2 cleanup failure leaves a durable retry marker after credentials and sessions are revoked",async()=>{
+ const token="F".repeat(43),encrypted=await encryptedRefreshToken("google-refresh-secret");
+ const changes=[];
+ const db={prepare(sql){return {bind(...args){return {
+   async first(){if(sql.includes("FROM drive_sessions")) return {google_sub:"123456789012345",expires_at:Date.now()+60000};if(sql.includes("SELECT encrypted_refresh_token")) return {encrypted_refresh_token:encrypted.cipher};return null;},
+   async run(){changes.push({sql,args});return {success:true};},async all(){return {results:[]};}
+ };}};}};
+ const env={DB:db,GOOGLE_CLIENT_ID:"client",TOKEN_ENCRYPTION_KEY:encrypted.key,
+   BACKUPS:{async delete(){throw new Error("R2 unavailable");}}};
+ const original=globalThis.fetch;
+ globalThis.fetch=async(url)=>String(url)==="https://oauth2.googleapis.com/revoke"
+   ? new Response("",{status:200}) : Promise.reject(new Error("Unexpected fetch"));
+ try {
+  const r=await worker.fetch(request("/v1/drive/disconnect","POST",{authorization:"Bearer "+token}),env);
+  assert.equal(r.status,200);
+  const body=await r.json();
+  assert.equal(body.pendingObjectCleanup,true);
+  assert.ok(changes.some(x=>x.sql.includes("encrypted_refresh_token=NULL")&&x.sql.includes("disconnect_cleanup_pending=1")));
+  assert.ok(changes.some(x=>x.sql.includes("DELETE FROM drive_sessions")));
+ } finally {globalThis.fetch=original;}
+});
+test("scheduled cleanup retries pending R2 deletion after disconnect",async()=>{
+ const deleted=[],updates=[];
+ const db={prepare(sql){return {
+   async all(){return sql.includes("disconnect_cleanup_pending=1") ? {results:[{google_sub:"123456789012345"}]} : {results:[]};},
+   bind(...args){return {async run(){updates.push({sql,args});return {success:true};}};}
+ };}};
+ const env={DB:db,BACKUPS:{async delete(key){deleted.push(key);}}};
+ await worker.scheduled({},env);
+ assert.deepEqual(deleted,["pending/123456789012345"]);
+ assert.ok(updates.some(x=>x.sql.includes("disconnect_cleanup_pending=0")));
 });
 test("Drive disconnect refuses to erase credentials when Google revocation has a transient failure",async()=>{
  const token="E".repeat(43),encrypted=await encryptedRefreshToken();
