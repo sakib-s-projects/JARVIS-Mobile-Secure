@@ -5,7 +5,9 @@ on:
     paths:
       - 'cloudflare/drive-backup/**'
       - 'app/src/main/java/com/orbit/assistant/DriveBackupCrypto.java'
+      - 'app/src/main/java/com/orbit/assistant/DriveBackupApi.java'
       - 'app/src/test/java/com/orbit/assistant/DriveBackupCryptoTest.java'
+      - 'app/src/test/java/com/orbit/assistant/DriveBackupApiTest.java'
       - 'app/build.gradle'
       - '.github/workflows/drive-backup-ci.yml'
   pull_request:
@@ -31,7 +33,7 @@ jobs:
           node-version: '22'
       - run: node --check cloudflare/drive-backup/src/index.js
       - run: node --test cloudflare/drive-backup/src/index.test.js
-  android-crypto-tests:
+  android-drive-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -45,4 +47,4 @@ jobs:
           packages: ''
       - run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew --no-daemon :app:testDebugUnitTest --tests com.orbit.assistant.DriveBackupCryptoTest
+      - run: ./gradlew --no-daemon :app:testDebugUnitTest --tests com.orbit.assistant.DriveBackupCryptoTest --tests com.orbit.assistant.DriveBackupApiTest
