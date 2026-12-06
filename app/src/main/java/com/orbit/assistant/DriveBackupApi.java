@@ -76,6 +76,30 @@ public final class DriveBackupApi {
         }
     }
 
+    /** Exchanges a freshly verified Google ID token for a revocable JARVIS session token. */
+    public String createSession(String googleIdToken) throws Exception {
+        JSONObject response = requestJson("/v1/session", "POST", googleIdToken, new byte[0]);
+        String token = response.optString("sessionToken", "");
+        if (!token.matches("[A-Za-z0-9_-]{43}") || response.optLong("expiresAt", 0L) <= System.currentTimeMillis()) {
+            throw new IllegalStateException("The Drive Backup service returned an invalid session.");
+        }
+        return token;
+    }
+
+    public void renewSession(String sessionToken) throws Exception {
+        JSONObject response = requestJson("/v1/session/renew", "POST", sessionToken, new byte[0]);
+        if (!"renewed".equals(response.optString("status"))) {
+            throw new IllegalStateException("The JARVIS Drive session could not be renewed.");
+        }
+    }
+
+    public void revokeSession(String sessionToken) throws Exception {
+        JSONObject response = requestJson("/v1/session", "DELETE", sessionToken, null);
+        if (!"revoked".equals(response.optString("status"))) {
+            throw new IllegalStateException("The JARVIS Drive session could not be revoked.");
+        }
+    }
+
     public DriveStatus getStatus(String googleIdToken) throws Exception {
         JSONObject response = requestJson("/v1/drive/status", "GET", googleIdToken, null);
         return new DriveStatus(response);
