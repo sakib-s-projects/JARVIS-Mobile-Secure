@@ -49,6 +49,25 @@ async function readLimitedBody(request, limit) {
   for (const chunk of chunks) { bytes.set(chunk,offset); offset+=chunk.byteLength; }
   return bytes;
 }
+
+async function readLimitedResponse(response, limit) {
+  if (!response.body) return new Uint8Array();
+  const reader=response.body.getReader(), chunks=[];
+  let total=0;
+  try {
+    while (true) {
+      const part=await reader.read();
+      if (part.done) break;
+      total+=part.value.byteLength;
+      if (total>limit) { await reader.cancel(); throw new Error("DRIVE_BACKUP_TOO_LARGE"); }
+      chunks.push(part.value);
+    }
+  } finally { reader.releaseLock(); }
+  const bytes=new Uint8Array(total);
+  let offset=0;
+  for (const chunk of chunks) { bytes.set(chunk,offset); offset+=chunk.byteLength; }
+  return bytes;
+}
 async function identify(request, env) {
   const auth=request.headers.get("authorization")||"";
   const match=auth.match(/^Bearer\s+(.+)$/i);
@@ -60,11 +79,13 @@ async function identify(request, env) {
       if(response.ok) {
         const claims=await response.json();
         const now=Math.floor(Date.now()/1000), exp=Number(claims.exp), iat=Number(claims.iat);
-        if(claims.aud===env.GOOGLE_CLIENT_ID && claims.sub &&
+        if(claims.aud===env.GOOGLE_CLIENT_ID &&
+           typeof claims.sub==="string" && /^[0-9]{5,30}$/.test(claims.sub) &&
+           typeof claims.email==="string" && claims.email.length<=320 &&
            (claims.email_verified==="true" || claims.email_verified===true) &&
            GOOGLE_ISSUERS.has(claims.iss) && Number.isFinite(exp) && exp>now &&
-           Number.isFinite(iat) && iat<=now+60) {
-          return {sub:claims.sub,email:claims.email||"",authType:"google"};
+           Number.isFinite(iat) && iat<=now+60 && iat>=now-3600) {
+          return {sub:claims.sub,email:claims.email,authType:"google"};
         }
       }
     } catch (_e) { /* An opaque JARVIS session token is checked below. */ }
@@ -92,10 +113,10 @@ async function oauthStart(env, user) {
 }
 async function callback(request, env) {
   const u=new URL(request.url), state=u.searchParams.get("state"), code=u.searchParams.get("code");
-  if(!state||!code||!env.DB) return json({error:"OAUTH_CALLBACK_INVALID"},400);
+  if(!state||!code||code.length>4096||!env.DB) return json({error:"OAUTH_CALLBACK_INVALID"},400);
   // Consume state atomically: concurrent/replayed callbacks cannot both redeem it.
   const row=await env.DB.prepare("DELETE FROM oauth_states WHERE state_hash=? RETURNING google_sub,expires_at").bind(await sha256(state)).first();
-  if(!row || Number(row.expires_at)<Date.now()) return json({error:"OAUTH_STATE_INVALID"},400);
+  if(!row || Number(row.expires_at)<=Date.now()) return json({error:"OAUTH_STATE_INVALID"},400);
   if(!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.GOOGLE_REDIRECT_URI)
     return json({error:"DRIVE_OAUTH_NOT_CONFIGURED"},503);
   const body=new URLSearchParams({code,client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,redirect_uri:env.GOOGLE_REDIRECT_URI,grant_type:"authorization_code"});
@@ -142,8 +163,7 @@ async function driveGet(access) {
   const file=(await list.json()).files?.[0]; if(!file) return null;
   const r=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(file.id)+"?alt=media",{headers:{authorization:"Bearer "+access}});
   if(!r.ok) throw new Error("DRIVE_DOWNLOAD_FAILED");
-  const bytes=new Uint8Array(await r.arrayBuffer());
-  if(bytes.length>MAX_ENVELOPE_BYTES) throw new Error("DRIVE_BACKUP_TOO_LARGE");
+  const bytes=await readLimitedResponse(r,MAX_ENVELOPE_BYTES);
   return bytes;
 }
 export default {
@@ -177,6 +197,26 @@ export default {
       await env.DB.prepare("DELETE FROM drive_sessions WHERE google_sub=?").bind(user.sub).run();
     }
     return json({status:"revoked"});
+   }
+   if(u.pathname==="/v1/drive/disconnect" && request.method==="POST") {
+    if(user.authType!=="session") return json({error:"JARVIS_SESSION_REQUIRED"},401);
+    const row=await env.DB.prepare("SELECT encrypted_refresh_token FROM drive_users WHERE google_sub=?")
+      .bind(user.sub).first();
+    if(row?.encrypted_refresh_token) {
+      const refresh=await decryptToken(env,row.encrypted_refresh_token);
+      const revoked=await fetch("https://oauth2.googleapis.com/revoke",{
+        method:"POST",
+        headers:{"content-type":"application/x-www-form-urlencoded"},
+        body:new URLSearchParams({token:refresh})
+      });
+      // Google returns 400 for an already-invalid/revoked token; either way it is no longer usable.
+      if(!revoked.ok && revoked.status!==400) return json({error:"GOOGLE_REVOKE_FAILED"},502);
+    }
+    await env.DB.prepare("UPDATE drive_users SET encrypted_refresh_token=NULL,updated_at=? WHERE google_sub=?")
+      .bind(Date.now(),user.sub).run();
+    await env.DB.prepare("DELETE FROM drive_sessions WHERE google_sub=?").bind(user.sub).run();
+    await env.BACKUPS.delete("pending/"+user.sub);
+    return json({status:"disconnected",backupRetainedInGoogleDrive:true});
    }
    if(u.pathname==="/oauth/google/start" && request.method==="GET") {
     if(user.authType!=="google") return json({error:"GOOGLE_IDENTITY_REQUIRED"},403);
@@ -215,10 +255,9 @@ export default {
  async scheduled(_event,env) {
   const rows=await env.DB.prepare("SELECT google_sub FROM drive_users WHERE encrypted_refresh_token IS NOT NULL").all();
   for(const row of rows.results||[]) {
-   const object=await env.BACKUPS.get("pending/"+row.google_sub); if(!object) continue;
    try {
-    const bytes=new Uint8Array(await object.arrayBuffer());
-    if(bytes.length>MAX_ENVELOPE_BYTES) continue;
+    const object=await env.BACKUPS.get("pending/"+row.google_sub); if(!object) continue;
+    const bytes=await readLimitedResponse(new Response(object.body),MAX_ENVELOPE_BYTES);
     const access=await accessToken(env,row.google_sub); if(!access) continue;
     await drivePut(access,bytes);
     await env.DB.prepare("UPDATE drive_users SET last_drive_backup_at=? WHERE google_sub=?").bind(Date.now(),row.google_sub).run();
