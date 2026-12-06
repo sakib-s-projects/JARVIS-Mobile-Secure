@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [ main ]
   push:
-    branches: [ main, h1-main-port ]
+    branches: [ main, h1-main-port, integration/jarvis-full-stack-0.8.5.2 ]
 
 permissions:
   contents: read
@@ -54,6 +54,6 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
-          name: Orbit-Assistant-v${{ steps.app_version.outputs.version }}-debug
+          name: JARVIS-Integration-v${{ steps.app_version.outputs.version }}-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
