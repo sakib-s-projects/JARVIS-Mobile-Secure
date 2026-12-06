@@ -226,19 +226,30 @@ export default {
       // Google returns 400 for an already-invalid/revoked token; either way it is no longer usable.
       if(!revoked.ok && revoked.status!==400) return json({error:"GOOGLE_REVOKE_FAILED"},502);
     }
-    // Remove the encrypted pending object before invalidating the session. If R2 is unavailable,
-    // the caller can retry while the JARVIS session is still valid.
-    await env.BACKUPS.delete("pending/"+user.sub);
-    await env.DB.prepare("UPDATE drive_users SET encrypted_refresh_token=NULL,updated_at=? WHERE google_sub=?")
+    // Invalidate credentials first. If R2 cleanup fails, a durable flag lets the daily cron
+    // retry deletion without retaining a usable Drive grant or JARVIS session.
+    await env.DB.prepare("UPDATE drive_users SET encrypted_refresh_token=NULL,disconnect_cleanup_pending=1,updated_at=? WHERE google_sub=?")
       .bind(Date.now(),user.sub).run();
     await env.DB.prepare("DELETE FROM drive_sessions WHERE google_sub=?").bind(user.sub).run();
-    return json({status:"disconnected",backupRetainedInGoogleDrive:true});
+    let pendingObjectCleanup=false;
+    try {
+      await env.BACKUPS.delete("pending/"+user.sub);
+      await env.DB.prepare("UPDATE drive_users SET disconnect_cleanup_pending=0 WHERE google_sub=?")
+        .bind(user.sub).run();
+    } catch(_e) {
+      pendingObjectCleanup=true;
+    }
+    return json({status:"disconnected",backupRetainedInGoogleDrive:true,pendingObjectCleanup});
    }
    if(u.pathname==="/oauth/google/start" && request.method==="GET") {
     if(user.authType!=="google") return json({error:"GOOGLE_IDENTITY_REQUIRED"},403);
     return oauthStart(env,user);
    }
    if(u.pathname==="/v1/backup" && request.method==="PUT") {
+    const connection=await env.DB.prepare("SELECT encrypted_refresh_token,disconnect_cleanup_pending FROM drive_users WHERE google_sub=?")
+      .bind(user.sub).first();
+    if(!connection?.encrypted_refresh_token || Number(connection.disconnect_cleanup_pending||0)!==0)
+      return json({error:"DRIVE_NOT_CONNECTED"},409);
     const declared=Number(request.headers.get("content-length")||0);
     if(declared>MAX_ENVELOPE_BYTES) return json({error:"BACKUP_SIZE_INVALID"},413);
     const bytes=await readLimitedBody(request,MAX_ENVELOPE_BYTES);
@@ -269,7 +280,14 @@ export default {
   } catch(_e) { return json({error:"INTERNAL_ERROR"},500); }
  },
  async scheduled(_event,env) {
-  const rows=await env.DB.prepare("SELECT google_sub FROM drive_users WHERE encrypted_refresh_token IS NOT NULL").all();
+  const cleanupRows=await env.DB.prepare("SELECT google_sub FROM drive_users WHERE disconnect_cleanup_pending=1").all();
+  for(const row of cleanupRows.results||[]) {
+   try {
+    await env.BACKUPS.delete("pending/"+row.google_sub);
+    await env.DB.prepare("UPDATE drive_users SET disconnect_cleanup_pending=0 WHERE google_sub=?").bind(row.google_sub).run();
+   } catch(_e) { /* retain the cleanup marker and retry on the next scheduled run */ }
+  }
+  const rows=await env.DB.prepare("SELECT google_sub FROM drive_users WHERE encrypted_refresh_token IS NOT NULL AND disconnect_cleanup_pending=0").all();
   for(const row of rows.results||[]) {
    try {
     const object=await env.BACKUPS.get("pending/"+row.google_sub); if(!object) continue;
