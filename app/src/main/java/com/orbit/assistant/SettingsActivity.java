@@ -1754,18 +1754,18 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton(restore ? "Decrypt & preview" : "Encrypt & upload", null)
                 .create();
-        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String value = field.getText() == null ? "" : field.getText().toString();
-            if (value.length() < 12) {
-                field.setError("Use at least 12 characters.");
-                return;
-            }
-            char[] passphrase = value.toCharArray();
-            field.setText("");
-            dialog.dismiss();
-            if (restore) restoreFromDrive(passphrase); else backupToDrive(passphrase);
-        }));
-        UiKit.styleOrbitDialog(dialog, this, false);
+        UiKit.styleOrbitDialog(dialog, this, false, () ->
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                    String value = field.getText() == null ? "" : field.getText().toString();
+                    if (value.length() < 12) {
+                        field.setError("Use at least 12 characters.");
+                        return;
+                    }
+                    char[] passphrase = value.toCharArray();
+                    field.setText("");
+                    dialog.dismiss();
+                    if (restore) restoreFromDrive(passphrase); else backupToDrive(passphrase);
+                }));
         dialog.show();
     }
 
