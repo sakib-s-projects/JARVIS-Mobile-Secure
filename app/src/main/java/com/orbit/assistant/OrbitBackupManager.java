@@ -81,11 +81,24 @@ public final class OrbitBackupManager {
     }
 
     public static void exportTo(Context context, Uri uri) throws Exception {
+        byte[] bytes = createPortableBackupBytes(context);
+        try (OutputStream out = context.getContentResolver().openOutputStream(uri, "wt")) {
+            if (out == null) throw new IllegalStateException("Android could not open the selected file.");
+            out.write(bytes);
+            out.flush();
+        }
+    }
+
+    /** Creates the same validated full snapshot as local export, encrypted before it leaves memory. */
+    public static JSONObject createEncryptedBackup(Context context, char[] passphrase) throws Exception {
+        return DriveBackupCrypto.encrypt(createPortableBackupBytes(context), passphrase);
+    }
+
+    private static byte[] createPortableBackupBytes(Context context) throws Exception {
         JSONObject data = currentSnapshot(context);
         addPortableAttachments(context, data);
         addPortableVaultMedia(context, data);
         validateData(data);
-
         long now = System.currentTimeMillis();
         JSONObject root = new JSONObject()
                 .put("format", FORMAT)
@@ -95,13 +108,10 @@ public final class OrbitBackupManager {
                 .put("createdAtEpochMillis", now)
                 .put("createdAtUtc", Instant.ofEpochMilli(now).toString())
                 .put("data", data);
-        byte[] bytes = root.toString(2).getBytes(StandardCharsets.UTF_8);
-        if (bytes.length > MAX_BACKUP_BYTES) throw new IllegalStateException("Backup is too large to export safely.");
-        try (OutputStream out = context.getContentResolver().openOutputStream(uri, "wt")) {
-            if (out == null) throw new IllegalStateException("Android could not open the selected file.");
-            out.write(bytes);
-            out.flush();
-        }
+        byte[] bytes = root.toString().getBytes(StandardCharsets.UTF_8);
+        if (bytes.length > MAX_BACKUP_BYTES)
+            throw new IllegalStateException("Backup is too large to encrypt safely.");
+        return bytes;
     }
 
     public static PreparedRestore prepareRestore(Context context, Uri uri) throws Exception {
@@ -110,6 +120,18 @@ public final class OrbitBackupManager {
             if (in == null) throw new IllegalArgumentException("Android could not open the selected file.");
             bytes = readLimited(in, MAX_BACKUP_BYTES);
         }
+        return parsePreparedRestore(bytes);
+    }
+
+    /** Decrypts and validates a cloud backup, but never applies it to local data. */
+    public static PreparedRestore prepareEncryptedRestore(JSONObject envelope, char[] passphrase) throws Exception {
+        byte[] bytes = DriveBackupCrypto.decrypt(envelope, passphrase);
+        if (bytes.length > MAX_BACKUP_BYTES)
+            throw new IllegalArgumentException("The decrypted backup is too large to restore safely.");
+        return parsePreparedRestore(bytes);
+    }
+
+    private static PreparedRestore parsePreparedRestore(byte[] bytes) throws Exception {
         JSONObject root;
         try {
             root = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
