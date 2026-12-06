@@ -91,7 +91,12 @@ public final class OrbitBackupManager {
 
     /** Creates the same validated full snapshot as local export, encrypted before it leaves memory. */
     public static JSONObject createEncryptedBackup(Context context, char[] passphrase) throws Exception {
-        return DriveBackupCrypto.encrypt(createPortableBackupBytes(context), passphrase);
+        byte[] plaintext = createPortableBackupBytes(context);
+        try {
+            return DriveBackupCrypto.encrypt(plaintext, passphrase);
+        } finally {
+            java.util.Arrays.fill(plaintext, (byte) 0);
+        }
     }
 
     private static byte[] createPortableBackupBytes(Context context) throws Exception {
@@ -126,9 +131,13 @@ public final class OrbitBackupManager {
     /** Decrypts and validates a cloud backup, but never applies it to local data. */
     public static PreparedRestore prepareEncryptedRestore(JSONObject envelope, char[] passphrase) throws Exception {
         byte[] bytes = DriveBackupCrypto.decrypt(envelope, passphrase);
-        if (bytes.length > MAX_BACKUP_BYTES)
-            throw new IllegalArgumentException("The decrypted backup is too large to restore safely.");
-        return parsePreparedRestore(bytes);
+        try {
+            if (bytes.length > MAX_BACKUP_BYTES)
+                throw new IllegalArgumentException("The decrypted backup is too large to restore safely.");
+            return parsePreparedRestore(bytes);
+        } finally {
+            java.util.Arrays.fill(bytes, (byte) 0);
+        }
     }
 
     private static PreparedRestore parsePreparedRestore(byte[] bytes) throws Exception {
