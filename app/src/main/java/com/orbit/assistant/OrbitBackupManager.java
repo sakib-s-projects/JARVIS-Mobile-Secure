@@ -113,7 +113,7 @@ public final class OrbitBackupManager {
                 .put("createdAtEpochMillis", now)
                 .put("createdAtUtc", Instant.ofEpochMilli(now).toString())
                 .put("data", data);
-        byte[] bytes = root.toString().getBytes(StandardCharsets.UTF_8);
+        byte[] bytes = root.toString(2).getBytes(StandardCharsets.UTF_8);
         if (bytes.length > MAX_BACKUP_BYTES)
             throw new IllegalStateException("Backup is too large to encrypt safely.");
         return bytes;
