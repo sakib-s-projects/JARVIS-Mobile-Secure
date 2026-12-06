@@ -77,7 +77,7 @@ public final class DriveBackupApi {
     }
 
     /** Exchanges a freshly verified Google ID token for a revocable JARVIS session token. */
-    public String createSession(String googleIdToken) throws Exception {
+    public String createDriveSession(String googleIdToken) throws Exception {
         JSONObject response = requestJson("/v1/session", "POST", googleIdToken, new byte[0]);
         String token = response.optString("sessionToken", "");
         if (!token.matches("[A-Za-z0-9_-]{43}") || response.optLong("expiresAt", 0L) <= System.currentTimeMillis()) {
