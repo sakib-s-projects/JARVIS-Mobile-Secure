@@ -1,17 +1,26 @@
-name: Verify JARVIS Drive Backup Worker
+name: Verify JARVIS Drive Backup
 on:
   push:
     branches: [feature/google-drive-backup-2026-12-06]
     paths:
       - 'cloudflare/drive-backup/**'
+      - 'app/src/main/java/com/orbit/assistant/DriveBackupCrypto.java'
+      - 'app/src/test/java/com/orbit/assistant/DriveBackupCryptoTest.java'
+      - 'app/build.gradle'
       - '.github/workflows/drive-backup-ci.yml'
   pull_request:
     branches: [integration/jarvis-full-stack-0.8.5.2]
     paths:
       - 'cloudflare/drive-backup/**'
+      - 'app/src/main/java/com/orbit/assistant/DriveBackupCrypto.java'
+      - 'app/src/test/java/com/orbit/assistant/DriveBackupCryptoTest.java'
+      - 'app/build.gradle'
       - '.github/workflows/drive-backup-ci.yml'
 permissions:
   contents: read
+concurrency:
+  group: jarvis-drive-backup-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   worker-tests:
     runs-on: ubuntu-latest
@@ -22,3 +31,18 @@ jobs:
           node-version: '22'
       - run: node --check cloudflare/drive-backup/src/index.js
       - run: node --test cloudflare/drive-backup/src/index.test.js
+  android-crypto-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+      - run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew --no-daemon testDebugUnitTest --tests com.orbit.assistant.DriveBackupCryptoTest
