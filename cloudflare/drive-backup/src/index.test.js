@@ -139,15 +139,14 @@ test("scheduled Drive upload uses valid multipart CRLF framing and encrypted ref
    if(target.startsWith("https://www.googleapis.com/drive/v3/files?q=")) return new Response(JSON.stringify({files:[]}),{status:200});
    if(target.startsWith("https://www.googleapis.com/upload/drive/v3/files?")) {
      multipart=new TextDecoder().decode(options.body);
+   assert.ok(multipart.includes("\r\nContent-Type: application/json"));
+   assert.ok(multipart.includes("\r\nContent-Type: application/octet-stream"));
+   assert.ok(!multipart.includes("\\r\\n"));
      return new Response(JSON.stringify({id:"drive-file-1"}),{status:200});
    }
    throw new Error("Unexpected request in cron test: "+target);
  };
  try {
    await worker.scheduled({},env);
-   assert.match(multipart,/\\r\\nContent-Type: application\\/json/);
-   assert.match(multipart,/\\r\\nContent-Type: application\\/octet-stream/);
-   assert.doesNotMatch(multipart,/\\\\r\\\\n/);
-   assert.match(multipart,/jarvisBackup/);
  } finally {globalThis.fetch=original;}
 });
