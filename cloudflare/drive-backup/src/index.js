@@ -257,7 +257,14 @@ export default {
   for(const row of rows.results||[]) {
    try {
     const object=await env.BACKUPS.get("pending/"+row.google_sub); if(!object) continue;
-    const bytes=await readLimitedResponse(new Response(object.body),MAX_ENVELOPE_BYTES);
+    let bytes;
+    if(object.body) {
+      bytes=await readLimitedResponse(new Response(object.body),MAX_ENVELOPE_BYTES);
+    } else {
+      // Test doubles and compatible object stores may expose only arrayBuffer().
+      bytes=new Uint8Array(await object.arrayBuffer());
+      if(bytes.length>MAX_ENVELOPE_BYTES) continue;
+    }
     const access=await accessToken(env,row.google_sub); if(!access) continue;
     await drivePut(access,bytes);
     await env.DB.prepare("UPDATE drive_users SET last_drive_backup_at=? WHERE google_sub=?").bind(Date.now(),row.google_sub).run();
