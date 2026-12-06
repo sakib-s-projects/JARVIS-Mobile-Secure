@@ -111,11 +111,12 @@ public final class DriveBackupApi {
     }
 
     /** Revokes the Google Drive grant on the server and invalidates all JARVIS Drive sessions. */
-    public void disconnectDrive(String sessionToken) throws Exception {
+    public boolean disconnectDrive(String sessionToken) throws Exception {
         JSONObject response = requestJson("/v1/drive/disconnect", "POST", sessionToken, new byte[0]);
         if (!"disconnected".equals(response.optString("status"))) {
             throw new IllegalStateException("Google Drive could not be disconnected securely.");
         }
+        return response.optBoolean("pendingObjectCleanup", false);
     }
 
     public DriveStatus getStatus(String googleIdToken) throws Exception {
