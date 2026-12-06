@@ -20,12 +20,16 @@ public final class DriveBackupWorkScheduler {
 
     private DriveBackupWorkScheduler() {}
 
-    public static void enable(Context context) {
-        Context app = context.getApplicationContext();
-        Constraints constraints = new Constraints.Builder()
+    static Constraints backupConstraints() {
+        return new Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .setRequiresBatteryNotLow(true)
                 .build();
+    }
+
+    public static void enable(Context context) {
+        Context app = context.getApplicationContext();
+        Constraints constraints = backupConstraints();
 
         OneTimeWorkRequest initial = new OneTimeWorkRequest.Builder(DriveBackupWorker.class)
                 .setConstraints(constraints)
