@@ -142,6 +142,7 @@ test("scheduled Drive upload uses valid multipart CRLF framing and encrypted ref
    assert.ok(multipart.includes("\r\nContent-Type: application/json"));
    assert.ok(multipart.includes("\r\nContent-Type: application/octet-stream"));
    assert.ok(!multipart.includes("\\r\\n"));
+   assert.ok(multipart.includes("jarvisBackup"));
      return new Response(JSON.stringify({id:"drive-file-1"}),{status:200});
    }
    throw new Error("Unexpected request in cron test: "+target);
