@@ -1686,12 +1686,27 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                     }
                 });
             } catch (Exception e) {
+                boolean unauthorized = isDriveUnauthorized(e);
+                if (unauthorized) clearLocalDriveSessionAndAutoBackup();
                 runOnUiThread(() -> {
                     if (!isFinishing() && driveBackupStatus != null)
-                        driveBackupStatus.setText("Google Drive: status unavailable — " + safeDriveError(e));
+                        driveBackupStatus.setText(unauthorized
+                                ? "Drive session expired — finish Drive setup again"
+                                : "Google Drive: status unavailable — " + safeDriveError(e));
                 });
             }
         }, "jarvis-drive-status").start();
+    }
+
+    private boolean isDriveUnauthorized(Exception error) {
+        return error instanceof DriveBackupApi.ApiException &&
+                ((DriveBackupApi.ApiException) error).statusCode == 401;
+    }
+
+    private void clearLocalDriveSessionAndAutoBackup() {
+        DriveBackupWorkScheduler.disable(getApplicationContext());
+        DriveBackupPassphraseStore.clear(getApplicationContext());
+        DriveSessionStore.clear(getApplicationContext());
     }
 
     private void startDriveConsent() {
@@ -1897,8 +1912,14 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                             : "Google Drive disconnected. Existing Drive backup was kept.", Toast.LENGTH_LONG).show();
                 });
             } catch (Exception e) {
+                boolean unauthorized = isDriveUnauthorized(e);
+                if (unauthorized) clearLocalDriveSessionAndAutoBackup();
                 runOnUiThread(() -> {
-                    if (!isFinishing()) showOrbitMessageDialog("Could not disconnect Google Drive", safeDriveError(e));
+                    if (!isFinishing()) showOrbitMessageDialog(
+                            unauthorized ? "Reconnect required" : "Could not disconnect Google Drive",
+                            unauthorized
+                                    ? "The local Drive session expired. Finish Drive setup again to create a fresh session, then disconnect to revoke Google Drive access."
+                                    : safeDriveError(e));
                 });
             }
         }, "jarvis-drive-disconnect").start();
