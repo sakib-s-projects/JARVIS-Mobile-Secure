@@ -73,7 +73,11 @@ async function identify(request, env) {
   const match=auth.match(/^Bearer\s+(.+)$/i);
   if(!match) return null;
   const bearer=match[1];
-  if(env.GOOGLE_CLIENT_ID) {
+
+  // Google ID tokens are JWTs. Never send opaque JARVIS session tokens to Google's tokeninfo
+  // endpoint: doing so would disclose a reusable application bearer token to a third party.
+  const looksLikeJwt=/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(bearer);
+  if(looksLikeJwt && env.GOOGLE_CLIENT_ID) {
     try {
       const response=await fetch("https://oauth2.googleapis.com/tokeninfo?id_token="+encodeURIComponent(bearer));
       if(response.ok) {
@@ -88,14 +92,15 @@ async function identify(request, env) {
           return {sub:claims.sub,email:claims.email,authType:"google"};
         }
       }
-    } catch (_e) { /* An opaque JARVIS session token is checked below. */ }
+    } catch (_e) { /* Invalid Google identity; opaque sessions are checked separately below. */ }
   }
-  if(env.DB) {
+  if(env.DB && /^[A-Za-z0-9_-]{43}$/.test(bearer)) {
     try {
+      const sessionHash=await sha256(bearer);
       const row=await env.DB.prepare("SELECT google_sub,expires_at FROM drive_sessions WHERE session_hash=?")
-        .bind(await sha256(bearer)).first();
+        .bind(sessionHash).first();
       if(row && Number(row.expires_at)>Date.now())
-        return {sub:row.google_sub,email:"",authType:"session",sessionHash:await sha256(bearer)};
+        return {sub:row.google_sub,email:"",authType:"session",sessionHash};
     } catch (_e) { /* Fail closed if session storage is unavailable. */ }
   }
   return null;
@@ -104,22 +109,31 @@ async function ensureUser(db,user) {
   await db.prepare("INSERT OR IGNORE INTO drive_users (google_sub,email,created_at) VALUES (?,?,?)").bind(user.sub,user.email,Date.now()).run();
 }
 async function oauthStart(env, user) {
-  if(!env.GOOGLE_CLIENT_ID || !env.GOOGLE_REDIRECT_URI) return json({error:"DRIVE_OAUTH_NOT_CONFIGURED"},503);
+  if(!env.GOOGLE_CLIENT_ID || !env.GOOGLE_REDIRECT_URI || !env.TOKEN_ENCRYPTION_KEY)
+    return json({error:"DRIVE_OAUTH_NOT_CONFIGURED"},503);
   const state=b64url(crypto.getRandomValues(new Uint8Array(32)));
-  await env.DB.prepare("INSERT INTO oauth_states (state_hash,google_sub,expires_at) VALUES (?,?,?)").bind(await sha256(state),user.sub,Date.now()+10*60*1000).run();
+  const verifier=b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const challenge=b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier)));
+  const encryptedVerifier=await encryptToken(env,verifier);
+  await env.DB.prepare("INSERT INTO oauth_states (state_hash,google_sub,code_verifier,expires_at) VALUES (?,?,?,?)")
+    .bind(await sha256(state),user.sub,encryptedVerifier,Date.now()+10*60*1000).run();
   const url=new URL("https://accounts.google.com/o/oauth2/v2/auth");
-  for(const [k,v] of Object.entries({client_id:env.GOOGLE_CLIENT_ID,redirect_uri:env.GOOGLE_REDIRECT_URI,response_type:"code",scope:DRIVE_SCOPE,access_type:"offline",prompt:"consent",state,include_granted_scopes:"true"})) url.searchParams.set(k,v);
+  for(const [k,v] of Object.entries({client_id:env.GOOGLE_CLIENT_ID,redirect_uri:env.GOOGLE_REDIRECT_URI,
+    response_type:"code",scope:DRIVE_SCOPE,access_type:"offline",prompt:"consent",state,
+    include_granted_scopes:"true",code_challenge:challenge,code_challenge_method:"S256"})) url.searchParams.set(k,v);
   return Response.redirect(url.toString(),302);
 }
 async function callback(request, env) {
   const u=new URL(request.url), state=u.searchParams.get("state"), code=u.searchParams.get("code");
   if(!state||!code||code.length>4096||!env.DB) return json({error:"OAUTH_CALLBACK_INVALID"},400);
   // Consume state atomically: concurrent/replayed callbacks cannot both redeem it.
-  const row=await env.DB.prepare("DELETE FROM oauth_states WHERE state_hash=? RETURNING google_sub,expires_at").bind(await sha256(state)).first();
-  if(!row || Number(row.expires_at)<=Date.now()) return json({error:"OAUTH_STATE_INVALID"},400);
+  const row=await env.DB.prepare("DELETE FROM oauth_states WHERE state_hash=? RETURNING google_sub,code_verifier,expires_at").bind(await sha256(state)).first();
+  if(!row || Number(row.expires_at)<=Date.now() || !row.code_verifier) return json({error:"OAUTH_STATE_INVALID"},400);
   if(!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.GOOGLE_REDIRECT_URI)
     return json({error:"DRIVE_OAUTH_NOT_CONFIGURED"},503);
-  const body=new URLSearchParams({code,client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,redirect_uri:env.GOOGLE_REDIRECT_URI,grant_type:"authorization_code"});
+  const verifier=await decryptToken(env,row.code_verifier);
+  const body=new URLSearchParams({code,client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,
+    redirect_uri:env.GOOGLE_REDIRECT_URI,grant_type:"authorization_code",code_verifier:verifier});
   const tokenResponse=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body});
   const tokens=await tokenResponse.json();
   if(!tokenResponse.ok || (!tokens.refresh_token && !tokens.access_token)) return json({error:"GOOGLE_TOKEN_EXCHANGE_FAILED"},502);
