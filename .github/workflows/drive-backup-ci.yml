@@ -1,0 +1,24 @@
+name: Verify JARVIS Drive Backup Worker
+on:
+  push:
+    branches: [feature/google-drive-backup-2026-12-06]
+    paths:
+      - 'cloudflare/drive-backup/**'
+      - '.github/workflows/drive-backup-ci.yml'
+  pull_request:
+    branches: [integration/jarvis-full-stack-0.8.5.2]
+    paths:
+      - 'cloudflare/drive-backup/**'
+      - '.github/workflows/drive-backup-ci.yml'
+permissions:
+  contents: read
+jobs:
+  worker-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --check cloudflare/drive-backup/src/index.js
+      - run: node --test cloudflare/drive-backup/src/index.test.js
