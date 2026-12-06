@@ -1878,20 +1878,23 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         if (session == null) {
             DriveBackupWorkScheduler.disable(getApplicationContext());
             DriveBackupPassphraseStore.clear(getApplicationContext());
-            DriveSessionStore.clear(getApplicationContext());
             refreshDriveBackupStatus();
+            showOrbitMessageDialog("Reconnect required to disconnect Google Drive",
+                    "The local JARVIS Drive session is missing. Tap Finish Drive setup to create a fresh secure session, then disconnect so JARVIS can revoke the Google Drive grant on the server.");
             return;
         }
         new Thread(() -> {
             try {
-                driveBackupApi().disconnectDrive(session);
+                boolean cleanupPending = driveBackupApi().disconnectDrive(session);
                 DriveBackupWorkScheduler.disable(getApplicationContext());
                 DriveBackupPassphraseStore.clear(getApplicationContext());
                 DriveSessionStore.clear(getApplicationContext());
                 runOnUiThread(() -> {
                     if (isFinishing()) return;
                     refreshDriveBackupStatus();
-                    Toast.makeText(this, "Google Drive disconnected. Existing Drive backup was kept.", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, cleanupPending
+                            ? "Google Drive disconnected. The server will retry temporary cleanup; your Drive backup was kept."
+                            : "Google Drive disconnected. Existing Drive backup was kept.", Toast.LENGTH_LONG).show();
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
