@@ -1,0 +1,35 @@
+name: Verify installed JARVIS APK certificate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the exact Integration APK artifact
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          github_token: ${{ github.token }}
+          repo: ${{ github.repository }}
+          run_id: 47647711030
+          name: JARVIS-Integration-v0.8.5.2-debug
+          path: inspected-apk
+          if_no_artifact_found: fail
+
+      - name: Verify APK and print signing certificate fingerprints
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find inspected-apk -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          echo "APK_SHA256:"
+          sha256sum "$APK"
