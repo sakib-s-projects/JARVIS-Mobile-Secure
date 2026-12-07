@@ -106,7 +106,7 @@ public final class SettingsSearchTest {
         assertEquals("Haptic feedback", best("vibrate").title);
         assertEquals("Backup & restore", best("export").title);
         assertTrue(titles("delete chats").contains("Clear Orbit conversation history"));
-        assertTrue(titles("chatgpt").contains("ChatGPT sign-in"));
+        assertTrue(titles("chatgpt").contains("Legacy ChatGPT account"));
         assertTrue(titles("astra").contains("Default AI for new chats"));
         assertTrue(titles("bixby").contains("Make Orbit default assistant"));
     }
