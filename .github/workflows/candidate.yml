@@ -69,7 +69,16 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Run unit tests
+      - name: Set up Node.js for Drive Worker tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run Drive Worker security tests
+        working-directory: cloudflare/drive-backup
+        run: npm test
+
+      - name: Run Android unit tests
         shell: bash
         run: ./gradlew --no-daemon testDebugUnitTest
 
