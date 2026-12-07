@@ -90,6 +90,7 @@ public final class SettingsSearchIndex {
     public static final String KEY_WIDGETS = "widgets";
     public static final String KEY_PROVIDER = "provider";
     public static final String KEY_CHATGPT_ACCOUNT = "chatgpt_account";
+    public static final String KEY_GOOGLE_ACCOUNT = "google_account";
     public static final String KEY_DEFAULT_AI = "default_ai";
     public static final String KEY_THINKING_UPDATES = "thinking_updates";
     public static final String KEY_RICH_ANSWERS = "rich_answers";
@@ -270,6 +271,10 @@ public final class SettingsSearchIndex {
                 "Choose which AI backend Orbit sends requests to.",
                 S_AI, "ai", KEY_PROVIDER,
                 "provider", "backend", "openrouter", "relay", "orbit local", "chatgpt", "account"));
+        out.add(new Entry("Google Account",
+                "Connect the Google identity shared with JARVIS Drive Backup.",
+                S_AI, "ai", KEY_GOOGLE_ACCOUNT,
+                "google", "gmail", "sign in", "log in", "account", "drive account"));
         out.add(new Entry("ChatGPT sign-in",
                 "Connect or disconnect your ChatGPT account.",
                 S_AI, "ai", KEY_CHATGPT_ACCOUNT,
