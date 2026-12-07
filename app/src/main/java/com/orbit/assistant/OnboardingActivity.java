@@ -1313,44 +1313,6 @@ public final class OnboardingActivity extends Activity {
         }
     }
 
-    /** The device-code fallback, unchanged. */
-    private void startCodeSignIn() {
-        ChatGptAuth.requestDeviceCode(this, new ChatGptAuth.StartCallback() {
-            @Override public void onSuccess(ChatGptAuth.DeviceCode code) {
-                runOnUiThread(() -> { if (canUpdateUi()) showDeviceCode(code); });
-                ChatGptAuth.completeDeviceCode(OnboardingActivity.this, code, loginCallback);
-            }
-
-            @Override public void onError(String message) {
-                runOnUiThread(() -> { if (canUpdateUi())
-                    showMessage("Could not start ChatGPT sign-in", message); });
-            }
-        });
-    }
-
-    private void showDeviceCode(ChatGptAuth.DeviceCode code) {
-        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-        if (clipboard != null)
-            clipboard.setPrimaryClip(ClipData.newPlainText("Orbit ChatGPT code", code.userCode));
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Sign in with ChatGPT")
-                .setMessage("Your one-time code is:\n\n" + code.userCode +
-                        "\n\nIt has been copied. Complete authorization in your browser, then return to Orbit.")
-                .setPositiveButton("Open ChatGPT sign-in", (d, which) -> {
-                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(code.verificationUrl))); }
-                    catch (Exception e) { Toast.makeText(this, code.verificationUrl, Toast.LENGTH_LONG).show(); }
-                })
-                .setNeutralButton("Copy code", (d, which) -> {
-                    ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                    if (cm != null) cm.setPrimaryClip(
-                            ClipData.newPlainText("Orbit ChatGPT code", code.userCode));
-                })
-                .setNegativeButton("Close", null)
-                .create();
-        UiKit.styleOrbitDialog(dialog, this, false);
-        dialog.show();
-    }
-
     private void chooseBackup() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
