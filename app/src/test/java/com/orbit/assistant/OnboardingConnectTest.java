@@ -93,10 +93,11 @@ public final class OnboardingConnectTest {
 
     @Test public void aSignedOutAccountShowsTheRealSignInState() {
         String text = connectText();
-        assertTrue(text.contains("Sign-in required"));
-        assertTrue(text.contains("Sign in with ChatGPT"));
-        assertTrue("the secure sign-in explanation must survive",
-                text.contains("Orbit never asks for your ChatGPT password"));
+        assertTrue(text.contains("Existing sessions only"));
+        assertTrue(text.contains("Use API Relay or OpenRouter"));
+        assertTrue(text.contains("Open AI Providers"));
+        assertFalse("onboarding must not offer a new ChatGPT OAuth flow",
+                text.contains("Sign in with ChatGPT"));
         assertFalse(text.contains("ChatGPT active"));
     }
 
