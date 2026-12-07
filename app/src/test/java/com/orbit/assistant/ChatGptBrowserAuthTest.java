@@ -383,23 +383,17 @@ public final class ChatGptBrowserAuthTest {
                 SecureStore.loadPendingChatGptLogin(context));
     }
 
-    @Test public void theCodeFallbackRemainsFullyWired() {
+    @Test public void newSettingsAndOnboardingDoNotOfferChatGptCodeSignIn() {
         String settings = ComponentUninstallTest.readRepositoryFile(
                 "app/src/main/java/com/orbit/assistant/SettingsActivity.java");
-        assertTrue(settings.contains("Having trouble? Use code sign-in"));
-        assertTrue(settings.contains("ChatGptAuth.requestDeviceCode("));
-        assertTrue(settings.contains("ChatGptAuth.completeDeviceCode("));
-        assertTrue("a pending code sign-in still resumes",
-                settings.contains("ChatGptAuth.resumePendingDeviceCode("));
+        assertFalse(settings.contains("Having trouble? Use code sign-in"));
+        assertFalse(settings.contains("ChatGptAuth.requestDeviceCode("));
+        assertFalse(settings.contains("ChatGptAuth.completeDeviceCode("));
         String onboarding = ComponentUninstallTest.readRepositoryFile(
                 "app/src/main/java/com/orbit/assistant/OnboardingActivity.java");
-        assertTrue(onboarding.contains("Having trouble? Use code sign-in"));
-        String auth = ComponentUninstallTest.readRepositoryFile(
-                "app/src/main/java/com/orbit/assistant/ChatGptAuth.java");
-        assertTrue(auth.contains("DEVICE_USER_CODE_URL"));
-        assertTrue(auth.contains("DEVICE_TOKEN_URL"));
-        assertTrue("choosing code sign-in ends a browser attempt",
-                auth.contains("ChatGptBrowserAuth.cancel();"));
+        assertFalse(onboarding.contains("Having trouble? Use code sign-in"));
+        assertFalse(onboarding.contains("ChatGptAuth.requestDeviceCode("));
+        assertFalse(onboarding.contains("ChatGptAuth.completeDeviceCode("));
     }
 
     @Test public void failuresNeverSwitchMethodsSilently() {
