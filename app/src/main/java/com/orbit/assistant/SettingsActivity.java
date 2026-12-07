@@ -92,8 +92,6 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
     private TextView chatGptHelp;
     private Button chatGptSignIn;
     private Button chatGptSignOut;
-    /** "Having trouble? Use code sign-in": the device-code fallback, always one tap away. */
-    private Button chatGptCodeSignIn;
     private ScrollView settingsScroll;
     private String appliedAppearance = "";
     /** Accent/AMOLED only — the appearance that forces a rebuild. */
@@ -1320,17 +1318,12 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         updateChatGptStatus();
     }
 
-    private void showBrowserSignInFailure(String message, boolean offerCodeSignIn) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+    private void showBrowserSignInFailure(String message, boolean ignoredLegacyFallback) {
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("ChatGPT sign-in could not complete")
-                .setMessage(message);
-        if (offerCodeSignIn) {
-            builder.setPositiveButton("Use code sign-in", (d, w) -> startCodeSignIn())
-                    .setNegativeButton("Close", null);
-        } else {
-            builder.setPositiveButton("OK", null);
-        }
-        AlertDialog dialog = builder.create();
+                .setMessage(message)
+                .setPositiveButton("OK", null)
+                .create();
         styleOrbitDialog(dialog, false);
         dialog.show();
     }
