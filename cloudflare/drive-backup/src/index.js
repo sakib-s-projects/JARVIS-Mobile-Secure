@@ -120,7 +120,7 @@ async function oauthStart(env, user) {
   const url=new URL("https://accounts.google.com/o/oauth2/v2/auth");
   for(const [k,v] of Object.entries({client_id:env.GOOGLE_CLIENT_ID,redirect_uri:env.GOOGLE_REDIRECT_URI,
     response_type:"code",scope:DRIVE_SCOPE,access_type:"offline",prompt:"consent",state,
-    include_granted_scopes:"true",code_challenge:challenge,code_challenge_method:"S256"})) url.searchParams.set(k,v);
+    login_hint:user.email,include_granted_scopes:"true",code_challenge:challenge,code_challenge_method:"S256"})) url.searchParams.set(k,v);
   return Response.redirect(url.toString(),302);
 }
 async function callback(request, env) {
