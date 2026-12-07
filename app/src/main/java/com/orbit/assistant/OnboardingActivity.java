@@ -331,49 +331,21 @@ public final class OnboardingActivity extends Activity {
     }
 
     /** The recommended provider. Its existing secure device-code sign-in is untouched. */
+    /** Existing ChatGPT-account sessions remain readable; new OpenAI access uses API providers. */
     private LinearLayout chatGptCard() {
         AiProvider provider = AiProviders.byId(Prefs.PROVIDER_CHATGPT);
         boolean connected = provider.status(this) == AiProvider.Status.READY;
-        boolean active = Prefs.PROVIDER_CHATGPT.equals(Prefs.provider(this));
 
         LinearLayout card = card();
-        card.addView(providerHeading(provider.displayName(), "Recommended"));
-        card.addView(providerStatusLine(connected, provider.statusDetail(this)));
+        card.addView(providerHeading("ChatGPT (legacy)", "Existing sessions only"));
+        card.addView(providerStatusLine(connected, connected
+                ? "Legacy account connected" : "Use API Relay or OpenRouter"));
         addCardDescription(card,
-                "Orbit's fullest experience: stronger answers, hosted web search, screen and image context, and device-action planning.");
-        addCapabilityLine(card, provider);
-
-        TextView help = UiKit.text(this, connected
-                ? "Orbit keeps using the securely stored session already on this phone."
-                : "Your browser handles authorization. Orbit never asks for your ChatGPT password.",
-                12, UiKit.MUTED, false);
-        help.setPadding(0, 0, 0, UiKit.dp(this, 12));
-        card.addView(help);
-
-        Button action = primaryButton(connected
-                ? (active ? "ChatGPT active" : "Use ChatGPT")
-                : "Sign in with ChatGPT");
-        action.setEnabled(!connected || !active);
-        action.setAlpha(connected && active ? .68f : 1f);
-        action.setOnClickListener(v -> {
-            if (connected) {
-                AiProviders.select(this, Prefs.PROVIDER_CHATGPT);
-                render();
-            } else startChatGptLogin();
-        });
+                "New OpenAI model connections are managed in AI Providers through API Relay or OpenRouter. This legacy account session is not offered for new sign-ins.");
+        Button action = primaryButton("Open AI Providers");
+        action.setOnClickListener(v ->
+                startActivity(new Intent(this, AiProvidersActivity.class)));
         card.addView(action, new LinearLayout.LayoutParams(-1, UiKit.dp(this, 48)));
-        if (!connected) {
-            // The fallback, quiet and always present: never the recommended path, never hidden.
-            Button code = new Button(this);
-            code.setText("Having trouble? Use code sign-in");
-            code.setAllCaps(false);
-            code.setTextSize(13);
-            code.setTextColor(UiKit.accent(this));
-            code.setBackground(UiKit.ripple(android.graphics.Color.TRANSPARENT, UiKit.accent(this), 14, this));
-            code.setStateListAnimator(null);
-            code.setOnClickListener(v -> startCodeSignIn());
-            card.addView(code, new LinearLayout.LayoutParams(-1, UiKit.dp(this, 44)));
-        }
         return card;
     }
 
