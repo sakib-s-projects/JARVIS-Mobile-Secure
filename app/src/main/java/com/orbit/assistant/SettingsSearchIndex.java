@@ -275,10 +275,10 @@ public final class SettingsSearchIndex {
                 "Connect the Google identity shared with JARVIS Drive Backup.",
                 S_AI, "ai", KEY_GOOGLE_ACCOUNT,
                 "google", "gmail", "sign in", "log in", "account", "drive account"));
-        out.add(new Entry("ChatGPT sign-in",
-                "Connect or disconnect your ChatGPT account.",
+        out.add(new Entry("Legacy ChatGPT account",
+                "Manage an existing account-backed ChatGPT session. New OpenAI model access is through API Relay or OpenRouter.",
                 S_AI, "ai", KEY_CHATGPT_ACCOUNT,
-                "chatgpt", "sign in", "log in", "sign out", "account", "openai", "codex"));
+                "chatgpt", "legacy", "sign out", "account", "openai", "codex"));
         out.add(new Entry("Default AI for new chats",
                 "Provider, model and strength new chats start with.",
                 S_AI, "ai", KEY_DEFAULT_AI,
