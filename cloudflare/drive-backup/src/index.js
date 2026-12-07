@@ -111,6 +111,16 @@ async function ensureUser(db,user) {
 async function oauthStart(env, user) {
   if(!env.GOOGLE_CLIENT_ID || !env.GOOGLE_REDIRECT_URI || !env.TOKEN_ENCRYPTION_KEY)
     return json({error:"DRIVE_OAUTH_NOT_CONFIGURED"},503);
+  // A verified JARVIS session already identifies the Google account. Reuse it for Drive
+  // consent and recover the verified email for login_hint, avoiding another account picker.
+  if(user.authType==="session") {
+    const account=await env.DB.prepare("SELECT email FROM drive_users WHERE google_sub=?")
+      .bind(user.sub).first();
+    if(!account?.email) return json({error:"GOOGLE_ACCOUNT_EMAIL_UNAVAILABLE"},409);
+    user={...user,email:account.email};
+  }
+  if(user.authType!=="google" && user.authType!=="session")
+    return json({error:"GOOGLE_IDENTITY_REQUIRED"},403);
   const state=b64url(crypto.getRandomValues(new Uint8Array(32)));
   const verifier=b64url(crypto.getRandomValues(new Uint8Array(32)));
   const challenge=b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier)));
@@ -233,7 +243,8 @@ export default {
     return json({status:"disconnected",backupRetainedInGoogleDrive:true});
    }
    if(u.pathname==="/oauth/google/start" && request.method==="GET") {
-    if(user.authType!=="google") return json({error:"GOOGLE_IDENTITY_REQUIRED"},403);
+    if(user.authType!=="google" && user.authType!=="session")
+      return json({error:"GOOGLE_IDENTITY_REQUIRED"},403);
     return oauthStart(env,user);
    }
    if(u.pathname==="/v1/backup" && request.method==="PUT") {
