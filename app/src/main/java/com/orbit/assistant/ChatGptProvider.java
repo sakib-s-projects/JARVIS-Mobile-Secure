@@ -12,7 +12,7 @@ import android.content.Context;
  */
 final class ChatGptProvider implements AiProvider {
     static final String SIGN_IN_ERROR =
-            "Sign in with ChatGPT in Orbit settings first. No API key is required for ChatGPT-account mode.";
+            "The legacy ChatGPT account connection is not active. Choose OpenAI GPT models through API Relay or OpenRouter in AI Providers.";
 
     private static final AiCapabilities CAPABILITIES = AiCapabilities.builder()
             .streaming(true)
@@ -40,7 +40,7 @@ final class ChatGptProvider implements AiProvider {
     @Override public String displayName() { return "ChatGPT"; }
 
     @Override public String description() {
-        return "Your ChatGPT account. Currently Orbit's fullest feature set.";
+        return "Legacy account-backed ChatGPT mode for existing sessions. For OpenAI models, use API Relay or OpenRouter.";
     }
 
     @Override public AiCapabilities capabilities() { return CAPABILITIES; }
@@ -50,7 +50,7 @@ final class ChatGptProvider implements AiProvider {
     }
 
     @Override public String statusDetail(Context context) {
-        return ChatGptAuth.isSignedIn(context) ? "Connected" : "Sign-in required";
+        return ChatGptAuth.isSignedIn(context) ? "Legacy account connected" : "Use API Relay or OpenRouter";
     }
 
     @Override public boolean selectable(Context context) { return true; }
