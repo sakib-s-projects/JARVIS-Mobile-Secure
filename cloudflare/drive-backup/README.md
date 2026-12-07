@@ -15,10 +15,10 @@ This isolated Worker is intended for staging only. It does not change the existi
 ## Security
 - Google ID tokens are checked for audience, issuer, verified email, subject, issued-at, and expiry.
 - Opaque JARVIS session tokens are SHA-256 checked in D1 and are never sent to Google's tokeninfo endpoint.
-- OAuth uses PKCE S256, one-time hashed state with 10-minute expiry, and server-side authorization-code exchange. The verified Google email is sent as `login_hint` so the Drive consent page opens for the same Google account used to create the JARVIS session.
+- OAuth uses PKCE S256, one-time hashed state with 10-minute expiry, and server-side authorization-code exchange. After initial Google sign-in, the app starts Drive consent with its Keystore-protected JARVIS session. The Worker resolves the already verified Google subject/email and sends the email as `login_hint`, so the Drive consent page stays on the same account without a second sign-in or account picker. Google still requires explicit approval of the narrow Drive scope.
 - Refresh tokens and PKCE verifiers are encrypted at rest using a dedicated 32-byte AES-GCM key. Never reuse JARVIS provider/session/admin keys.
 - Disconnect revokes the Google refresh-token grant, clears the stored encrypted refresh token, and invalidates all JARVIS Drive sessions. The existing encrypted backup in Drive is intentionally retained.
-- Android uses HTTPS-only transport with redirects disabled, Android Keystore-protected session/passphrase storage, and explicit restore confirmation.
+- Android uses HTTPS-only transport with redirects disabled, Android Keystore-protected Google identity and session storage, and explicit restore confirmation. The ID token itself is never persisted; the same-account Drive consent uses the revocable JARVIS session.
 
 ## Required staging bindings/secrets
 D1 binding `DB`; plain-text variables `GOOGLE_CLIENT_ID` and `GOOGLE_REDIRECT_URI`; secrets `GOOGLE_CLIENT_SECRET` and `TOKEN_ENCRYPTION_KEY`. The encryption key must be a unique 32-byte base64url value. Configure `GOOGLE_REDIRECT_URI` to exactly match the Google OAuth Web Client's authorized redirect URI.
