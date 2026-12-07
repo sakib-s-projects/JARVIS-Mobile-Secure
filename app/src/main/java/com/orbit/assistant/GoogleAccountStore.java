@@ -10,7 +10,6 @@ import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
-import java.util.Locale;
 
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
@@ -21,8 +20,8 @@ import javax.crypto.spec.GCMParameterSpec;
  * Stores the verified Google account identity separately from Drive permission.
  *
  * <p>The ID token is never persisted. The account claims are decoded only for display/matching
- * after the Drive Worker has accepted the ID token and issued a JARVIS session. Drive OAuth still
- * receives a fresh, server-verified ID token and its own narrow Drive scope.
+ * after the Drive Worker has accepted the ID token and issued a JARVIS session. Drive consent is
+ * started later with that session, while Google still asks the user to approve the narrow Drive scope.
  */
 public final class GoogleAccountStore {
     private static final String PREFS = "jarvis_google_account";
