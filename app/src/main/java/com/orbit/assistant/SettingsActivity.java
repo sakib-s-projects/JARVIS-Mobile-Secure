@@ -1752,10 +1752,6 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                     try {
                         DriveBackupApi api = driveBackupApi();
                         String session = api.createDriveSession(idToken);
-                        if (!GoogleAccountStore.saveVerifiedIdToken(getApplicationContext(), idToken)) {
-                            try { api.revokeSession(session); } catch (Exception ignored) { }
-                            throw new IllegalStateException("JARVIS could not securely save the verified Google account identity.");
-                        }
                         if (!DriveSessionStore.save(getApplicationContext(), session)) {
                             try { api.revokeSession(session); } catch (Exception ignored) { }
                             throw new IllegalStateException("JARVIS could not protect the Google account session with Android Keystore.");
@@ -1763,7 +1759,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                         if (!GoogleAccountStore.saveVerifiedIdToken(getApplicationContext(), idToken)) {
                             try { api.revokeSession(session); } catch (Exception ignored) { }
                             DriveSessionStore.clear(getApplicationContext());
-                            throw new IllegalStateException("JARVIS could not securely save the Google account identity.");
+                            throw new IllegalStateException("JARVIS could not securely save the verified Google account identity.");
                         }
                         runOnUiThread(() -> {
                             if (isFinishing()) return;
@@ -1785,69 +1781,62 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
     }
 
     private void startDriveConsent() {
-        GoogleDriveIdentityAuth.requestIdToken(this, new GoogleDriveIdentityAuth.Callback() {
-            @Override public void onToken(String idToken) {
-                if (!GoogleAccountStore.matchesIdToken(SettingsActivity.this, idToken)) {
-                    showOrbitMessageDialog("Choose the connected Google Account",
-                            "For a single-account JARVIS setup, select the same Google Account already linked above. If you want to change accounts, disconnect the current Drive connection first.");
-                    return;
-                }
-                new Thread(() -> {
+        String session = DriveSessionStore.load(this);
+        if (session == null) {
+            showOrbitMessageDialog("Google Account sign-in required",
+                    "First tap Sign in with Google in AI & Account. Then you can grant Google Drive permission without signing in again.");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                // The Worker verifies this JARVIS session and starts OAuth for the same Google sub.
+                String consentUrl = driveBackupApi().beginGoogleDriveConsent(session);
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
                     try {
-                        String consentUrl = driveBackupApi().beginGoogleDriveConsent(idToken);
-                        runOnUiThread(() -> {
-                            if (isFinishing()) return;
-                            try {
-                                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(consentUrl)));
-                            } catch (Exception e) {
-                                showOrbitMessageDialog("Could not open Google Drive consent",
-                                        "Android could not open the verified Google authorization page.");
-                            }
-                        });
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(consentUrl)));
                     } catch (Exception e) {
-                        runOnUiThread(() -> {
-                            if (!isFinishing()) showOrbitMessageDialog("Google Drive connection unavailable", safeDriveError(e));
-                        });
+                        showOrbitMessageDialog("Could not open Google Drive consent",
+                                "Android could not open the verified Google authorization page.");
                     }
-                }, "jarvis-drive-consent").start();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (!isFinishing()) showOrbitMessageDialog("Google Drive connection unavailable", safeDriveError(e));
+                });
             }
-
-            @Override public void onError(String message) {
-                if (!isFinishing()) showOrbitMessageDialog("Google sign-in could not complete", message);
-            }
-        });
+        }, "jarvis-drive-consent").start();
     }
 
     private void finishDriveSetup() {
-        GoogleDriveIdentityAuth.requestIdToken(this, new GoogleDriveIdentityAuth.Callback() {
-            @Override public void onToken(String idToken) {
-                new Thread(() -> {
-                    try {
-                        DriveBackupApi api = driveBackupApi();
-                        String session = api.createDriveSession(idToken);
-                        if (!DriveSessionStore.save(getApplicationContext(), session))
-                            throw new IllegalStateException("JARVIS could not protect the Drive session with Android Keystore.");
-                        DriveBackupApi.DriveStatus status = api.getStatus(session);
-                        runOnUiThread(() -> {
-                            if (isFinishing()) return;
-                            refreshDriveBackupStatus();
-                            Toast.makeText(SettingsActivity.this,
-                                    status.connected ? "Google Drive connected securely" :
-                                            "Google sign-in is ready. Complete the Google Drive consent step first.",
-                                    Toast.LENGTH_LONG).show();
-                        });
-                    } catch (Exception e) {
-                        runOnUiThread(() -> {
-                            if (!isFinishing()) showOrbitMessageDialog("Could not finish Drive setup", safeDriveError(e));
-                        });
-                    }
-                }, "jarvis-drive-session").start();
+        String session = DriveSessionStore.load(this);
+        if (session == null) {
+            showOrbitMessageDialog("Google Account sign-in required",
+                    "First tap Sign in with Google in AI & Account. Then finish Drive setup here.");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                DriveBackupApi.DriveStatus status = driveBackupApi().getStatus(session);
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    refreshGoogleAccountStatus();
+                    refreshDriveBackupStatus();
+                    Toast.makeText(this,
+                            status.connected ? "Google Drive connected securely" :
+                                    "Google Account is ready. Grant Google Drive permission to finish setup.",
+                            Toast.LENGTH_LONG).show();
+                });
+            } catch (Exception e) {
+                boolean unauthorized = isDriveUnauthorized(e);
+                if (unauthorized) clearLocalDriveSessionAndAutoBackup();
+                runOnUiThread(() -> {
+                    if (!isFinishing()) showOrbitMessageDialog(
+                            unauthorized ? "Google session expired" : "Could not finish Drive setup",
+                            unauthorized ? "Sign in with Google again, then grant Drive permission." : safeDriveError(e));
+                });
             }
-
-            @Override public void onError(String message) {
-                if (!isFinishing()) showOrbitMessageDialog("Google sign-in could not complete", message);
-            }
-        });
+        }, "jarvis-drive-session").start();
     }
 
     private void promptDrivePassphrase(boolean restore) {
