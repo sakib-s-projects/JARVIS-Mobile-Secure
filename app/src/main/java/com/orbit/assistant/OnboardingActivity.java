@@ -93,8 +93,7 @@ public final class OnboardingActivity extends Activity {
             AlertDialog dialog = new AlertDialog.Builder(OnboardingActivity.this)
                     .setTitle("ChatGPT sign-in could not complete")
                     .setMessage(message)
-                    .setPositiveButton("Use code sign-in", (d, w) -> startCodeSignIn())
-                    .setNegativeButton("Close", null)
+                    .setPositiveButton("Close", null)
                     .create();
             UiKit.styleOrbitDialog(dialog, OnboardingActivity.this, false);
             dialog.show();
