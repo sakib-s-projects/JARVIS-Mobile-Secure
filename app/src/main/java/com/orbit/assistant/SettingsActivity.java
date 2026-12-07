@@ -90,7 +90,6 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
     /** Which provider the details block is currently built for, so onResume can catch switches. */
     private String providerDetailsFor;
     private TextView chatGptHelp;
-    private Button chatGptSignIn;
     private Button chatGptSignOut;
     private ScrollView settingsScroll;
     private String appliedAppearance = "";
@@ -115,44 +114,6 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
     private ImageButton searchClear;
     /** The hub's category cards, put aside while results are showing. */
     private LinearLayout categoryList;
-    private final ChatGptAuth.LoginCallback chatGptLoginCallback = new ChatGptAuth.LoginCallback() {
-        @Override public void onSuccess(ChatGptAuth.AccountInfo account) {
-            runOnUiThread(() -> {
-                if (!canShowAuthResult()) return;
-                updateChatGptStatus();
-                Toast.makeText(SettingsActivity.this,
-                        "ChatGPT connected to Orbit", Toast.LENGTH_LONG).show();
-            });
-        }
-
-        @Override public void onError(String message) {
-            runOnUiThread(() -> {
-                if (!canShowAuthResult()) return;
-                updateChatGptStatus();
-                showOrbitMessageDialog("ChatGPT sign-in could not complete", message);
-            });
-        }
-    };
-
-    /** Hears how a browser sign-in ended. Attached while this screen is in front. */
-    private final ChatGptBrowserAuth.Listener chatGptBrowserListener = new ChatGptBrowserAuth.Listener() {
-         public void onSignedIn(ChatGptAuth.AccountInfo account) {
-            if (!canShowAuthResult()) return;
-            updateChatGptStatus();
-            Toast.makeText(SettingsActivity.this, "ChatGPT connected to Orbit", Toast.LENGTH_LONG).show();
-        }
-
-         public void onFailed(String message, boolean offerCodeSignIn) {
-            if (!canShowAuthResult()) return;
-            updateChatGptStatus();
-            showBrowserSignInFailure(message, offerCodeSignIn);
-        }
-
-         public void onCancelled() {
-            if (canShowAuthResult()) updateChatGptStatus();
-        }
-    };
-
     /** Interactive Back for this page. Its classification lives in OrbitNavigation. */
     private OrbitPredictiveBack navigation;
 
@@ -199,22 +160,13 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         refreshQuickRoutineSelection();
         refreshProviderSection();
         refreshGoogleAccountStatus();
-        ChatGptBrowserAuth.attach(chatGptBrowserListener);
         updateChatGptStatus();
         refreshDriveBackupStatus();
-        if (chatGptStatus != null && !ChatGptAuth.isSignedIn(this) &&
-                ChatGptAuth.resumePendingDeviceCode(this, chatGptLoginCallback)) {
-            chatGptStatus.setText("Finishing secure ChatGPT sign-in…");
-            chatGptStatus.setTextColor(UiKit.TEXT);
-        }
     }
 
     @Override
     protected void onPause() {
         UiPresence.leave(this);
-        // The attempt keeps running while the browser is in front; this screen just stops being
-        // the one told about it, and hears the outcome when it comes back.
-        ChatGptBrowserAuth.detach(chatGptBrowserListener);
         super.onPause();
     }
 
@@ -1284,50 +1236,6 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         return scroll;
     }
 
-    /**
-     * Sign in with ChatGPT: the browser flow. One tap opens OpenAI's normal sign-in page; the
-     * result arrives through {@link #chatGptBrowserListener}. A failure explains itself and offers
-     * code sign-in, and Orbit never switches methods without the user choosing to.
-     */
-    private void confirmUnofficialChatGptAuth(Runnable proceed) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("Experimental ChatGPT account connection")
-                .setMessage("This sign-in uses an undocumented OpenAI/Codex account interface, not the official OpenAI API. OpenAI may change or block it at any time. Gemini through the official API is the recommended default. Continue only if you understand this risk.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Continue", (d, w) -> proceed.run());
-        AlertDialog dialog = builder.create();
-        styleOrbitDialog(dialog, false);
-        dialog.show();
-    }
-
-    private void startChatGptLogin() {
-        ChatGptBrowserAuth.Started started = ChatGptBrowserAuth.start(this, chatGptBrowserListener);
-        if (!started.ok()) {
-            showBrowserSignInFailure(started.error, true);
-            return;
-        }
-        ChatGptSignInReturnActivity.returnTo = SettingsActivity.class;
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(started.authorizeUrl))
-                    .addCategory(Intent.CATEGORY_BROWSABLE));
-        } catch (Exception e) {
-            ChatGptBrowserAuth.cancel();
-            showBrowserSignInFailure("Orbit could not open a web browser on this phone.", true);
-            return;
-        }
-        updateChatGptStatus();
-    }
-
-    private void showBrowserSignInFailure(String message, boolean ignoredLegacyFallback) {
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("ChatGPT sign-in could not complete")
-                .setMessage(message)
-                .setPositiveButton("OK", null)
-                .create();
-        styleOrbitDialog(dialog, false);
-        dialog.show();
-    }
-
     private void showOrbitMessageDialog(String title, String message) {
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(title)
@@ -1373,11 +1281,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                     ? "An existing legacy ChatGPT/Codex account session is still connected on this phone. OpenAI models are also available independently through API Relay or OpenRouter."
                     : "ChatGPT account sign-in has been replaced by Google Account sign-in. To use OpenAI GPT models, choose API Relay or OpenRouter in AI Providers; those connections are separate from Google Drive.");
         }
-        if (!connected && ChatGptBrowserAuth.inProgress()) {
-            chatGptStatus.setText("Waiting for ChatGPT sign-in in your browser…");
-            chatGptStatus.setTextColor(UiKit.TEXT);
-            return;
-        }
+
         if (!connected) {
             chatGptStatus.setText("○ Not signed in with ChatGPT");
             chatGptStatus.setTextColor(UiKit.TEXT);
@@ -1394,9 +1298,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         if (container == null) return;
         chatGptStatus = null;
         chatGptHelp = null;
-        chatGptSignIn = null;
         chatGptSignOut = null;
-        chatGptCodeSignIn = null;
         // The effective provider, not the raw stored one: if a stored Orbit Local selection lost
         // its model, requests already fall back to ChatGPT, and this block must describe the
         // provider that actually answers.
