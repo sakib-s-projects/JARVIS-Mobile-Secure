@@ -15,7 +15,7 @@ This isolated Worker is intended for staging only. It does not change the existi
 ## Security
 - Google ID tokens are checked for audience, issuer, verified email, subject, issued-at, and expiry.
 - Opaque JARVIS session tokens are SHA-256 checked in D1 and are never sent to Google's tokeninfo endpoint.
-- OAuth uses PKCE S256, one-time hashed state with 10-minute expiry, and server-side authorization-code exchange.
+- OAuth uses PKCE S256, one-time hashed state with 10-minute expiry, and server-side authorization-code exchange. The verified Google email is sent as `login_hint` so the Drive consent page opens for the same Google account used to create the JARVIS session.
 - Refresh tokens and PKCE verifiers are encrypted at rest using a dedicated 32-byte AES-GCM key. Never reuse JARVIS provider/session/admin keys.
 - Disconnect revokes the Google refresh-token grant, clears the stored encrypted refresh token, and invalidates all JARVIS Drive sessions. The existing encrypted backup in Drive is intentionally retained.
 - Android uses HTTPS-only transport with redirects disabled, Android Keystore-protected session/passphrase storage, and explicit restore confirmation.
