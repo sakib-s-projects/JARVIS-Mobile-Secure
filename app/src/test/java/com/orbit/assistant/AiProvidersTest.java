@@ -129,7 +129,7 @@ public final class AiProvidersTest {
         AiProviders.byId(Prefs.PROVIDER_CHATGPT).send(context, request, callback);
         assertNotNull(error.get());
         assertTrue("signed-out ChatGPT must ask for sign-in, got: " + error.get(),
-                error.get().contains("Sign in with ChatGPT"));
+                error.get().contains("API Relay or OpenRouter"));
 
         error.set(null);
         AiProviders.byId(Prefs.PROVIDER_LOCAL).send(context, request, callback);
