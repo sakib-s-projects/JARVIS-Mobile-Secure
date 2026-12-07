@@ -1559,12 +1559,14 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
     }
 
     private void showDriveSettings() {
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Google Drive settings")
                 .setMessage("Your encrypted backup stays in Google Drive when you disconnect. Disconnecting revokes JARVIS access and stops automatic backups.")
                 .setNegativeButton("Close", null)
                 .setPositiveButton("Disconnect Google Drive", (d, w) -> confirmDriveDisconnect())
-                .show();
+                .create();
+        UiKit.styleOrbitDialog(dialog, this, false);
+        dialog.show();
     }
 
     private boolean isDriveUnauthorized(Exception error) {
