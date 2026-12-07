@@ -83,6 +83,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
     private TextView quickRoutineSelection;
     private TextView chatGptStatus;
     private TextView driveBackupStatus;
+    private TextView googleAccountStatus;
     private LinearLayout providerDetails;
     private TextView providerRowStatus;
     /** Which provider the details block is currently built for, so onResume can catch switches. */
@@ -198,6 +199,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         updateAssistantStatus();
         refreshQuickRoutineSelection();
         refreshProviderSection();
+        refreshGoogleAccountStatus();
         ChatGptBrowserAuth.attach(chatGptBrowserListener);
         updateChatGptStatus();
         refreshDriveBackupStatus();
@@ -900,6 +902,29 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         LinearLayout accountCard = card();
         tagSectionCard(accountCard, "account");
         AiProvider activeProvider = AiProviders.active(this);
+
+        // One Google identity is shared by JARVIS account status and the later Drive consent.
+        // Drive's narrower permission remains independently visible below in Backup & Restore.
+        LinearLayout googleAccountCard = card();
+        TextView googleAccountTitle = UiKit.text(this, "GOOGLE ACCOUNT", 12, UiKit.MUTED, true);
+        googleAccountTitle.setPadding(0, 0, 0, UiKit.dp(this, 7));
+        googleAccountCard.addView(googleAccountTitle);
+        googleAccountStatus = UiKit.text(this, "Google Account: checking…", 14, UiKit.TEXT, true);
+        googleAccountCard.addView(googleAccountStatus);
+        TextView googleAccountHelp = UiKit.text(this,
+                "Sign in once with Google. JARVIS uses the same verified account for its Drive session; Google Drive file access is requested separately only when you choose Connect Google Drive.",
+                12, UiKit.MUTED, false);
+        googleAccountHelp.setPadding(0, UiKit.dp(this, 6), 0, UiKit.dp(this, 10));
+        googleAccountCard.addView(googleAccountHelp);
+        Button googleAccountConnect = primaryButton("Sign in with Google");
+        googleAccountConnect.setOnClickListener(v -> connectGoogleAccount());
+        googleAccountCard.addView(googleAccountConnect, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 46)));
+        LinearLayout.LayoutParams googleAccountLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        googleAccountLp.setMargins(0, 0, 0, UiKit.dp(this, 13));
+        accountCard.addView(googleAccountCard, googleAccountLp);
+
         LinearLayout providersRow = new LinearLayout(this);
         providersRow.setGravity(Gravity.CENTER_VERTICAL);
         providersRow.setPadding(UiKit.dp(this, 14), UiKit.dp(this, 12),
@@ -1707,9 +1732,66 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         DriveSessionStore.clear(getApplicationContext());
     }
 
+    private void refreshGoogleAccountStatus() {
+        if (googleAccountStatus == null) return;
+        GoogleAccountStore.Identity identity = GoogleAccountStore.load(this);
+        if (identity == null) {
+            googleAccountStatus.setText("Google Account: not connected");
+            googleAccountStatus.setTextColor(UiKit.TEXT);
+            return;
+        }
+        googleAccountStatus.setText("✓ Google Account linked\n" + identity.email);
+        googleAccountStatus.setTextColor(UiKit.SUCCESS);
+    }
+
+    /** A single Google identity session shared by Drive status and future Google integrations. */
+    private void connectGoogleAccount() {
+        GoogleDriveIdentityAuth.requestIdToken(this, new GoogleDriveIdentityAuth.Callback() {
+            @Override public void onToken(String idToken) {
+                new Thread(() -> {
+                    try {
+                        DriveBackupApi api = driveBackupApi();
+                        String session = api.createDriveSession(idToken);
+                        if (!GoogleAccountStore.saveVerifiedIdToken(getApplicationContext(), idToken)) {
+                            try { api.revokeSession(session); } catch (Exception ignored) { }
+                            throw new IllegalStateException("JARVIS could not securely save the verified Google account identity.");
+                        }
+                        if (!DriveSessionStore.save(getApplicationContext(), session)) {
+                            try { api.revokeSession(session); } catch (Exception ignored) { }
+                            throw new IllegalStateException("JARVIS could not protect the Google account session with Android Keystore.");
+                        }
+                        if (!GoogleAccountStore.saveVerifiedIdToken(getApplicationContext(), idToken)) {
+                            try { api.revokeSession(session); } catch (Exception ignored) { }
+                            DriveSessionStore.clear(getApplicationContext());
+                            throw new IllegalStateException("JARVIS could not securely save the Google account identity.");
+                        }
+                        runOnUiThread(() -> {
+                            if (isFinishing()) return;
+                            refreshGoogleAccountStatus();
+                            refreshDriveBackupStatus();
+                            Toast.makeText(SettingsActivity.this, "Google Account connected. Drive file permission is still separate.", Toast.LENGTH_LONG).show();
+                        });
+                    } catch (Exception e) {
+                        runOnUiThread(() -> {
+                            if (!isFinishing()) showOrbitMessageDialog("Google Account connection unavailable", safeDriveError(e));
+                        });
+                    }
+                }, "jarvis-google-account").start();
+            }
+            @Override public void onError(String message) {
+                if (!isFinishing()) showOrbitMessageDialog("Google sign-in could not complete", message);
+            }
+        });
+    }
+
     private void startDriveConsent() {
         GoogleDriveIdentityAuth.requestIdToken(this, new GoogleDriveIdentityAuth.Callback() {
             @Override public void onToken(String idToken) {
+                if (!GoogleAccountStore.matchesIdToken(SettingsActivity.this, idToken)) {
+                    showOrbitMessageDialog("Choose the connected Google Account",
+                            "For a single-account JARVIS setup, select the same Google Account already linked above. If you want to change accounts, disconnect the current Drive connection first.");
+                    return;
+                }
                 new Thread(() -> {
                     try {
                         String consentUrl = driveBackupApi().beginGoogleDriveConsent(idToken);
