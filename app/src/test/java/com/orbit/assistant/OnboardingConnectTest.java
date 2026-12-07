@@ -81,14 +81,14 @@ public final class OnboardingConnectTest {
 
     // ---- what the page shows ---------------------------------------------------------------------
 
-    @Test public void chatGptIsPresentedAsTheRecommendedProvider() {
+    @Test public void legacyChatGptIsNotPresentedAsTheRecommendedSignIn() {
         String text = connectText();
         assertTrue(text.contains("Connect Orbit"));
-        assertTrue(text.contains("ChatGPT"));
-        assertTrue(text.contains("Recommended"));
-        assertTrue("the recommendation has to say what it buys",
-                text.contains("hosted web search"));
-        assertTrue(text.contains("device-action planning"));
+        assertTrue(text.contains("ChatGPT (legacy)"));
+        assertTrue(text.contains("Existing sessions only"));
+        assertTrue(text.contains("Use API Relay or OpenRouter"));
+        assertFalse(text.contains("Recommended"));
+        assertFalse(text.contains("Sign in with ChatGPT"));
     }
 
     @Test public void aSignedOutAccountShowsTheRealSignInState() {
