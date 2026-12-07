@@ -864,10 +864,6 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         autoRow.addView(driveAutomaticSwitch);
         backupCard.addView(autoRow);
 
-        TextView historyRow = UiKit.text(this, "◷  Backup history                         ›", 14, UiKit.TEXT, true);
-        historyRow.setPadding(UiKit.dp(this, 4), UiKit.dp(this, 13), UiKit.dp(this, 4), UiKit.dp(this, 13));
-        historyRow.setOnClickListener(v -> showDriveBackupHistory());
-        backupCard.addView(historyRow);
         TextView restoreInfoRow = UiKit.text(this, "↻  Restore backup                         ›", 14, UiKit.TEXT, true);
         restoreInfoRow.setPadding(UiKit.dp(this, 4), UiKit.dp(this, 13), UiKit.dp(this, 4), UiKit.dp(this, 13));
         restoreInfoRow.setOnClickListener(v -> promptDrivePassphrase(true));
@@ -1560,27 +1556,6 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                 else if (DriveBackupPassphraseStore.isEnabled(getApplicationContext())) disableAutomaticDriveBackup();
             });
         }
-    }
-
-    private void showDriveBackupHistory() {
-        String session = DriveSessionStore.load(this);
-        if (session == null) {
-            showOrbitMessageDialog("Google Drive is not connected", "Connect Google Drive to view backup information.");
-            return;
-        }
-        new Thread(() -> {
-            try {
-                DriveBackupApi.DriveStatus status = driveBackupApi().getStatus(session);
-                runOnUiThread(() -> {
-                    String message = status.lastDriveBackupAt > 0L
-                            ? "Latest cloud backup: " + android.text.format.DateFormat.format("dd MMM yyyy, HH:mm", status.lastDriveBackupAt)
-                            : "No cloud backup has been created yet.";
-                    showOrbitMessageDialog("Backup history", message + "\\n\\nThis version reports the latest successful backup.");
-                });
-            } catch (Exception e) {
-                runOnUiThread(() -> showOrbitMessageDialog("Backup history unavailable", safeDriveError(e)));
-            }
-        }, "jarvis-drive-history").start();
     }
 
     private void showDriveSettings() {
