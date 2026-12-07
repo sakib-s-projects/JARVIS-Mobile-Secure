@@ -1421,14 +1421,14 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         if (chatGptStatus == null) return;
         ChatGptAuth.AccountInfo info = ChatGptAuth.getAccountInfo(this);
         boolean connected = info != null;
-        if (chatGptSignIn != null) chatGptSignIn.setVisibility(connected ? View.GONE : View.VISIBLE);
+        // New ChatGPT account sign-in is intentionally no longer offered here. Existing
+        // account sessions remain usable, and OpenAI models remain available through API Relay
+        // or OpenRouter without coupling them to this legacy OAuth flow.
         if (chatGptSignOut != null) chatGptSignOut.setVisibility(connected ? View.VISIBLE : View.GONE);
-        if (chatGptCodeSignIn != null) chatGptCodeSignIn.setVisibility(connected ? View.GONE : View.VISIBLE);
         if (chatGptHelp != null) {
             chatGptHelp.setText(connected
-                    ? "Orbit is using this account's ChatGPT/Codex allowance. No API key is needed."
-                    : "Sign in with your normal ChatGPT account in your browser. Orbit uses your "
-                            + "account-backed ChatGPT/Codex allowance and does not need an OpenAI API key.");
+                    ? "An existing legacy ChatGPT/Codex account session is still connected on this phone. OpenAI models are also available independently through API Relay or OpenRouter."
+                    : "ChatGPT account sign-in has been replaced by Google Account sign-in. To use OpenAI GPT models, choose API Relay or OpenRouter in AI Providers; those connections are separate from Google Drive.");
         }
         if (!connected && ChatGptBrowserAuth.inProgress()) {
             chatGptStatus.setText("Waiting for ChatGPT sign-in in your browser…");
@@ -1520,25 +1520,13 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         chatGptHelp.setPadding(0, UiKit.dp(this, 7), 0, UiKit.dp(this, 13));
         container.addView(chatGptHelp);
 
-        chatGptSignIn = primaryButton("Sign in with ChatGPT");
-        chatGptSignIn.setOnClickListener(v -> confirmUnofficialChatGptAuth(this::startChatGptLogin));
-        container.addView(chatGptSignIn, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 48)));
-
-        // The fallback is a quiet text action, not a second primary button: most people never need
-        // it, and it must never look like the recommended path.
-        chatGptCodeSignIn = new Button(this);
-        chatGptCodeSignIn.setText("Having trouble? Use code sign-in");
-        chatGptCodeSignIn.setAllCaps(false);
-        chatGptCodeSignIn.setTextSize(13);
-        chatGptCodeSignIn.setTextColor(UiKit.accent(this));
-        chatGptCodeSignIn.setBackground(UiKit.ripple(Color.TRANSPARENT, UiKit.accent(this), 14, this));
-        chatGptCodeSignIn.setStateListAnimator(null);
-        chatGptCodeSignIn.setMinHeight(UiKit.dp(this, 44));
-        chatGptCodeSignIn.setMinimumHeight(UiKit.dp(this, 44));
-        chatGptCodeSignIn.setOnClickListener(v -> confirmUnofficialChatGptAuth(this::startCodeSignIn));
-        container.addView(chatGptCodeSignIn, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 44)));
+        // The old ChatGPT OAuth/device-code entry points are deliberately not shown.
+        // OpenAI models remain available through the independent API Relay and OpenRouter providers.
+        Button openAiProviders = secondaryButton("Use OpenAI models via API Relay / OpenRouter");
+        openAiProviders.setOnClickListener(v ->
+                startActivity(new Intent(this, AiProvidersActivity.class)));
+        container.addView(openAiProviders, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 46)));
 
         // Signing out is disruptive rather than dangerous, so it stays a restrained outlined
         // action with a confirmation, never a bright primary competing with the connected state.
@@ -1563,7 +1551,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         });
 
         TextView experimental = UiKit.text(this,
-                "Orbit signs in through OpenAI's public Codex OAuth sign-in (browser, or a one-time code). Because OpenAI does not document the Codex backend as a general third-party mobile API, this integration is experimental and the API relay remains available as an explicit fallback.",
+                "The account-backed ChatGPT/Codex connection is a legacy experimental integration. New connections are not offered. For independent OpenAI model access, use API Relay or OpenRouter; neither requires ChatGPT OAuth.",
                 12, UiKit.MUTED, false);
         experimental.setPadding(0, UiKit.dp(this, 8), 0, 0);
         container.addView(experimental);
