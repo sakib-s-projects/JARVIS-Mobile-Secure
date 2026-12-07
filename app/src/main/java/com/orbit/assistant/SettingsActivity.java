@@ -84,6 +84,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
     private TextView chatGptStatus;
     private TextView driveBackupStatus;
     private TextView googleAccountStatus;
+    private Button googleAccountConnectButton;
     private LinearLayout providerDetails;
     private TextView providerRowStatus;
     /** Which provider the details block is currently built for, so onResume can catch switches. */
@@ -286,7 +287,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         categories.addView(settingsCategoryCard(SECTION_ASSISTANT, "Assistant setup",
                 "Default assistant, Side button and Quick Settings access"), categoryLp());
         categories.addView(settingsCategoryCard(SECTION_AI, "AI & account",
-                "AI Providers, ChatGPT sign-in and default AI"), categoryLp());
+                "Google Account, AI Providers and default AI"), categoryLp());
         categories.addView(settingsCategoryCard(SECTION_VOICE, "Voice, context & permissions",
                 "Voice Beta, screen context and capabilities"), categoryLp());
         categories.addView(settingsCategoryCard(SECTION_DATA, "Personalization & data",
@@ -605,7 +606,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
 
     private String sectionDescription(String section) {
         if (SECTION_ASSISTANT.equals(section)) return "Set Orbit as your assistant and configure Side button and Quick Settings access.";
-        if (SECTION_AI.equals(section)) return "Choose and configure Orbit's active AI provider, manage your ChatGPT connection, and set default intelligence.";
+        if (SECTION_AI.equals(section)) return "Connect your Google Account, choose an AI provider, and set default intelligence.";
         if (SECTION_VOICE.equals(section)) return "Control Voice Beta, screen awareness and device permissions.";
         if (SECTION_DATA.equals(section)) return "Manage weather preferences and the local information Orbit uses to personalize and organize your assistant experience.";
         if (SECTION_DECK.equals(section)) return "Choose how Orbit Deck is reached and whether it may suggest shortcuts.";
@@ -916,9 +917,9 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                 12, UiKit.MUTED, false);
         googleAccountHelp.setPadding(0, UiKit.dp(this, 6), 0, UiKit.dp(this, 10));
         googleAccountCard.addView(googleAccountHelp);
-        Button googleAccountConnect = primaryButton("Sign in with Google");
-        googleAccountConnect.setOnClickListener(v -> connectGoogleAccount());
-        googleAccountCard.addView(googleAccountConnect, new LinearLayout.LayoutParams(
+        googleAccountConnectButton = primaryButton("Sign in with Google");
+        googleAccountConnectButton.setOnClickListener(v -> connectGoogleAccount());
+        googleAccountCard.addView(googleAccountConnectButton, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 46)));
         LinearLayout.LayoutParams googleAccountLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1718,24 +1719,48 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         DriveBackupWorkScheduler.disable(getApplicationContext());
         DriveBackupPassphraseStore.clear(getApplicationContext());
         DriveSessionStore.clear(getApplicationContext());
+        runOnUiThread(this::refreshGoogleAccountStatus);
     }
 
     private void refreshGoogleAccountStatus() {
         if (googleAccountStatus == null) return;
         GoogleAccountStore.Identity identity = GoogleAccountStore.load(this);
+        boolean hasSession = DriveSessionStore.load(this) != null;
         if (identity == null) {
             googleAccountStatus.setText("Google Account: not connected");
             googleAccountStatus.setTextColor(UiKit.TEXT);
+            if (googleAccountConnectButton != null) {
+                googleAccountConnectButton.setEnabled(true);
+                googleAccountConnectButton.setText("Sign in with Google");
+            }
             return;
         }
-        googleAccountStatus.setText("✓ Google Account linked\n" + identity.email);
-        googleAccountStatus.setTextColor(UiKit.SUCCESS);
+        googleAccountStatus.setText((hasSession ? "✓ Google Account connected" : "Google Account linked • reconnect required")
+                + "\n" + identity.email);
+        googleAccountStatus.setTextColor(hasSession ? UiKit.SUCCESS : UiKit.TEXT);
+        if (googleAccountConnectButton != null) {
+            googleAccountConnectButton.setEnabled(!hasSession);
+            googleAccountConnectButton.setText(hasSession ? "Google Account connected" : "Reconnect Google Account");
+        }
     }
 
     /** A single Google identity session shared by Drive status and future Google integrations. */
     private void connectGoogleAccount() {
         GoogleDriveIdentityAuth.requestIdToken(this, new GoogleDriveIdentityAuth.Callback() {
             @Override public void onToken(String idToken) {
+                GoogleAccountStore.Identity existing = GoogleAccountStore.load(SettingsActivity.this);
+                GoogleAccountStore.Identity incoming = GoogleAccountStore.decodeIdentity(idToken);
+                if (existing != null && incoming != null && !existing.subject.equals(incoming.subject)) {
+                    showOrbitMessageDialog("A different Google Account is already linked",
+                            "JARVIS is configured to use one Google Account. Disconnect the existing account before choosing another account.");
+                    return;
+                }
+                if (existing != null && incoming != null && existing.subject.equals(incoming.subject)
+                        && DriveSessionStore.load(SettingsActivity.this) != null) {
+                    refreshGoogleAccountStatus();
+                    Toast.makeText(SettingsActivity.this, "This Google Account is already connected.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 new Thread(() -> {
                     try {
                         DriveBackupApi api = driveBackupApi();
