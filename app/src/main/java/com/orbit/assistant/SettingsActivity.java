@@ -1335,57 +1335,6 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         dialog.show();
     }
 
-    /** The device-code fallback, unchanged: a one-time code entered on OpenAI's page. */
-    private void startCodeSignIn() {
-        if (chatGptStatus != null) {
-            chatGptStatus.setText("Starting secure ChatGPT sign-in…");
-            chatGptStatus.setTextColor(UiKit.TEXT);
-        }
-        ChatGptAuth.requestDeviceCode(this, new ChatGptAuth.StartCallback() {
-            @Override public void onSuccess(ChatGptAuth.DeviceCode code) {
-                runOnUiThread(() -> {
-                    if (canShowAuthResult()) showDeviceCode(code);
-                });
-                ChatGptAuth.completeDeviceCode(
-                        SettingsActivity.this, code, chatGptLoginCallback);
-            }
-            @Override public void onError(String message) {
-                runOnUiThread(() -> {
-                    if (!canShowAuthResult()) return;
-                    updateChatGptStatus();
-                    showOrbitMessageDialog("Could not start ChatGPT sign-in", message);
-                });
-            }
-        });
-    }
-
-    private boolean canShowAuthResult() {
-        return !isFinishing() && !isDestroyed();
-    }
-
-    private void showDeviceCode(ChatGptAuth.DeviceCode code) {
-        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-        if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("Orbit ChatGPT code", code.userCode));
-
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Sign in with ChatGPT")
-                .setMessage("Your one-time code is:\n\n" + code.userCode +
-                        "\n\nIt has been copied to your clipboard. Open OpenAI's sign-in page, sign into your normal ChatGPT account, and enter this code. Orbit will finish connecting automatically.")
-                .setPositiveButton("Open ChatGPT sign-in", (d, which) -> {
-                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(code.verificationUrl))); }
-                    catch (Exception e) { Toast.makeText(this, code.verificationUrl, Toast.LENGTH_LONG).show(); }
-                })
-                .setNeutralButton("Copy code", (d, which) -> {
-                    ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Orbit ChatGPT code", code.userCode));
-                    Toast.makeText(this, "Code copied", Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton("Close", null)
-                .create();
-        styleOrbitDialog(dialog, false);
-        dialog.show();
-    }
-
     private void showOrbitMessageDialog(String title, String message) {
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(title)
