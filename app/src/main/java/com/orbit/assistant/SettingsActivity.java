@@ -923,7 +923,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         LinearLayout.LayoutParams googleAccountLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         googleAccountLp.setMargins(0, 0, 0, UiKit.dp(this, 13));
-        accountCard.addView(googleAccountCard, googleAccountLp);
+        accountCard.addView(target(SettingsSearchIndex.KEY_GOOGLE_ACCOUNT, googleAccountCard), googleAccountLp);
 
         LinearLayout providersRow = new LinearLayout(this);
         providersRow.setGravity(Gravity.CENTER_VERTICAL);
