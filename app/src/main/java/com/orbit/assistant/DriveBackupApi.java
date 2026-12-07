@@ -63,10 +63,10 @@ public final class DriveBackupApi {
 
     String baseUrlForTest() { return baseUrl; }
 
-    /** Starts the separate Google Drive consent flow; opening the returned URL is a user action. */
-    public String beginGoogleDriveConsent(String googleIdToken) throws Exception {
-        requireToken(googleIdToken);
-        HttpURLConnection connection = open("/oauth/google/start", "GET", googleIdToken);
+    /** Starts Drive consent using the already verified Google ID token or its JARVIS session. */
+    public String beginGoogleDriveConsent(String googleIdentityOrSessionToken) throws Exception {
+        requireToken(googleIdentityOrSessionToken);
+        HttpURLConnection connection = open("/oauth/google/start", "GET", googleIdentityOrSessionToken);
         try {
             int status = connection.getResponseCode();
             if (status != HttpURLConnection.HTTP_MOVED_TEMP &&
