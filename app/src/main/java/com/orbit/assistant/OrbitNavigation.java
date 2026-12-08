@@ -93,6 +93,8 @@ public final class OrbitNavigation {
         put(NotificationsActivity.class, Policy.PREDICTIVE, "Notifications");
         put(SavedPlacesActivity.class, Policy.PREDICTIVE, "Saved places");
         put(RemindersActivity.class, Policy.PREDICTIVE, "Reminders");
+        // To-do edits persist as they are made; the screen has no unsaved editor state.
+        put(TodoActivity.class, Policy.PREDICTIVE, "To-do");
         put(RoutinesActivity.class, Policy.PREDICTIVE, "Routines");
         put(RoutineTemplatesActivity.class, Policy.PREDICTIVE, "Routine templates");
         put(RoutineTriggersActivity.class, Policy.PREDICTIVE, "Routine triggers");
