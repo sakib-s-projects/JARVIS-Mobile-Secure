@@ -310,7 +310,7 @@ public final class LocalReminderTodoRouter {
     }
 
     private static boolean isRejection(String s) {
-        String x = s.toLowerCase(Locale.ROOT).trim().replaceAll("[,،.!?।]+", " ");
+        String x = s.toLowerCase(Locale.ROOT).trim().replaceAll("[,،.!?।]+", " ").replaceAll("\\s+", " ").trim();
         return x.matches("(?:no|no thanks|cancel|never mind|nevermind|না|বাতিল|থাক|করো না|বাদ দাও)");
     }
 

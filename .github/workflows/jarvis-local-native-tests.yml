@@ -12,7 +12,7 @@ on:
       - 'gradle/**'
       - '.github/workflows/jarvis-local-native-tests.yml'
   pull_request:
-    branches: [ feature/jarvis-local-agent-2026-12-08 ]
+    branches: [ integration/jarvis-full-stack-0.8.5.2 ]
     paths:
       - 'app/**'
       - 'local/**'
