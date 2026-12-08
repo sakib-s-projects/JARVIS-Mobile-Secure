@@ -80,6 +80,27 @@ public final class EmptySchemaOneBackupRestoreTest {
         java.security.Security.removeProvider("AndroidKeyStore");
     }
 
+    @Test public void encryptedDriveRestorePreviewDoesNotModifyCurrentLocalData() throws Exception {
+        MemoryStore.add(context, MemoryStore.CATEGORY_PREFERENCE, "keep this local memory");
+        ConversationStore.save(context, "keep-this-chat", Arrays.asList(
+                new AssistantClient.History("user", "keep this local chat")));
+        String beforeMemories = MemoryStore.backupJson(context);
+        String beforeConversations = ConversationStore.backupJson(context);
+        char[] passphrase = "test-only-preview-passphrase".toCharArray();
+        try {
+            JSONObject envelope = DriveBackupCrypto.encrypt(
+                    BACKUP.getBytes(StandardCharsets.UTF_8), passphrase);
+            OrbitBackupManager.PreparedRestore prepared =
+                    OrbitBackupManager.prepareEncryptedRestore(envelope, passphrase);
+            assertTrue(prepared.confirmationMessage().contains("0 chats"));
+            assertTrue(prepared.confirmationMessage().contains("0 memories"));
+            assertEquals(beforeMemories, MemoryStore.backupJson(context));
+            assertEquals(beforeConversations, ConversationStore.backupJson(context));
+        } finally {
+            Arrays.fill(passphrase, Character.MIN_VALUE);
+        }
+    }
+
     @Test public void exportedFirstRunBackupImportsAndRestoresAsAnEmptySnapshot() throws Exception {
         MemoryStore.add(context, MemoryStore.CATEGORY_PREFERENCE, "temporary local memory");
         ConversationStore.save(context, "temporary-chat", Arrays.asList(
