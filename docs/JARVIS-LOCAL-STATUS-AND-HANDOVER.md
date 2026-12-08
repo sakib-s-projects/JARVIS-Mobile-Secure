@@ -231,3 +231,15 @@ Latest integration commits on `feature/jarvis-local-agent-2026-12-08`:
 - Added a Chat route to open the To-do Manager screen.
 - Generic `yes/okay` no longer commits pending Reminder/To-do writes; explicit `Confirm` is required.
 - Added parser/router unit tests. These changes still require the latest Native CI result and Android 10 device verification.
+
+
+### 2026-12-08 — Personal-use license policy and latest native fix
+- User clarified that JARVIS is for personal use only; there is no commercial-use plan.
+- Personal use does not override copyright or license conditions. MIT notices are retained; code with no verifiable license is not copied.
+- Added root `THIRD_PARTY_NOTICES.md` with the adapted Jude Julius Jarvis MIT attribution, exact upstream license file location, and explicit no-copy decisions for Sanna, Mukeshchandu Personal-AI-Assistant, and Eva.
+- Corrected the source decision record to name the actual `mukeshchandu/Personal-AI-Assistant` repository.
+- Latest native CI attempt on commit `2734cb032bf733e86497da06a208788b60811b78` failed because two call sites still used the old `isPasswordField` method name after it had been replaced by `isSensitiveField`. Both call sites have now been corrected.
+- Pending Accessibility text-entry approvals are now held in memory only (not plaintext SharedPreferences), with a two-minute expiry; this avoids persisting the exact text a user is asking JARVIS to type.
+- Commits for this correction: `13eba92f485563df5c1bc520f5b896dcb6104bf4`, `1f39b1845a0f2a01f1458dca84562bbfefec7aae`.
+- Native CI must be run against the final head after these documentation commits; no native pass is claimed until that run completes.
+- No APK was built; Integration/Main/Production and PR #24 remain untouched.
