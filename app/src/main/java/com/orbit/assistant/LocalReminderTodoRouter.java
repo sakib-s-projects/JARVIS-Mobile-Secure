@@ -55,11 +55,24 @@ public final class LocalReminderTodoRouter {
                 clearPending(app);
                 return new AssistantReply("Okay. I did not change your reminders or tasks.");
             }
+            if (isGenericYes(text)) {
+                return new AssistantReply("To avoid an accidental change, reply exactly “Confirm” or “Cancel”.");
+            }
             // A new explicit task command replaces an old unconfirmed preview. Ordinary chat
             // remains ordinary chat; the old preview expires after ten minutes.
             if (isReminderIntent(text) || isTodoIntent(text)) clearPending(app);
         }
 
+        if (isOpenTodoManager(text)) {
+            try {
+                android.content.Intent intent = new android.content.Intent(app, TodoActivity.class)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                app.startActivity(intent);
+                return new AssistantReply("Opening your on-device To-do Manager.");
+            } catch (Exception e) {
+                return new AssistantReply("I couldn't open the To-do Manager on this device.");
+            }
+        }
         if (isReminderList(text)) return listReminders(app);
         if (isTodoList(text)) return listTodos(app);
 
@@ -277,36 +290,58 @@ public final class LocalReminderTodoRouter {
     }
 
     private static boolean isReminderIntent(String s) {
-        String x = s.toLowerCase(Locale.ROOT);
+        String x = s.toLowerCase(Locale.ROOT).trim();
+        if (isConceptualQuestion(x)) return false;
         return x.contains("remind me") || x.contains("set a reminder")
                 || x.contains("reminder") || x.contains("রিমাইন্ডার")
                 || x.contains("মনে করিয়ে দাও") || x.contains("মনে করিয়ে দাও");
     }
 
     private static boolean isTodoIntent(String s) {
-        String x = s.toLowerCase(Locale.ROOT);
+        String x = s.toLowerCase(Locale.ROOT).trim();
+        if (isConceptualQuestion(x)) return false;
         return x.contains("to-do") || x.contains("todo") || x.contains("to do")
                 || x.contains("task") || x.contains("টুডু") || x.contains("টু-ডু")
                 || x.contains("কাজের তালিকা") || x.contains("টাস্ক");
     }
 
+    private static boolean isConceptualQuestion(String x) {
+        return x.matches("^(?:what|why|how|explain|define|কী|কি|কেন|কিভাবে|কাকে বলে)\\b.*");
+    }
+
     private static boolean isReminderList(String s) {
         String x = s.toLowerCase(Locale.ROOT);
         return x.matches(".*(?:show|list|view)\\s+(?:my\\s+)?reminders?.*")
+                || x.matches("what reminders do i have")
                 || x.contains("রিমাইন্ডার দেখাও") || x.contains("রিমাইন্ডারগুলো দেখাও")
                 || x.contains("আমার রিমাইন্ডার");
+    }
+
+    private static boolean isOpenTodoManager(String s) {
+        String x = s.toLowerCase(Locale.ROOT).trim();
+        return x.matches("(?:open|launch|show) (?:my )?(?:to-?do|task) manager")
+                || x.equals("open my tasks")
+                || x.contains("টুডু ম্যানেজার খোলো")
+                || x.contains("কাজের তালিকা খুলে দাও");
     }
 
     private static boolean isTodoList(String s) {
         String x = s.toLowerCase(Locale.ROOT);
         return x.matches(".*(?:show|list|view)\\s+(?:my\\s+)?(?:to-?dos?|tasks).*")
+                || x.matches("what (?:tasks|to-dos) do i have")
                 || x.contains("কাজের তালিকা দেখাও") || x.contains("আমার টুডু")
                 || x.contains("টাস্কগুলো দেখাও") || x.contains("টু-ডু দেখাও");
     }
 
     private static boolean isConfirmation(String s) {
         String x = s.toLowerCase(Locale.ROOT).trim().replaceAll("[,،.!?।]+", " ").replaceAll("\\s+", " ").trim();
-        return x.matches("(?:yes|yes please|confirm|confirm it|do it|save it|okay|ok|হ্যাঁ|জি|ঠিক আছে|সেট করো|যোগ করো|নিশ্চিত করো|হ্যাঁ সেট করো|হ্যাঁ যোগ করো)");
+        return x.matches("(?:confirm|confirm it|save it|do it|হ্যাঁ সেট করো|হ্যাঁ যোগ করো|নিশ্চিত করো|সেট করো|যোগ করো)");
+    }
+
+    private static boolean isGenericYes(String s) {
+        String x = s.toLowerCase(Locale.ROOT).trim().replaceAll("[,،.!?।]+", " ")
+                .replaceAll("\\s+", " ").trim();
+        return x.matches("(?:yes|yes please|okay|ok|জি|হ্যাঁ|ঠিক আছে)");
     }
 
     private static boolean isRejection(String s) {

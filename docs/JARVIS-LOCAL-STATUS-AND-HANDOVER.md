@@ -221,3 +221,13 @@ Latest integration commits on `feature/jarvis-local-agent-2026-12-08`:
 - Run `48096960037` (commit `037d813ffb43e8ee5917c44f43ced25482c92693`) failed at Java compilation because the newly ported To-do screen referenced the private `ReminderStore.MAX_ITEMS` limit.
 - Corrected by exposing the existing 100-item cap as a public constant; the cap and stored data behavior are unchanged.
 - Re-run native tests/compilation on the next commit before claiming success.
+
+
+### Accessibility chat bridge and confirmation hardening (added after initial native CI run)
+- Added `AccessibilityCommandRouter` ahead of provider routing for explicit screen-read, tap, long-press, scroll and type commands.
+- Screen content is returned locally and never sent to a provider by this route.
+- Typing always shows the exact text and requires the dedicated phrase `Confirm screen action`; sensitive taps also require that phrase. This confirmation is separate from Reminder/To-do confirmations.
+- Added credential-field filtering for password, passcode, OTP, verification/security code and PIN labels; these windows are withheld from screen reading.
+- Added a Chat route to open the To-do Manager screen.
+- Generic `yes/okay` no longer commits pending Reminder/To-do writes; explicit `Confirm` is required.
+- Added parser/router unit tests. These changes still require the latest Native CI result and Android 10 device verification.

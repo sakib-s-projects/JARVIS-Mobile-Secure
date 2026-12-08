@@ -74,7 +74,7 @@ public final class LocalReminderTodoRouterTest {
         AssistantReply preview = LocalReminderTodoRouter.tryHandle(context, "complete task pour slab");
         assertTrue(preview.text.contains("Please confirm"));
         assertFalse(TodoStore.list(context).get(0).completed);
-        LocalReminderTodoRouter.tryHandle(context, "yes");
+        LocalReminderTodoRouter.tryHandle(context, "confirm");
         assertTrue(TodoStore.list(context).get(0).completed);
     }
 
@@ -95,6 +95,18 @@ public final class LocalReminderTodoRouterTest {
         assertEquals("check drawings", TodoStore.list(context).get(0).title);
         LocalReminderTodoRouter.tryHandle(context, "confirm");
         assertEquals("review revised drawings", TodoStore.list(context).get(0).title);
+    }
+
+    @Test public void genericYesDoesNotCommitPendingTask() {
+        LocalReminderTodoRouter.tryHandle(context, "create task check site gate");
+        AssistantReply reply = LocalReminderTodoRouter.tryHandle(context, "yes");
+        assertTrue(reply.text.contains("reply exactly"));
+        assertTrue(TodoStore.list(context).isEmpty());
+    }
+
+    @Test public void conceptualQuestionsAreNotMistakenForTaskCommands() {
+        assertNull(LocalReminderTodoRouter.tryHandle(context, "What is a reminder?"));
+        assertNull(LocalReminderTodoRouter.tryHandle(context, "What is a task?"));
     }
 
     @Test public void listCommandsAreLocal() {

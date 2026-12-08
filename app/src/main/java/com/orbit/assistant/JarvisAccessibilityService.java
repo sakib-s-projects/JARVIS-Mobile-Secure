@@ -52,6 +52,8 @@ public final class JarvisAccessibilityService extends AccessibilityService {
     private static final int MAX_SENSITIVE_SCAN_NODES = 3000;
     private static final Pattern SENSITIVE_ACTION = Pattern.compile(
             "(?i)\\b(send|submit|delete|remove|pay|purchase|transfer|call|order|confirm)\\b");
+    private static final Pattern PRIVATE_FIELD_HINT = Pattern.compile(
+            "(?i)\\b(password|passcode|otp|one[- ]time(?: password| code)?|verification code|security code|pin)\\b");
 
     private static volatile JarvisAccessibilityService instance;
     private final Map<Integer, AccessibilityNodeInfo> nodes = new LinkedHashMap<>();
@@ -157,15 +159,24 @@ public final class JarvisAccessibilityService extends AccessibilityService {
                 if (isSensitiveAction(targetLabel) && !userConfirmed) {
                     return "This control may send, submit, delete, purchase, call or confirm something. Explicit user approval is required.";
                 }
-                if (target != null && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return "Tap action sent.";
+                if (target != null) {
+                    try {
+                        if (target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return "Tap action sent.";
+                    } finally {
+                        target.recycle();
+                    }
+                }
                 return "This element could not be tapped through Accessibility.";
             }
             case "long_click": {
                 AccessibilityNodeInfo target = longClickableAncestor(node);
-                if (target == null || !target.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)) {
-                    return "This element does not support a long press.";
+                if (target == null) return "This element does not support a long press.";
+                try {
+                    return target.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)
+                            ? "Long press action sent." : "This element does not support a long press.";
+                } finally {
+                    target.recycle();
                 }
-                return "Long press action sent.";
             }
             case "scroll_forward":
                 return node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
@@ -178,7 +189,7 @@ public final class JarvisAccessibilityService extends AccessibilityService {
                         ? "Element focused." : "Could not focus this element.";
             case "type": {
                 if (!userConfirmed) return "Typing requires explicit approval of the exact text.";
-                if (!node.isEditable() || isPasswordField(node)) {
+                if (!node.isEditable() || isSensitiveField(node)) {
                     return "Typing is blocked for this element. It may be protected or not editable.";
                 }
                 if (value == null || value.length() > 2000) return "Text is missing or exceeds the 2,000 character limit.";
@@ -220,6 +231,13 @@ public final class JarvisAccessibilityService extends AccessibilityService {
             case "recents": return performGlobalAction(GLOBAL_ACTION_RECENTS) ? "Recents action sent." : "Recents action failed.";
             default: return "Unsupported global action.";
         }
+    }
+
+    /** Returns only the label of a visible element from the latest screen snapshot. */
+    public synchronized String labelOf(int id) {
+        AccessibilityNodeInfo node = nodes.get(id);
+        if (node == null || !node.refresh() || !node.isVisibleToUser()) return "";
+        return nodeLabel(node);
     }
 
     public String getLastForegroundPackage() {
@@ -292,9 +310,15 @@ public final class JarvisAccessibilityService extends AccessibilityService {
         return false;
     }
 
-    private static boolean isPasswordField(AccessibilityNodeInfo node) {
+    private static boolean isSensitiveField(AccessibilityNodeInfo node) {
         if (node == null) return true;
         if (node.isPassword()) return true;
+        String hint = node.getText() == null ? "" : node.getText().toString();
+        CharSequence description = node.getContentDescription();
+        if (description != null) hint += " " + description;
+        if (Build.VERSION.SDK_INT >= 26 && node.getHintText() != null) hint += " " + node.getHintText();
+        if (node.getViewIdResourceName() != null) hint += " " + node.getViewIdResourceName();
+        if (PRIVATE_FIELD_HINT.matcher(hint).find()) return true;
         int inputType = node.getInputType();
         int cls = inputType & InputType.TYPE_MASK_CLASS;
         int variation = inputType & InputType.TYPE_MASK_VARIATION;

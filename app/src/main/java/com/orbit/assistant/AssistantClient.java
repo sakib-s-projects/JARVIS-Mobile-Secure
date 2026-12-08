@@ -432,6 +432,15 @@ public final class AssistantClient {
             return;
         }
 
+        // Explicit screen-read and Accessibility actions stay on-device. This router never
+        // forwards screen content or action requests to a provider.
+        AssistantReply accessibility = AccessibilityCommandRouter.tryHandle(context, prompt);
+        if (accessibility != null) {
+            DiagnosticStore.recordUtilityRoute(context, "local-accessibility");
+            cb.onSuccess(accessibility);
+            return;
+        }
+
         // Obvious phone commands stay instant and offline regardless of AI provider.
         AssistantReply local = LocalCommandRouter.tryHandle(context, prompt);
         if (local != null) {
