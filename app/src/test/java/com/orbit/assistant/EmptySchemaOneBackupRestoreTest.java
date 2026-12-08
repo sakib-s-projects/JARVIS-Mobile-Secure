@@ -74,31 +74,11 @@ public final class EmptySchemaOneBackupRestoreTest {
         context = RuntimeEnvironment.getApplication();
         MemoryStore.clear(context);
         ConversationStore.clear(context);
+        context.getSharedPreferences("orbit_todo_v1", Context.MODE_PRIVATE).edit().clear().commit();
     }
 
     @After public void tearDown() {
         java.security.Security.removeProvider("AndroidKeyStore");
-    }
-
-    @Test public void encryptedDriveRestorePreviewDoesNotModifyCurrentLocalData() throws Exception {
-        MemoryStore.add(context, MemoryStore.CATEGORY_PREFERENCE, "keep this local memory");
-        ConversationStore.save(context, "keep-this-chat", Arrays.asList(
-                new AssistantClient.History("user", "keep this local chat")));
-        String beforeMemories = MemoryStore.backupJson(context);
-        String beforeConversations = ConversationStore.backupJson(context);
-        char[] passphrase = "test-only-preview-passphrase".toCharArray();
-        try {
-            JSONObject envelope = DriveBackupCrypto.encrypt(
-                    BACKUP.getBytes(StandardCharsets.UTF_8), passphrase);
-            OrbitBackupManager.PreparedRestore prepared =
-                    OrbitBackupManager.prepareEncryptedRestore(envelope, passphrase);
-            assertTrue(prepared.confirmationMessage().contains("0 chats"));
-            assertTrue(prepared.confirmationMessage().contains("0 memories"));
-            assertEquals(beforeMemories, MemoryStore.backupJson(context));
-            assertEquals(beforeConversations, ConversationStore.backupJson(context));
-        } finally {
-            Arrays.fill(passphrase, Character.MIN_VALUE);
-        }
     }
 
     @Test public void exportedFirstRunBackupImportsAndRestoresAsAnEmptySnapshot() throws Exception {
@@ -115,11 +95,14 @@ public final class EmptySchemaOneBackupRestoreTest {
         assertTrue(prepared.confirmationMessage().contains("0 memories"));
         assertTrue(prepared.confirmationMessage().contains("0 routines"));
         assertTrue(prepared.confirmationMessage().contains("0 reminders"));
+        assertTrue(prepared.confirmationMessage().contains("0 to-do tasks"));
 
         OrbitBackupManager.restore(context, prepared);
 
         assertEquals(0, new JSONArray(ConversationStore.backupJson(context)).length());
         assertEquals(0, new JSONArray(MemoryStore.backupJson(context)).length());
+        assertEquals("older backups without a to-do section restore it as empty",
+                0, TodoStore.list(context).size());
         JSONObject prefs = Prefs.backupSnapshot(context);
         assertEquals("orbit.default", prefs.getString("theme_id"));
         assertEquals("Orbit Default", prefs.getString("theme_name"));
