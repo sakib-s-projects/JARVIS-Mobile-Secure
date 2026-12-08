@@ -248,3 +248,12 @@ Detailed model-card, license, runtime, memory and evaluation findings: [JARVIS-S
 6. Route every model-produced action through existing JARVIS policy, exact preview and explicit user approval.
 
 Status: RESEARCH ONLY. No model file or runtime has been downloaded or added. Physical-device validation is required; no claim of Android 10 support is made from flagship benchmarks.
+
+## 12. Offline model benchmark preparation
+
+The runtime-independent test pack is now available under [docs/benchmarks](benchmarks/README.md):
+- 20 text cases across Bengali, English and code-switch.
+- 10 vision image categories; test images are supplied locally by the tester and are not committed.
+- CSV results template and provisional memory, latency, stability and safety gates.
+
+This is preparation only. No model has been run, no model weights/runtime added, and no physical-device test completed. Next gate is to verify model/runtime API-29 and ARM64 compatibility, then execute on the actual 4 GB Android 10 phone. Do not change the existing MediaPipe Local component until evidence supports it.
