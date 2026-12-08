@@ -3,7 +3,7 @@
 Review date: 2026-12-08
 Repository: `sakib-s-projects/JARVIS-Mobile-Secure`
 Branch: `feature/jarvis-local-agent-2026-12-08`
-Scope: documentation-only follow-up to the static runtime review.
+Scope: compatibility research plus an isolated, non-packaging Gradle smoke harness.
 
 ## New findings
 
@@ -12,7 +12,7 @@ Scope: documentation-only follow-up to the static runtime review.
 - The official LiteRT-LM repository lists v0.20.1, released 2026-12-03, as the newest release visible during this review.
 - The official Android guide describes the Android/JVM API as a **Kotlin API**. It documents `Engine`, `Conversation`, synchronous `sendMessage`, and callback-based `sendMessageAsync`; the Flow overload is Kotlin-coroutine based.
 - The project README lists stable language APIs as Kotlin, C++, and Python; Swift and JavaScript are preview/community routes. It does not list a stable Java API.
-- Java can often interoperate with JVM bytecode, but that alone does not prove that the Kotlin-first Android AAR can be cleanly consumed from this Java-only Android project without Kotlin runtime/compiler/plugin constraints. No Java adapter was compiled here.
+- Java can often interoperate with JVM bytecode, but that alone does not prove that the Kotlin-first Android AAR can be cleanly consumed from this Java-only Android project without Kotlin runtime/compiler/plugin constraints. A Java API-surface probe is now present in the isolated harness; compilation is pending a verified Actions run.
 - The Android Developers sample skill explicitly states that the **0.18.0** Android AAR declares minSdk 24. JARVIS minSdk 29 is above that declared floor. The current 0.20.1 AAR's exact manifest minSdk and transitive dependency requirements have not been independently inspected; do not generalize the 0.18.0 metadata to every later release.
 - Do not use `latest.release` in a reproducible JARVIS build. A future isolated test must pin an exact version (initial candidate: 0.20.1), inspect the resolved AAR manifest/POM and native ABIs, and record artifact hashes.
 
@@ -50,7 +50,7 @@ Scope: documentation-only follow-up to the static runtime review.
 
 ## Next safe engineering step
 
-Prepare a throwaway compatibility-only Gradle smoke-test module on the experimental branch. It must:
+The isolated compatibility-only Gradle smoke-test module has been prepared on the experimental branch. It is configured to:
 1. Keep the dependency out of `:app` and the existing `:local` component.
 2. Pin LiteRT-LM 0.20.1 (never `latest.release`).
 3. Inspect the resolved AAR manifest, POM/transitives, native library ABI list, and minimum SDK.
@@ -58,7 +58,7 @@ Prepare a throwaway compatibility-only Gradle smoke-test module on the experimen
 5. Run dependency resolution and Java compilation only; do not assemble/package an APK, install anything, or alter existing JARVIS features.
 6. Stop and report any Kotlin metadata/runtime conflict rather than adding plugins or upgrading project-wide Kotlin/AGP versions without review.
 
-No test harness or dependency was added as part of this addendum. This is the proposed next test boundary, not a claimed test result.
+The harness and pinned dependency declaration have been added only under tools/litertlm-smoke; they are not included in the root project and do not affect :app or :local. The workflow has not yet produced a verifiable run. Dependency resolution, AAR inspection, and Java compilation remain PENDING, not PASS.
 
 ## Sources
 
@@ -76,3 +76,13 @@ No test harness or dependency was added as part of this addendum. This is the pr
 - No app source, Reminder, To-do, Routine, Memory, Smart Vault, Accessibility, or MediaPipe Local implementation was changed.
 - No APK was built or installed; no emulator/handset inference test was run.
 - No merge, release, or production deployment was performed.
+
+
+## Harness implementation record
+
+- Isolated project: `tools/litertlm-smoke/`; not included by root settings.
+- Pinned dependency: `com.google.ai.edge.litertlm:litertlm-android:0.20.1`.
+- Java API surface probe: `LiteRtLmJavaApiProbe.java`; compile-only, reflection-based report, no model load.
+- Workflow: `.github/workflows/litertlm-android-smoke.yml`; compile task and AAR inspection only, no APK packaging.
+- Workflow commit: `969a316023c52ed1af49ce237fd3b8b46fb060da`.
+- Last checked: no associated push workflow run or commit status returned. All test outcomes are pending.
