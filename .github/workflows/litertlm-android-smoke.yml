@@ -1,0 +1,45 @@
+name: LiteRT-LM Android compatibility smoke
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/jarvis-local-agent-2026-12-08
+    paths:
+      - 'tools/litertlm-smoke/**'
+      - '.github/workflows/litertlm-android-smoke.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-and-java-compile:
+    name: Resolve pinned AAR and compile Java API probe (no APK)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install compile SDK
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Resolve dependencies and compile Java probe only
+        run: |
+          ./gradlew -p tools/litertlm-smoke --no-daemon clean compileDebugJavaWithJavac inspectLiteRtLmAar dependencies --configuration debugCompileClasspath
+
+      - name: Upload Gradle dependency report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: litertlm-android-smoke-dependency-report
+          path: tools/litertlm-smoke/build/reports/
+          if-no-files-found: ignore
