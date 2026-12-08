@@ -60,3 +60,20 @@ This is the append-only evidence log for `feature/jarvis-local-agent-2026-12-08`
 
 
 - Native CI run #14, run ID 48107948198, is running against code/test commit cad21df3911a99b8e16c0d04ef4209e4dc331b96. SDK setup and Gradle setup completed; app/local unit-test task is still in progress at last check. No pass/fail conclusion is available yet. The latest feature-branch HEAD also includes subsequent documentation-only updates; no app/local code changed after the tested code commit.
+
+
+## 2026-12-08 — Compact offline text/VLM research and native CI verification
+
+- Native workflow run #14: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48107948198
+  - Tested code/test commit: `cad21df3911a99b8e16c0d04ef4209e4dc331b96`.
+  - Job `Native unit tests and Java compilation (no APK)` completed with conclusion `success`.
+  - Verified steps: `:app:testDebugUnitTest :local:testDebugUnitTest` succeeded; `:app:compileDebugJavaWithJavac :local:compileDebugJavaWithJavac` succeeded. Both Gradle tasks reported BUILD SUCCESSFUL. No test-count claim is made because the captured job log did not print a count.
+  - This run does not build/package an APK and does not validate Android 10 physical-device behavior.
+  - Subsequent changes in this entry are documentation-only; no app/local code was changed after the tested code commit.
+- Researched Qwen3-0.6B LiteRT INT4 (328 MiB artifact), FunctionGemma-270M, LFM2.5-350M, VisionPsy-Nano-460M-Flash, SmolVLM2-500M LiteRT-LM, and LFM2.5-VL-450M. Exact model/runtime links, licenses, measured memory, Android compatibility caveats and test plan are in `docs/JARVIS-SMALL-OFFLINE-MODEL-AND-VISION-RESEARCH.md`.
+- Important correction to the initial VisionPsy assumption: its GGUF distribution explicitly requires both text GGUF and SigLIP2 `mmproj` GGUF and identifies a patched llama.cpp fork (not stock upstream). It is English-declared, so Bengali VQA is not established. Q4_K_M total download is about 393 MB.
+- Qwen3's small 328 MiB INT4 file is not a low-RAM guarantee: its model card reports about 1.9 GiB peak RSS on a Pixel 8a under a long-prompt benchmark. Do not infer suitability for the target 4 GB phone from parameter count/file size.
+- SmolVLM2 has a more direct LiteRT-LM Android path and Apache-2.0 license, but its published Android benchmark is on Galaxy S26 / Android 16 with about 0.90 GB CPU process peak; not proof for Android 10.
+- No model weights were downloaded, no inference runtime/dependency added, and no JARVIS source implementation changed. Existing MediaPipe Local component and Smart Vault remain untouched.
+- Decision: Qwen3-0.6B is the first text benchmark candidate; VisionPsy Flash is a VLM research candidate, with SmolVLM2 as the LiteRT Android comparison and LFM2.5-VL as a low-RAM/license-review comparator. All remain RESEARCH ONLY pending target-device/API-29, Bengali, memory, latency, thermal and battery tests.
+- No APK build/install/release, no merge, no production deployment, and no protected-branch changes.
