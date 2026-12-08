@@ -215,3 +215,9 @@ Latest integration commits on `feature/jarvis-local-agent-2026-12-08`:
 - Fix every compile/test failure before claiming native integration passes.
 - Physical Android 10 testing is still required for Accessibility settings, screen reading/actions, To-do UI, reminder alarms, and offline provider isolation.
 - Do not build an APK, merge, publish or touch Main/Production under the current scope.
+
+
+### Native CI finding and correction
+- Run `48096960037` (commit `037d813ffb43e8ee5917c44f43ced25482c92693`) failed at Java compilation because the newly ported To-do screen referenced the private `ReminderStore.MAX_ITEMS` limit.
+- Corrected by exposing the existing 100-item cap as a public constant; the cap and stored data behavior are unchanged.
+- Re-run native tests/compilation on the next commit before claiming success.
