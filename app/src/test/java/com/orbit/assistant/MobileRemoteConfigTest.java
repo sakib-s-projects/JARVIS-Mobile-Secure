@@ -56,10 +56,11 @@ public class MobileRemoteConfigTest {
                 "jarvis_mobile_remote_config", android.content.Context.MODE_PRIVATE);
         prefs.edit().putString("verified_payload", liveSignedFixture().toString()).commit();
 
-        assertFalse(MobileRemoteConfig.getBoolean(context, "maintenanceNoticeEnabled", true));
-        assertFalse(MobileRemoteConfig.getBoolean(context, "remoteConfigStatusVisible", true));
-        assertTrue(MobileRemoteConfig.getBoolean(context, "fallbackAllowed", false));
-        assertTrue(MobileRemoteConfig.getBoolean(context, "unknownRemoteKey", true));
+        long now = 1795970400000L;
+        assertFalse(MobileRemoteConfig.getBoolean(context, "maintenanceNoticeEnabled", true, now));
+        assertFalse(MobileRemoteConfig.getBoolean(context, "remoteConfigStatusVisible", true, now));
+        assertTrue(MobileRemoteConfig.getBoolean(context, "fallbackAllowed", false, now));
+        assertTrue(MobileRemoteConfig.getBoolean(context, "unknownRemoteKey", true, now));
     }
 
     @Test public void statusSummaryReportsOnlyVerifiedConfigVersion() throws Exception {
@@ -68,7 +69,7 @@ public class MobileRemoteConfigTest {
                 "jarvis_mobile_remote_config", android.content.Context.MODE_PRIVATE);
         prefs.edit().putString("verified_payload", liveSignedFixture().toString()).commit();
         assertEquals("Signed remote configuration verified (v1)",
-                MobileRemoteConfig.getStatusSummary(context));
+                MobileRemoteConfig.getStatusSummary(context, 1795970400000L));
         prefs.edit().clear().commit();
         assertEquals("Built-in defaults active", MobileRemoteConfig.getStatusSummary(context));
     }
