@@ -100,3 +100,17 @@ This is the append-only evidence log for `feature/jarvis-local-agent-2026-12-08`
 - SmolVLM2-500M remains the preferred VLM comparison candidate for an isolated LiteRT-LM experiment, not approved for JARVIS integration; published Android measurements are Android 16 / Galaxy S26 only.
 - LFM2.5-VL-450M remains secondary pending exact license review.
 - No dependencies, runtimes, model weights, app source, or APKs were changed/built. No model inference, emulator, or handset test occurred. Existing JARVIS features and MediaPipe Local remain untouched; no merge or Production change.
+ 
+
+## 2026-12-08 — Isolated LiteRT-LM Android smoke harness prepared
+
+- Added standalone Gradle project under `tools/litertlm-smoke/`; it is not included from the root `settings.gradle` and is not a dependency of `:app` or `:local`.
+- Pinned `com.google.ai.edge.litertlm:litertlm-android:0.20.1`; no dynamic `latest.release`.
+- Added a Java compile-time API surface probe referencing Engine, EngineConfig, Conversation, Message and MessageCallback. It uses reflection to report public methods/constructors rather than assuming Kotlin default-argument overloads are Java-callable. It does not initialize the runtime or load model weights.
+- Added `inspectLiteRtLmAar` Gradle task to report AAR byte size and packaged `jni/**` entries, plus a workflow to resolve dependencies and run `compileDebugJavaWithJavac` only.
+- Workflow file: `.github/workflows/litertlm-android-smoke.yml`.
+- Latest commit: `969a316023c52ed1af49ce237fd3b8b46fb060da`.
+- Verification status at handover: GitHub connector returned no workflow runs and no commit status for this SHA. Therefore dependency resolution, AAR inspection, and Java compilation are **PENDING / NOT VERIFIED**. Do not mark this harness green.
+- The workflow command deliberately does not call `assemble`, `bundle`, or any APK packaging task. No install or device inference is attempted.
+- No root settings, app/local Gradle file, existing feature source, Reminder/To-do/Routine/Memory/Smart Vault/Accessibility implementation, Integration branch, or PR merge state was changed.
+- Next: inspect the workflow run if it appears; fix only isolated harness issues. If the action is not auto-triggered, use the repository Actions UI to run “LiteRT-LM Android compatibility smoke” manually. Do not upgrade Kotlin/AGP or add a Kotlin plugin project-wide as a workaround.
