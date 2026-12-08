@@ -169,7 +169,7 @@ function driveQuery() {
 }
 async function drivePut(access, bytes) {
   const list=await fetch("https://www.googleapis.com/drive/v3/files?q="+encodeURIComponent(driveQuery())+"&fields=files(id,name)",{headers:{authorization:"Bearer "+access}});
-  if(!list.ok) throw new Error("DRIVE_LIST_FAILED");
+  if(!list.ok) throw new Error("DRIVE_LIST_FAILED_"+list.status);
   const files=(await list.json()).files||[];
   const metadata={name:DRIVE_FILE_NAME,mimeType:"application/octet-stream",appProperties:{jarvisBackup:"v1"}};
   const boundary="jarvis_"+crypto.randomUUID();
@@ -178,24 +178,26 @@ async function drivePut(access, bytes) {
   const body=new Uint8Array(prefix.length+bytes.length+suffix.length); body.set(prefix); body.set(bytes,prefix.length); body.set(suffix,prefix.length+bytes.length);
   const id=files[0]?.id, url=id?"https://www.googleapis.com/upload/drive/v3/files/"+encodeURIComponent(id)+"?uploadType=multipart":"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart";
   const r=await fetch(url,{method:id?"PATCH":"POST",headers:{authorization:"Bearer "+access,"content-type":"multipart/related; boundary="+boundary},body});
-  if(!r.ok) throw new Error("DRIVE_UPLOAD_FAILED");
+  if(!r.ok) throw new Error("DRIVE_UPLOAD_FAILED_"+r.status);
   return r.json();
 }
 async function driveGet(access) {
   const list=await fetch("https://www.googleapis.com/drive/v3/files?q="+encodeURIComponent(driveQuery())+"&fields=files(id)",{headers:{authorization:"Bearer "+access}});
-  if(!list.ok) throw new Error("DRIVE_LIST_FAILED");
+  if(!list.ok) throw new Error("DRIVE_LIST_FAILED_"+list.status);
   const file=(await list.json()).files?.[0]; if(!file) return null;
   const r=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(file.id)+"?alt=media",{headers:{authorization:"Bearer "+access}});
-  if(!r.ok) throw new Error("DRIVE_DOWNLOAD_FAILED");
+  if(!r.ok) throw new Error("DRIVE_DOWNLOAD_FAILED_"+r.status);
   const bytes=await readLimitedResponse(r,MAX_ENVELOPE_BYTES);
   return bytes;
 }
 export default {
  async fetch(request,env) {
+  let stage="request";
   try {
    const u=new URL(request.url);
    if(u.pathname==="/health" && request.method==="GET") return json({status:"ok",service:"jarvis-drive-backup",stage:"staging"});
    if(u.pathname==="/oauth/google/callback" && request.method==="GET") return callback(request,env);
+   stage="identify";
    const user=await identify(request,env); if(!user) return json({error:"GOOGLE_IDENTITY_REQUIRED"},401);
    if(!env.DB) return json({error:"BACKUP_STORAGE_NOT_CONFIGURED"},503);
    await ensureUser(env.DB,user);
@@ -248,6 +250,7 @@ export default {
     return oauthStart(env,user);
    }
    if(u.pathname==="/v1/backup" && request.method==="PUT") {
+    stage="backup:check-drive-connection";
     const connection=await env.DB.prepare("SELECT encrypted_refresh_token FROM drive_users WHERE google_sub=?")
       .bind(user.sub).first();
     if(!connection?.encrypted_refresh_token)
@@ -266,9 +269,12 @@ export default {
       const iv=fromB64url(envelope.iv), salt=fromB64url(envelope.salt), cipher=fromB64url(envelope.ciphertext);
       if(iv.length!==12 || salt.length!==16 || cipher.length<16) return json({error:"BACKUP_ENVELOPE_INVALID"},400);
     } catch { return json({error:"BACKUP_ENVELOPE_INVALID"},400); }
+    stage="backup:refresh-google-access-token";
     const access=await accessToken(env,user.sub);
     if(!access) return json({error:"DRIVE_NOT_CONNECTED"},409);
+    stage="backup:upload-to-google-drive";
     await drivePut(access,bytes);
+    stage="backup:update-backup-timestamp";
     await env.DB.prepare("UPDATE drive_users SET last_sync_at=?,last_drive_backup_at=? WHERE google_sub=?")
       .bind(Date.now(),Date.now(),user.sub).run();
     return json({status:"backup_uploaded_to_google_drive"});
@@ -283,6 +289,9 @@ export default {
     return json({connected:!!row?.encrypted_refresh_token,lastSyncedAt:row?.last_sync_at||null,lastDriveBackupAt:row?.last_drive_backup_at||null});
    }
    return json({error:"NOT_FOUND"},404);
-  } catch(_e) { return json({error:"INTERNAL_ERROR"},500); }
+  } catch(_e) {
+   console.error("jarvis-drive-backup failure", {stage, message:typeof _e?.message==="string"?_e.message:"unknown"});
+   return json({error:"INTERNAL_ERROR"},500);
+  }
  },
 };
