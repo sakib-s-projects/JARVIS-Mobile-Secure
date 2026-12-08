@@ -183,3 +183,44 @@ The coordinator must not be a second chat brain or autonomous background agent. 
 - `docs/JARVIS-LOCAL-AGENT-WORKLOG.md`: append-only implementation and test evidence.
 - `docs/JARVIS-LOCAL-STATUS-AND-HANDOVER.md`: existing project handover; this roadmap supersedes stale statements where current source inspection proves they are outdated.
 - `docs/REPOSITORY-INTEGRATION-SOURCES.md` and `THIRD_PARTY_NOTICES.md`: external attribution/license record.
+
+
+## 10. EVA source review — what is already covered, what is missing, and what must not be duplicated
+
+Repository: https://github.com/x1watt/eva
+Reviewed revision: main tree c2cf522c5bfadc7988aa87f02b15d65f8ecb2b44 (2026-12-08 review).
+Reviewed files: root README.md, root LICENSE, models.json, Flutter model catalog/manager, document service, RAG index, voice service, package manifest, and native Cactus source layout.
+
+### EVA license and technical architecture
+
+- GitHub classifies EVA root license as Other / NOASSERTION; the checked-in root LICENSE is a Cactus Compute personal / educational / research / non-commercial grant for individual users (and separately defined qualifying organisations), not MIT or Apache-2.0. It requires retaining copyright and permission text. Commercial use outside the eligibility scope needs a separate Cactus license.
+- EVA is a Flutter application using Dart FFI to Cactus C++ inference libraries (libcactus.so), plus libzim for offline Wikipedia. It includes native CMake/C++ sources and prebuilt native libraries. Its model bundles are Cactus-transpiled bundles, not Android MediaPipe .task files.
+- EVA's root license does not automatically license every model, bundled native dependency, Flutter package, or third-party library. Each must be checked independently. The repo has a separate Apache-2.0 license for flutter/example/native/usearch; do not assume that covers Cactus or models.
+- No EVA source, Cactus binary, native library, model weight, or app code has been copied into JARVIS.
+
+### Feature-by-feature mapping
+
+| EVA capability | Current JARVIS equivalent | Assessment / decision |
+|---|---|---|
+| On-device LLM inference | Optional JARVIS Local component: MediaPipe GenAI, Qwen 2.5 1.5B chat + Qwen 2.5 0.5B action model, isolated in a separately signed component | FUNCTIONAL OVERLAP, different engine and models. Do not import Cactus as a second runtime without a measured reason. |
+| Small Cactus models (EVA catalogue includes LFM2.5-350M ~0.2 GB; other candidates such as FunctionGemma 270M and Qwen3 0.6B appear in model catalogue) | JARVIS current local models are Qwen2.5 .task exports; Smart Vault has a separate local embedding model | NOT A DROP-IN REPLACEMENT. Cactus bundles and MediaPipe .task exports are incompatible formats. Candidate models require exact model-card license, quantisation, Bengali quality, RAM and storage checks. |
+| Offline document search / RAG | Existing JARVIS Smart Vault: local item index, literal/BM25 ranking, optional local meaning vectors, Ask Vault; PDF/text attachment extraction and page-level PDF text indexing | SUBSTANTIAL OVERLAP; do not rebuild. Gap: EVA's general multi-format document library (PDF/Word/PowerPoint/Excel/EPUB) is broader than current JARVIS attachment/Vault path. Assess only missing formats and ingestion workflow later. |
+| Embeddings / semantic retrieval | JARVIS SmartVaultModel + SmartVaultEmbedder: Model2Vec potion-base-8M, MIT, ~30.46 MB, pure Java, hash-pinned; no native inference runtime | ALREADY COVERED for Smart Vault meaning search. EVA's Nomic embedding model / usearch stack is not needed unless a measured retrieval gap exists. |
+| Image understanding / VLM | JARVIS image attachment can decode an image; Smart Vault optionally performs on-device Latin OCR through ML Kit. Current local LLM does not consume image pixels. | NOT FULLY COVERED. OCR is not image understanding. EVA VLM candidates may be evaluated later, but no model/runtime is to be added until model license, Android 10 support, RAM, storage and offline tests pass. |
+| Speech-to-text | JARVIS manual mic uses Android SpeechRecognizer with device-installed recognition service | PARTIAL ONLY. Recognition language/offline availability depends on Android service and installed language packs; it is not a bundled guaranteed offline STT model. |
+| Text-to-speech | JARVIS uses Android TextToSpeech | PARTIAL ONLY. Offline voice availability depends on the installed TTS engine and voice data; no EVA TTS engine copied. |
+| Offline Wikipedia, maps, music library/player, photo gallery | No direct EVA port is planned in this Local Agent scope | OUT OF SCOPE for now; these are separate product features with substantial storage and permissions. |
+
+### Device constraints and why Cactus is not imported now
+
+The target phone is Android 10, 4 GB RAM, and has less than 2 GB free storage. EVA's smallest listed chat bundle is attractive in download size, but it depends on Cactus's C++/FFI runtime and Cactus bundle format; bringing that runtime alongside the already existing MediaPipe component would duplicate native inference stacks, increase app/package complexity, and require real-device performance and thermal testing. JARVIS's current 1.5B chat model itself is about 1.60 GB and its action model about 0.55 GB; those are optional component downloads and do not fit comfortably in the stated free-storage budget together. Do not download or bundle either model as part of CI.
+
+### EVA decision
+
+1. Do not replace Smart Vault with EVA RAG: JARVIS already has local PDF/text extraction, local indexing, OCR and optional MIT-licensed semantic retrieval.
+2. Do not replace JARVIS MediaPipe inference with Cactus in this phase: both provide on-device inference, but the runtime and model formats differ. Avoid dual-runtime bloat.
+3. Keep EVA's small-model catalog as a research candidate only. Before any trial, inspect the exact Hugging Face model card/license and the Cactus bundle/runtime terms; benchmark Bengali, tool JSON accuracy, cold start, peak RAM, thermal behavior and disk footprint.
+4. Treat local VLM and fully offline STT as genuine capability gaps, not already solved by STAR-BOT, Mika or DroidAgent.
+5. Keep all downloads user-initiated, size/sha256 pinned, cancellable, resumable, and stored outside the core APK. No always-listening microphone.
+
+No EVA code/model integration is included in this change. The source map is a capability comparison, not a claim that EVA functionality has been ported.
