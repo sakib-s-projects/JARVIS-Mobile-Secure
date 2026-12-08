@@ -54,3 +54,6 @@ This is the append-only evidence log for `feature/jarvis-local-agent-2026-12-08`
   - 6ab3d16302fbd6d55fc417ef0755d13166016baa: assert reply path does not use the separately protected accessibility service.
 - These are test/contract alignment fixes, not EVA integration. A new Native workflow run on the latest feature HEAD is required before calling them verified.
 - No APK build/install/release, no merge, no production deployment.
+
+
+- Additional static consistency check at branch HEAD a878fbb73dc9cccda4b8e6c6a8ecff9ff3cd94a8: all 46 app Activity classes are present in OrbitNavigation (46 classified, 0 missing, 0 stale); the 34 activities migrated to predictive/guarded navigation exactly match the 34 manifest opt-ins (0 missing, 0 unexpected). This is a source-level consistency check, not a substitute for the pending Robolectric CI run.
