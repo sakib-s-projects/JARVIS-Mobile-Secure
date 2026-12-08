@@ -86,3 +86,11 @@ The harness and pinned dependency declaration have been added only under tools/l
 - Workflow: `.github/workflows/litertlm-android-smoke.yml`; compile task and AAR inspection only, no APK packaging.
 - Workflow commit: `969a316023c52ed1af49ce237fd3b8b46fb060da`.
 - Last checked: no associated push workflow run or commit status returned. All test outcomes are pending.
+
+
+## CI attempt and correction
+
+- Run #1 failed before Gradle execution because the Android SDK setup action attempted to install obsolete package `tools`: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48116571751
+- Workflow corrected in commit `98f77cc20119e64d54af9664f4bd852884cecf59` to use the runner's preinstalled SDK, accept licenses, and install only Android 36 platform/build-tools.
+- Harness README added in `tools/litertlm-smoke/README.md`.
+- The failure was CI environment setup only. Dependency resolution, AAR manifest/transitive/ABI inspection, and Java compilation remain unverified. A corrected run has not yet appeared; no PASS is claimed.
