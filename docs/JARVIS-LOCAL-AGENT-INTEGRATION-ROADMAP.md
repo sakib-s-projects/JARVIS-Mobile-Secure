@@ -224,3 +224,27 @@ The target phone is Android 10, 4 GB RAM, and has less than 2 GB free storage. E
 5. Keep all downloads user-initiated, size/sha256 pinned, cancellable, resumable, and stored outside the core APK. No always-listening microphone.
 
 No EVA code/model integration is included in this change. The source map is a capability comparison, not a claim that EVA functionality has been ported.
+
+
+## 11. Small offline text model and VLM research (2026-12-08)
+
+Detailed model-card, license, runtime, memory and evaluation findings: [JARVIS-SMALL-OFFLINE-MODEL-AND-VISION-RESEARCH.md](JARVIS-SMALL-OFFLINE-MODEL-AND-VISION-RESEARCH.md).
+
+### Current shortlist and decision
+
+- **Text benchmark first:** Qwen3-0.6B INT4 LiteRT artifact (328 MiB, Apache-2.0). Qwen advertises 100+ languages, but Bengali/code-switch quality must be tested. Its published Pixel 8a peak RSS reaches about 1.9 GiB under a long prompt; the 4 GB target phone may not have enough headroom. No integration approval yet.
+- **VLM research lead:** VisionPsy-Nano-460M-Flash. CPU peak RSS reported around 750 MiB at 512x512 on newer phones; the Q4_K_M text file (289 MB) also requires a 104 MB SigLIP2 projector. Its GGUF distribution calls for a patched llama.cpp fork, and the model card declares English. Android 10 integration and Bengali visual QA remain unproven.
+- **Android/LiteRT comparator:** SmolVLM2-500M LiteRT-LM (about 363 MB, Apache-2.0), single-image VQA. Published 0.90 GB CPU peak is from Galaxy S26 / Android 16, not the target phone.
+- **Low-RAM comparator:** LFM2.5-VL-450M has published CPU peak around 0.5 GB on newer phones, but its separate `lfm-open-license-v1.0` terms need review before adoption.
+- FunctionGemma-270M remains a specialist function-calling candidate, not a general chat replacement; test only if strict tool JSON from Qwen is inadequate.
+
+### Hard gates before any model integration
+
+1. Do not add a second runtime or replace the existing MediaPipe Local component without a measured reason.
+2. Verify Android API 29 compatibility of the exact model artifact and runtime, including native ABI and Java/Kotlin interop.
+3. Benchmark on the actual target phone: peak RSS/PSS, cold load, response latency, tokens/sec, image preprocessing, thermal throttling, battery, storage and OOM recovery.
+4. Test Bengali, English and code-switching; VisionPsy is English-declared, so do not promise Bengali VQA.
+5. Keep model files outside APK/assets, user-initiated, size/hash checked, resumable/cancellable, and unloadable.
+6. Route every model-produced action through existing JARVIS policy, exact preview and explicit user approval.
+
+Status: RESEARCH ONLY. No model file or runtime has been downloaded or added. Physical-device validation is required; no claim of Android 10 support is made from flagship benchmarks.
