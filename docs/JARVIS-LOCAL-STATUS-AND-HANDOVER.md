@@ -243,3 +243,13 @@ Latest integration commits on `feature/jarvis-local-agent-2026-12-08`:
 - Commits for this correction: `13eba92f485563df5c1bc520f5b896dcb6104bf4`, `1f39b1845a0f2a01f1458dca84562bbfefec7aae`.
 - Native CI must be run against the final head after these documentation commits; no native pass is claimed until that run completes.
 - No APK was built; Integration/Main/Production and PR #24 remain untouched.
+
+
+## 2026-12-08 — Local Agent source-map refresh and handover correction
+The current source tree has since advanced beyond the earlier M2/M3 snapshot above. In particular, `TodoStore.java`, `TodoActivity.java`, `LocalReminderTodoRouter.java`, `MemoryStore.java`, `MemoryCommandRouter.java`, the Routine engine, `JarvisAccessibilityService.java`, and `AccessibilityCommandRouter.java` are present. The earlier statement that no To-do store/activity exists is stale; do not create a duplicate implementation.
+
+The authoritative source map, planned architecture, phase gates, external repository decisions and security invariants are now in [JARVIS-LOCAL-AGENT-INTEGRATION-ROADMAP.md](JARVIS-LOCAL-AGENT-INTEGRATION-ROADMAP.md). Append-only commits and test evidence are in [JARVIS-LOCAL-AGENT-WORKLOG.md](JARVIS-LOCAL-AGENT-WORKLOG.md).
+
+DroidAgent (MIT), Mika (Apache-2.0), and STAR-BOT (MIT) were source-reviewed. At this stage, no source code from those three repositories has been copied. Their selected architectural ideas and exclusions are documented in the roadmap. The existing Jude Julius Jarvis MIT-derived Accessibility adaptation remains attributed; To-do files originate from this project's own Candidate branch.
+
+Native workflow run #7 failed on two incorrect helper signatures in `AccessibilityCommandRouter.java`; both were corrected in commit `a1f01c8c412941df79c16f1245e635a5e4406ec8`. Native workflow run #8 was triggered on that corrective commit and is pending/being verified. Do not mark native checks complete until its final result is captured. No APK has been built.
