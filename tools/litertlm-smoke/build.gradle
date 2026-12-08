@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.library' version '8.10.1'
+}
+
+android {
+    namespace 'com.jarvis.smoke.litertlm'
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 29
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+configurations {
+    litertlmAarInspection
+}
+
+dependencies {
+    // Keep this dependency isolated from :app and :local. Pin an exact version.
+    implementation 'com.google.ai.edge.litertlm:litertlm-android:0.20.1'
+    litertlmAarInspection('com.google.ai.edge.litertlm:litertlm-android:0.20.1@aar') {
+        transitive = false
+    }
+}
+
+tasks.register('inspectLiteRtLmAar') {
+    group = 'verification'
+    description = 'Reports the pinned LiteRT-LM AAR size and packaged native ABIs.'
+    doLast {
+        def aar = configurations.litertlmAarInspection.singleFile
+        println "LiteRT-LM AAR: ${aar.name}"
+        println "AAR bytes: ${aar.length()}"
+        def entries = zipTree(aar).matching { include 'jni/**' }.files
+        def nativePaths = entries.collect { it.path.substring(it.path.indexOf('jni/')) }.sort()
+        println "Native library entries:"
+        nativePaths.each { println "  ${it}" }
+        if (nativePaths.isEmpty()) {
+            println '  (no jni/** entries in this AAR)'
+        }
+    }
+}
