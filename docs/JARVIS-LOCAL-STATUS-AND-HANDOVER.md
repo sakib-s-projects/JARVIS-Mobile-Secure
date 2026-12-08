@@ -253,3 +253,10 @@ The authoritative source map, planned architecture, phase gates, external reposi
 DroidAgent (MIT), Mika (Apache-2.0), and STAR-BOT (MIT) were source-reviewed. At this stage, no source code from those three repositories has been copied. Their selected architectural ideas and exclusions are documented in the roadmap. The existing Jude Julius Jarvis MIT-derived Accessibility adaptation remains attributed; To-do files originate from this project's own Candidate branch.
 
 Native workflow run #7 failed on two incorrect helper signatures in `AccessibilityCommandRouter.java`; both were corrected in commit `a1f01c8c412941df79c16f1245e635a5e4406ec8`. Native workflow run #8 was triggered on that corrective commit and is pending/being verified. Do not mark native checks complete until its final result is captured. No APK has been built.
+
+
+## 2026-12-08 — EVA capability comparison and regression fixes
+
+EVA was reviewed separately and is now mapped in [JARVIS-LOCAL-AGENT-INTEGRATION-ROADMAP.md](JARVIS-LOCAL-AGENT-INTEGRATION-ROADMAP.md). JARVIS already has substantial equivalents: MediaPipe GenAI in the optional Local component, Smart Vault local retrieval/PDF text extraction/OCR, and the MIT-licensed ~30 MB Model2Vec embedding model. These are not EVA code/runtime ports. Local VLM image reasoning and a guaranteed bundled offline STT model remain gaps; Android SpeechRecognizer and TextToSpeech depend on installed system services/voice data. EVA uses Cactus C++/FFI and a custom personal/non-commercial license; no EVA code, Cactus binary, or model weights have been copied.
+
+Native CI run #8 found 14 existing regression-test failures (10,164 executed, 42 skipped); Java compilation itself succeeded. The affected tests were updated to reflect the already-present protected JarvisAccessibilityService and TodoActivity predictive-navigation contract. A fresh Native CI run is pending on the latest feature-branch code. See [JARVIS-LOCAL-AGENT-WORKLOG.md](JARVIS-LOCAL-AGENT-WORKLOG.md) for exact commits and test evidence. No APK was built.
