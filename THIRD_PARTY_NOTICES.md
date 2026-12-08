@@ -23,3 +23,11 @@ The local Reminder/To-do router and To-do screen are JARVIS project code. The To
 ## Dependency and model scope
 
 This notice records the four reviewed repositories only. Android/Gradle dependencies and any future model weights have their own licenses and must be reviewed separately before adding, bundling, or redistributing them. No model weights from the reviewed repositories are included by this integration.
+
+
+## Additional repositories reviewed for JARVIS Local Agent — no code copied
+- [DroidAgent](https://github.com/muzhou07/DroidAgent) — MIT. Agent loop, tool policy and tool contract reviewed as architecture references only. No source copied; if future source is copied, retain its MIT copyright and license notice.
+- [Mika](https://github.com/wangzan101/Mika) — Apache-2.0. Skills import and encrypted-memory patterns reviewed only. No source copied; if future source is copied, include the Apache-2.0 license and applicable root NOTICE attribution.
+- [STAR-BOT](https://github.com/bismarkkoima/STAR-BOT) — MIT. Tool schemas, LLM bridge and dispatcher reviewed only. No source copied; if future source is copied, retain its MIT copyright/license and NOTICE attribution.
+
+The detailed review and the reasons for not importing their full frameworks, scripts, dispatchers, wake-word features or model runtimes are recorded in `docs/JARVIS-LOCAL-AGENT-INTEGRATION-ROADMAP.md`.
