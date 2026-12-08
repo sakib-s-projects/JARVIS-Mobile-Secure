@@ -158,3 +158,10 @@ https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/tree/feature/jarvis-loc
 - Read-only inspection of PR #24 Candidate found `TodoStore`, `TodoActivity`, and `ReminderCommandParser` with existing unit tests. This is a candidate reuse source only; PR #24 and its branch have not been changed.
 - Candidate `TodoStore` stores local tasks in SharedPreferences, supports up to 500 tasks, optional due times, completion and deletion. Candidate `TodoActivity` uses existing ReminderScheduler for due-time notifications. Porting these requires reconciling the Candidate/base differences and checking task-reminder cancellation/restore behavior.
 - Candidate `ReminderCommandParser` is conservative: it returns no parsed reminder if date/time/title are missing or ambiguous. A chat-level clarification state is still needed; a null parse must never trigger silent cloud fallback for a recognized Reminder intent.
+
+### CI tracking update — 2026-12-08
+- Chrome-only workflow run #6: `48090102300`, commit `f3eff824092f9937a9bf27e44dc7967e62f06dd2`.
+- Latest observed status at handover: `in_progress`; Chromium installation was complete and the Playwright test step was pending/running at the time of the last status read. Do not count any tests as passed until the run concludes.
+- Earlier runs #1–#5 were superseded/cancelled while the harness was being corrected; they are not passing test evidence.
+- Verified branch comparison: feature branch is 20 commits ahead of Integration, 0 behind; comparison reports only the 10 added JARVIS Local docs/web harness/workflow files. Integration remains unchanged.
+- No APK build workflow was triggered and no APK artifact was created.
