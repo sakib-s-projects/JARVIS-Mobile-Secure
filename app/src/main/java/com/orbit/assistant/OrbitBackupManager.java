@@ -66,8 +66,7 @@ public final class OrbitBackupManager {
                     data.optJSONArray("memories").length() + " memories, " +
                     data.optJSONArray("routines").length() + " routines and " +
                     optionalArray(data, "customCommands").length() + " Custom Commands, and " +
-                    data.optJSONArray("reminders").length() + " reminders and " +
-                    optionalArray(data, "todoTasks").length() + " to-do tasks, plus " +
+                    data.optJSONArray("reminders").length() + " reminders, plus " +
                     optionalArray(data, "extensions").length() + " extensions and " +
                     optionalArray(data, "vault").length() + " saved Vault items.\n\n" +
                     "Restoring will replace Orbit's backed-up local data on this device. " +
@@ -82,11 +81,29 @@ public final class OrbitBackupManager {
     }
 
     public static void exportTo(Context context, Uri uri) throws Exception {
+        byte[] bytes = createPortableBackupBytes(context);
+        try (OutputStream out = context.getContentResolver().openOutputStream(uri, "wt")) {
+            if (out == null) throw new IllegalStateException("Android could not open the selected file.");
+            out.write(bytes);
+            out.flush();
+        }
+    }
+
+    /** Creates the same validated full snapshot as local export, encrypted before it leaves memory. */
+    public static JSONObject createEncryptedBackup(Context context, char[] passphrase) throws Exception {
+        byte[] plaintext = createPortableBackupBytes(context);
+        try {
+            return DriveBackupCrypto.encrypt(plaintext, passphrase);
+        } finally {
+            java.util.Arrays.fill(plaintext, (byte) 0);
+        }
+    }
+
+    private static byte[] createPortableBackupBytes(Context context) throws Exception {
         JSONObject data = currentSnapshot(context);
         addPortableAttachments(context, data);
         addPortableVaultMedia(context, data);
         validateData(data);
-
         long now = System.currentTimeMillis();
         JSONObject root = new JSONObject()
                 .put("format", FORMAT)
@@ -97,12 +114,9 @@ public final class OrbitBackupManager {
                 .put("createdAtUtc", Instant.ofEpochMilli(now).toString())
                 .put("data", data);
         byte[] bytes = root.toString(2).getBytes(StandardCharsets.UTF_8);
-        if (bytes.length > MAX_BACKUP_BYTES) throw new IllegalStateException("Backup is too large to export safely.");
-        try (OutputStream out = context.getContentResolver().openOutputStream(uri, "wt")) {
-            if (out == null) throw new IllegalStateException("Android could not open the selected file.");
-            out.write(bytes);
-            out.flush();
-        }
+        if (bytes.length > MAX_BACKUP_BYTES)
+            throw new IllegalStateException("Backup is too large to encrypt safely.");
+        return bytes;
     }
 
     public static PreparedRestore prepareRestore(Context context, Uri uri) throws Exception {
@@ -111,6 +125,22 @@ public final class OrbitBackupManager {
             if (in == null) throw new IllegalArgumentException("Android could not open the selected file.");
             bytes = readLimited(in, MAX_BACKUP_BYTES);
         }
+        return parsePreparedRestore(bytes);
+    }
+
+    /** Decrypts and validates a cloud backup, but never applies it to local data. */
+    public static PreparedRestore prepareEncryptedRestore(JSONObject envelope, char[] passphrase) throws Exception {
+        byte[] bytes = DriveBackupCrypto.decrypt(envelope, passphrase);
+        try {
+            if (bytes.length > MAX_BACKUP_BYTES)
+                throw new IllegalArgumentException("The decrypted backup is too large to restore safely.");
+            return parsePreparedRestore(bytes);
+        } finally {
+            java.util.Arrays.fill(bytes, (byte) 0);
+        }
+    }
+
+    private static PreparedRestore parsePreparedRestore(byte[] bytes) throws Exception {
         JSONObject root;
         try {
             root = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
@@ -192,7 +222,6 @@ public final class OrbitBackupManager {
                 .put("customCommands", parseArray("Custom Commands", CustomCommandStore.backupJson(c)))
                 .put("routineTriggers", parseArray("Routine triggers", RoutineTriggerStore.backupJson(c)))
                 .put("reminders", parseArray("reminders", ReminderStore.backupJson(c)))
-                .put("todoTasks", parseArray("to-do tasks", TodoStore.backupJson(c)))
                 .put("savedPlaces", parseArray("saved places", SavedPlaceStore.backupJson(c)))
                 .put("appProfiles", parseArray("app profiles", AppProfileStore.backupJson(c)))
                 .put("notificationConfiguration", NotificationStore.backupConfiguration(c))
@@ -219,7 +248,6 @@ public final class OrbitBackupManager {
             ok &= CustomCommandStore.restoreBackupJson(c, optionalArray(data, "customCommands").toString());
             ok &= RoutineTriggerStore.restoreBackupJson(c, data.getJSONArray("routineTriggers").toString());
             ok &= ReminderStore.restoreBackupJson(c, data.getJSONArray("reminders").toString());
-            ok &= TodoStore.restoreBackupJson(c, optionalArray(data, "todoTasks").toString());
             ok &= SavedPlaceStore.restoreBackupJson(c, data.getJSONArray("savedPlaces").toString());
             ok &= AppProfileStore.restoreBackupJson(c, data.getJSONArray("appProfiles").toString());
             ok &= NotificationStore.restoreBackupConfiguration(c, data.getJSONObject("notificationConfiguration"));
@@ -244,7 +272,6 @@ public final class OrbitBackupManager {
         JSONArray customCommands = optionalArray(data, "customCommands");
         JSONArray triggers = requiredArray(data, "routineTriggers");
         JSONArray reminders = requiredArray(data, "reminders");
-        JSONArray todoTasks = optionalArray(data, "todoTasks");
         JSONArray places = requiredArray(data, "savedPlaces");
         JSONArray profiles = requiredArray(data, "appProfiles");
         JSONObject notifications = data.optJSONObject("notificationConfiguration");
@@ -262,7 +289,6 @@ public final class OrbitBackupManager {
         validateCustomCommands(customCommands);
         validateTriggers(triggers, routineIds);
         validateReminders(reminders);
-        validateTodoTasks(todoTasks);
         validatePlaces(places);
         validateProfiles(profiles);
         validateNotifications(notifications);
@@ -591,22 +617,6 @@ public final class OrbitBackupManager {
             if (o == null || !addUnique(ids, o.optString("id", "")) ||
                     o.optString("message", "").trim().isEmpty() || o.optLong("triggerAt", 0L) <= 0L)
                 invalid("reminders");
-        }
-    }
-
-    private static void validateTodoTasks(JSONArray tasks) throws Exception {
-        if (tasks.length() > TodoStore.MAX_TASKS) invalid("to-do tasks");
-        Set<String> ids = new HashSet<>();
-        for (int i = 0; i < tasks.length(); i++) {
-            JSONObject task = tasks.optJSONObject(i);
-            String id = task == null ? "" : task.optString("id", "").trim();
-            String title = task == null ? "" : task.optString("title", "").trim();
-            if (task == null || !addUnique(ids, id) || id.length() > 80
-                    || title.isEmpty() || title.length() > TodoStore.MAX_TITLE_CHARS
-                    || task.optLong("createdAt", 0L) <= 0L
-                    || task.optLong("dueAt", 0L) < 0L
-                    || (task.has("completed") && !(task.opt("completed") instanceof Boolean)))
-                invalid("to-do tasks");
         }
     }
 
