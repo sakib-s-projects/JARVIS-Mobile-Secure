@@ -91,9 +91,9 @@ Maintain a short summary table with totals for PASS, FAIL, BLOCKED, and NOT TEST
 | ID | Milestone | Status | Notes |
 |---|---|---|---|
 | M0 | Isolated feature branch created | DONE | Branch created from Integration; verified identical at creation. |
-| M1 | Persistent handover/status tracking | IN PROGRESS | This file is the canonical running record. |
-| M2 | Inspect existing Chat routing, Local Component IPC, Reminder/To-do storage and scheduler | NOT STARTED | Must inspect actual source before implementation. |
-| M3 | Chrome Web App test harness and local command engine | NOT STARTED | Must be browser-first; no APK. |
+| M1 | Persistent handover/status tracking | DONE | This file is the canonical running record; update after each milestone. |
+| M2 | Inspect existing Chat routing, Local Component IPC, Reminder/To-do storage and scheduler | IN PROGRESS | Chat routing and ReminderStore/Scheduler inspected. No dedicated To-do store or To-do manager class found in the current source tree; investigate whether To-do is represented elsewhere or is absent before designing it. |
+| M3 | Chrome Web App test harness and local command engine | IN PROGRESS | Initial PWA harness, deterministic parser, explicit confirmation gate, browser-local demo store, and Playwright Chromium tests added. CI result pending. |
 | M4 | Bengali/English local Reminder/To-do routing | NOT STARTED | No cloud AI calls for these intents. |
 | M5 | Local phone-control architecture and licensed code review | NOT STARTED | Chrome can test abstractions only, not real AccessibilityService. |
 | M6 | Small model feasibility and browser/device resource evaluation | NOT STARTED | No model chosen yet. |
@@ -106,7 +106,7 @@ Maintain a short summary table with totals for PASS, FAIL, BLOCKED, and NOT TEST
 - BLOCKED: 0
 - NOT TESTABLE IN CHROME: 0 recorded so far
 
-No implementation or tests have been completed on this feature branch yet.
+Initial Chrome Web App harness and automated browser tests have now been committed. Native app integration has not started. CI/browser test results are pending.
 
 ## 7. Work log
 
@@ -135,3 +135,19 @@ No implementation or tests have been completed on this feature branch yet.
 ## 9. Public branch link
 
 https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/tree/feature/jarvis-local-agent-2026-12-08
+
+### 2026-12-08 — Source architecture inspection
+- Confirmed the normal Chat path enters `AssistantClient.send(...)`; deterministic local routes run before `sendToProvider(...)`. The provider handoff point is after the existing local routers and optional Orbit Local action attempt.
+- Confirmed existing `ReminderStore` persists reminder items in Android SharedPreferences, with a maximum of 100, and supports one-time, daily, and weekly repeats.
+- Confirmed `ReminderScheduler.schedule(...)` validates future time, schedules via Android AlarmManager, and stores the reminder after a scheduling success; `cancel(...)` removes the alarm and stored item.
+- Confirmed there is no dedicated To-do store/activity class in the current repository tree under the expected Task/To-do naming. This is a source-tree finding, not yet proof that no To-do behavior exists under another class. Investigate before creating any store.
+- No Android code changed. No APK built.
+
+### 2026-12-08 — Chrome Web App harness committed
+- Added `web-local/index.html`, `app.js`, `tests.js`, `manifest.webmanifest`, and `sw.js`.
+- Added a browser-local demo store. Data is written only after the user presses the explicit Confirm button.
+- Added initial Bengali/English Reminder and To-do parsing, clarification for missing Reminder date/time or To-do title, and local-only routing behavior.
+- Added Playwright Chromium end-to-end tests for UI, local confirmation gate, clarification, provider-callback isolation, browser test suite, and service-worker registration.
+- Added `.github/workflows/jarvis-local-web-tests.yml`; it runs only web-local Playwright tests on this feature branch. It does not build an APK.
+- These tests currently validate a browser prototype only; they do not prove the Android app's real Chat/Reminder/To-do integration.
+- Commits: `d28ed481`, `39200e99`, `34df46f`, `e45b8ba`, `4d5dead`, `659a1f8`, `3c9847b`, `51854a7`, `8287fdd`, `41c1a33`.
