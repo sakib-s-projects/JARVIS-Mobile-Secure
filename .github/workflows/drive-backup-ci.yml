@@ -30,6 +30,22 @@ on:
       - 'app/src/test/java/com/orbit/assistant/AiProvidersTest.java'
       - 'app/src/test/java/com/orbit/assistant/OverlayCustomizationTest.java'
       - 'app/src/test/java/com/orbit/assistant/RichAnswerVisualDedupeTest.java'
+      - 'app/src/main/java/com/orbit/assistant/MobileRemoteConfig.java'
+      - 'app/src/main/java/com/orbit/assistant/TodoActivity.java'
+      - 'app/src/main/java/com/orbit/assistant/TodoStore.java'
+      - 'app/src/main/java/com/orbit/assistant/ReminderCommandParser.java'
+      - 'app/src/main/java/com/orbit/assistant/MemoryCommandRouter.java'
+      - 'app/src/main/java/com/orbit/assistant/RemindersActivity.java'
+      - 'app/src/main/java/com/orbit/assistant/ChatActivity.java'
+      - 'app/src/main/java/com/orbit/assistant/MainActivity.java'
+      - 'app/src/main/java/com/orbit/assistant/SettingsActivity.java'
+      - 'app/src/main/java/com/orbit/assistant/OrbitBackupManager.java'
+      - 'app/src/test/java/com/orbit/assistant/MobileRemoteConfigTest.java'
+      - 'app/src/androidTest/java/com/orbit/assistant/MobileRemoteConfigLiveInstrumentedTest.java'
+      - 'app/src/test/java/com/orbit/assistant/TodoStoreTest.java'
+      - 'app/src/test/java/com/orbit/assistant/ReminderCommandParserTest.java'
+      - 'app/src/test/java/com/orbit/assistant/MemoryLanguageTest.java'
+      - 'scripts/verify_mobile_remote_config.py'
       - '.github/workflows/drive-backup-ci.yml'
   pull_request:
     branches: [integration/jarvis-full-stack-0.8.5.2]
@@ -61,6 +77,22 @@ on:
       - 'app/src/test/java/com/orbit/assistant/AiProvidersTest.java'
       - 'app/src/test/java/com/orbit/assistant/OverlayCustomizationTest.java'
       - 'app/src/test/java/com/orbit/assistant/RichAnswerVisualDedupeTest.java'
+      - 'app/src/main/java/com/orbit/assistant/MobileRemoteConfig.java'
+      - 'app/src/main/java/com/orbit/assistant/TodoActivity.java'
+      - 'app/src/main/java/com/orbit/assistant/TodoStore.java'
+      - 'app/src/main/java/com/orbit/assistant/ReminderCommandParser.java'
+      - 'app/src/main/java/com/orbit/assistant/MemoryCommandRouter.java'
+      - 'app/src/main/java/com/orbit/assistant/RemindersActivity.java'
+      - 'app/src/main/java/com/orbit/assistant/ChatActivity.java'
+      - 'app/src/main/java/com/orbit/assistant/MainActivity.java'
+      - 'app/src/main/java/com/orbit/assistant/SettingsActivity.java'
+      - 'app/src/main/java/com/orbit/assistant/OrbitBackupManager.java'
+      - 'app/src/test/java/com/orbit/assistant/MobileRemoteConfigTest.java'
+      - 'app/src/androidTest/java/com/orbit/assistant/MobileRemoteConfigLiveInstrumentedTest.java'
+      - 'app/src/test/java/com/orbit/assistant/TodoStoreTest.java'
+      - 'app/src/test/java/com/orbit/assistant/ReminderCommandParserTest.java'
+      - 'app/src/test/java/com/orbit/assistant/MemoryLanguageTest.java'
+      - 'scripts/verify_mobile_remote_config.py'
       - '.github/workflows/drive-backup-ci.yml'
 permissions:
   contents: read
@@ -87,6 +119,13 @@ jobs:
           node-version: '22'
       - run: node --check cloudflare/drive-backup/src/index.js
       - run: node --test cloudflare/drive-backup/src/index.test.js
+  remote-config-live-staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify Android-pinned signed staging configuration
+        run: python3 scripts/verify_mobile_remote_config.py
   android-drive-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 25
