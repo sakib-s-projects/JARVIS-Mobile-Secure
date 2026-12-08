@@ -78,3 +78,12 @@ Repository: https://github.com/bismarkkoima/STAR-BOT
 Reviewed `ActionDispatcher.kt`, `LlmBridge.kt`, `LocalModel.kt`, `config/tools.json`, and `NOTICE.md`. Selected ideas: explicit tool schemas and separation of model bridge from action dispatch. Do not copy the dispatcher blindly because it may bypass JARVIS preview/confirmation. Do not import wake-word/always-listening behavior or heavyweight Gemma/MediaPipe runtime. Review model and transitive dependency licenses separately.
 
 See [JARVIS-LOCAL-AGENT-INTEGRATION-ROADMAP.md](JARVIS-LOCAL-AGENT-INTEGRATION-ROADMAP.md) for the full phase plan, acceptance criteria and security invariants.
+
+
+### EVA — Cactus custom personal/non-commercial license (reviewed; no source or model copied)
+
+Repository: https://github.com/x1watt/eva
+
+Reviewed at main tree c2cf522c5bfadc7988aa87f02b15d65f8ecb2b44: root LICENSE, README, models.json, Flutter model catalog/manager, document/RAG/voice source, package manifest, and Cactus native source layout. The checked-in root license is not MIT/Apache: it grants use to individual persons for personal, educational, research or non-commercial purposes (with separate qualifying-organisation criteria), requires retention of the license notice, and requires a separate commercial license outside its scope. Model weights and vendored libraries have independent licenses.
+
+JARVIS already has a different on-device LLM path (MediaPipe GenAI in the optional Local component), Smart Vault local retrieval/PDF text extraction/OCR, and a small MIT Model2Vec embedding model. Those provide substantial functional overlap, but not exact code/runtime equivalence. JARVIS does not yet have local VLM image reasoning or a guaranteed bundled offline STT model. EVA's Cactus bundles are not MediaPipe .task bundles; importing Cactus now would add a second native runtime. No EVA code, Cactus library, binary or model weight has been copied. Full capability mapping is in docs/JARVIS-LOCAL-AGENT-INTEGRATION-ROADMAP.md.
