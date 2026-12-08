@@ -299,17 +299,22 @@ public final class RichAnswerVisualDedupeTest {
 
     /** A discovery hint that leads back to a picture the answer already has is refused. */
     @Test public void aDiscoveryHintThatRepeatsAnAcceptedPhotographIsRefused() {
-        pages.html.put(PAGE, article(img(DRAKE, "A mallard duck drake on water")));
-        servePhoto(DRAKE, 4);
-        servePhoto(REHOSTED, 4, 640, 498);
+        // Use isolated addresses: RemoteImageLoader has a process-wide decoded-image cache, while
+        // this test swaps only its transport. Reusing DRAKE/REHOSTED lets an earlier test's cached
+        // response bypass this test's seed-4 fixtures and makes the accepted URL order-dependent.
+        String pagePhoto = "https://cdn.example.org/test-fixtures/hint-repeat-page-seed4.jpg";
+        String hintedPhoto = "https://images.example.net/test-fixtures/hint-repeat-copy-seed4.jpg";
+        pages.html.put(PAGE, article(img(pagePhoto, "A mallard duck drake on water")));
+        servePhoto(pagePhoto, 4);
+        servePhoto(hintedPhoto, 4, 640, 498);
 
         RichAnswerTrace.Attempt trace = attempt();
         List<RichAnswerImage> found = resolve(Collections.singletonList(PAGE),
-                Collections.singletonList(hint(REHOSTED, "show me two pictures of a mallard duck")), 2,
+                Collections.singletonList(hint(hintedPhoto, "show me two pictures of a mallard duck")), 2,
                 "show me two pictures of a mallard duck", trace);
 
         assertEquals(1, found.size());
-        assertEquals(DRAKE, found.get(0).imageUrl);
+        assertEquals(pagePhoto, found.get(0).imageUrl);
         assertEquals(1, trace.visualDuplicates);
         assertTrue(traceContains(trace, RichAnswerTrace.Reason.VISUAL_DUPLICATE));
     }
