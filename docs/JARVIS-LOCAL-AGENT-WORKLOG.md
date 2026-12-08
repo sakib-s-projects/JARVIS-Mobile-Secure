@@ -34,3 +34,23 @@ This is the append-only evidence log for `feature/jarvis-local-agent-2026-12-08`
 - STAR-BOT: MIT; LLM bridge, dispatcher and tool schema reviewed; no code copied.
 - Jude Julius Jarvis: MIT; AccessibilityService/ScreenReader concepts already adapted in JARVIS; license text retained at `third_party_licenses/JUDE_JULIUS_JARVIS_MIT.txt`.
 - JARVIS To-do implementation: project-owned Candidate branch source, not an external repository.
+
+
+## 2026-12-08 — EVA comparison and native CI regression triage
+
+- Reviewed EVA x1watt/eva at main tree c2cf522c5bfadc7988aa87f02b15d65f8ecb2b44: root LICENSE, README, models.json, Flutter model catalog/manager, document service, RAG index, voice service, package manifest and Cactus source layout.
+- Corrected the source map: JARVIS already has substantial equivalents for offline inference (MediaPipe GenAI, separate optional Local component), document retrieval (Smart Vault / Ask Vault / PDF extraction / local OCR), and semantic embeddings (Model2Vec potion-base-8M, MIT, ~30 MB pure Java). These are different implementations; no EVA code or model has been copied.
+- EVA capabilities not fully covered: general multi-format offline document-library ingestion (current JARVIS attachment/Vault path is narrower), VLM/image understanding (JARVIS has image decoding and Latin OCR, not local visual reasoning), and bundled offline STT (JARVIS uses Android SpeechRecognizer and depends on the installed recognition service). TTS uses Android TextToSpeech and depends on installed voice data.
+- EVA root license is custom Cactus personal/non-commercial license, not MIT/Apache. Its models and vendored dependencies have independent licenses. No Cactus source/binary/model or EVA Flutter app source copied. Cactus would add a second native inference stack and a different bundle format beside MediaPipe; defer pending device/resource/license benchmarks.
+- Native workflow run #8 failed after Java compilation succeeded. Test task executed 10,164 tests: 14 failed, 42 skipped. Compile step was skipped because unit tests failed. Failures grouped into stale assertions after current project changes:
+  - AskOrbitProcessTextTest and ShareToOrbitTest expected exported component set omitted the existing protected JarvisAccessibilityService.
+  - ReplyRoutingTest incorrectly asserted the project had no AccessibilityService, although the separately user-enabled service exists and is protected by Android's BIND_ACCESSIBILITY_SERVICE; the reply overlay does not use it.
+  - OrbitNavigationPolicyTest did not classify the already-present TodoActivity, even though the manifest opts it into predictive Back. To-do saves each change immediately, so it is classified as PREDICTIVE.
+- Test corrections committed to feature branch:
+  - fa8ca80785b61b4956e41e4b66f6af5b000695ac: add TodoActivity to navigation policy.
+  - 59d03b865a308457fd71a94f01d126abd175eafc: include TodoActivity in test matrix.
+  - a2add2e69580d5eefdb1823d446f66c8de1ad844: update selected-text exported-surface assertion for protected accessibility service.
+  - 0a3410c3149cfa83fa2e918379ed3e3ba7d9e969: update share exported-surface assertion.
+  - 6ab3d16302fbd6d55fc417ef0755d13166016baa: assert reply path does not use the separately protected accessibility service.
+- These are test/contract alignment fixes, not EVA integration. A new Native workflow run on the latest feature HEAD is required before calling them verified.
+- No APK build/install/release, no merge, no production deployment.
