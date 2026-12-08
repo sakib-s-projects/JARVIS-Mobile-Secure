@@ -26,10 +26,13 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.List;
+
+import org.json.JSONObject;
 
 
 public class SettingsActivity extends Activity implements UiKit.AppearanceListener {
@@ -80,15 +83,19 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
     private OverlayPreviewView overlayPreview;
     private TextView quickRoutineSelection;
     private TextView chatGptStatus;
+    private TextView driveBackupStatus;
+    private Button driveConnectionButton;
+    private Button driveBackupNowButton;
+    private Button driveRestoreButton;
+    private Switch driveAutomaticSwitch;
+    private TextView googleAccountStatus;
+    private Button googleAccountConnectButton;
     private LinearLayout providerDetails;
     private TextView providerRowStatus;
     /** Which provider the details block is currently built for, so onResume can catch switches. */
     private String providerDetailsFor;
     private TextView chatGptHelp;
-    private Button chatGptSignIn;
     private Button chatGptSignOut;
-    /** "Having trouble? Use code sign-in": the device-code fallback, always one tap away. */
-    private Button chatGptCodeSignIn;
     private ScrollView settingsScroll;
     private String appliedAppearance = "";
     /** Accent/AMOLED only — the appearance that forces a rebuild. */
@@ -112,44 +119,6 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
     private ImageButton searchClear;
     /** The hub's category cards, put aside while results are showing. */
     private LinearLayout categoryList;
-    private final ChatGptAuth.LoginCallback chatGptLoginCallback = new ChatGptAuth.LoginCallback() {
-        @Override public void onSuccess(ChatGptAuth.AccountInfo account) {
-            runOnUiThread(() -> {
-                if (!canShowAuthResult()) return;
-                updateChatGptStatus();
-                Toast.makeText(SettingsActivity.this,
-                        "ChatGPT connected to Orbit", Toast.LENGTH_LONG).show();
-            });
-        }
-
-        @Override public void onError(String message) {
-            runOnUiThread(() -> {
-                if (!canShowAuthResult()) return;
-                updateChatGptStatus();
-                showOrbitMessageDialog("ChatGPT sign-in could not complete", message);
-            });
-        }
-    };
-
-    /** Hears how a browser sign-in ended. Attached while this screen is in front. */
-    private final ChatGptBrowserAuth.Listener chatGptBrowserListener = new ChatGptBrowserAuth.Listener() {
-         public void onSignedIn(ChatGptAuth.AccountInfo account) {
-            if (!canShowAuthResult()) return;
-            updateChatGptStatus();
-            Toast.makeText(SettingsActivity.this, "ChatGPT connected to Orbit", Toast.LENGTH_LONG).show();
-        }
-
-         public void onFailed(String message, boolean offerCodeSignIn) {
-            if (!canShowAuthResult()) return;
-            updateChatGptStatus();
-            showBrowserSignInFailure(message, offerCodeSignIn);
-        }
-
-         public void onCancelled() {
-            if (canShowAuthResult()) updateChatGptStatus();
-        }
-    };
-
     /** Interactive Back for this page. Its classification lives in OrbitNavigation. */
     private OrbitPredictiveBack navigation;
 
@@ -195,21 +164,14 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         updateAssistantStatus();
         refreshQuickRoutineSelection();
         refreshProviderSection();
-        ChatGptBrowserAuth.attach(chatGptBrowserListener);
+        refreshGoogleAccountStatus();
         updateChatGptStatus();
-        if (chatGptStatus != null && !ChatGptAuth.isSignedIn(this) &&
-                ChatGptAuth.resumePendingDeviceCode(this, chatGptLoginCallback)) {
-            chatGptStatus.setText("Finishing secure ChatGPT sign-in…");
-            chatGptStatus.setTextColor(UiKit.TEXT);
-        }
+        refreshDriveBackupStatus();
     }
 
     @Override
     protected void onPause() {
         UiPresence.leave(this);
-        // The attempt keeps running while the browser is in front; this screen just stops being
-        // the one told about it, and hears the outcome when it comes back.
-        ChatGptBrowserAuth.detach(chatGptBrowserListener);
         super.onPause();
     }
 
@@ -262,20 +224,6 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         introLp.setMargins(UiKit.dp(this, 2), UiKit.dp(this, 18), UiKit.dp(this, 2), UiKit.dp(this, 10));
         page.addView(intro, introLp);
 
-        // Show only when the signed, allowlisted flag explicitly enables this informational row.
-        if (MobileRemoteConfig.getBoolean(this, "remoteConfigStatusVisible", false)) {
-            TextView remoteConfigStatus = UiKit.text(this,
-                    MobileRemoteConfig.getStatusSummary(this), 12, UiKit.MUTED, false);
-            remoteConfigStatus.setPadding(UiKit.dp(this, 12), UiKit.dp(this, 10),
-                    UiKit.dp(this, 12), UiKit.dp(this, 10));
-            remoteConfigStatus.setBackground(UiKit.outlined(UiKit.SURFACE_2,
-                    UiKit.withAlpha(UiKit.accent(this), 42), 12, this));
-            LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            statusLp.setMargins(0, 0, 0, UiKit.dp(this, 12));
-            page.addView(remoteConfigStatus, statusLp);
-        }
-
         page.addView(buildSearchField(), searchFieldLp());
         searchResults = new LinearLayout(this);
         searchResults.setOrientation(LinearLayout.VERTICAL);
@@ -294,7 +242,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         categories.addView(settingsCategoryCard(SECTION_ASSISTANT, "Assistant setup",
                 "Default assistant, Side button and Quick Settings access"), categoryLp());
         categories.addView(settingsCategoryCard(SECTION_AI, "AI & account",
-                "AI Providers, ChatGPT sign-in and default AI"), categoryLp());
+                "Google Account, AI Providers and default AI"), categoryLp());
         categories.addView(settingsCategoryCard(SECTION_VOICE, "Voice, context & permissions",
                 "Voice Beta, screen context and capabilities"), categoryLp());
         categories.addView(settingsCategoryCard(SECTION_DATA, "Personalization & data",
@@ -314,7 +262,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         categories.addView(settingsCategoryCard(SECTION_ADVANCED, "Advanced",
                 "Diagnostics and developer tools"), categoryLp());
 
-        TextView footer = UiKit.text(this, "Orbit " + BuildConfig.VERSION_NAME + " • Power Assistant", 12, UiKit.MUTED, false);
+        TextView footer = UiKit.text(this, "JARVIS " + BuildConfig.VERSION_NAME + " • Power Assistant", 12, UiKit.MUTED, false);
         footer.setGravity(Gravity.CENTER);
         footer.setOnClickListener(v -> handleLeloSecretTap());
         footer.setOnLongClickListener(v -> {
@@ -613,7 +561,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
 
     private String sectionDescription(String section) {
         if (SECTION_ASSISTANT.equals(section)) return "Set Orbit as your assistant and configure Side button and Quick Settings access.";
-        if (SECTION_AI.equals(section)) return "Choose and configure Orbit's active AI provider, manage your ChatGPT connection, and set default intelligence.";
+        if (SECTION_AI.equals(section)) return "Connect your Google Account, choose an AI provider, and set default intelligence.";
         if (SECTION_VOICE.equals(section)) return "Control Voice Beta, screen awareness and device permissions.";
         if (SECTION_DATA.equals(section)) return "Manage weather preferences and the local information Orbit uses to personalize and organize your assistant experience.";
         if (SECTION_DECK.equals(section)) return "Choose how Orbit Deck is reached and whether it may suggest shortcuts.";
@@ -822,13 +770,6 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         manageMemoryLp.setMargins(0, UiKit.dp(this, 9), 0, 0);
         personalDataCard.addView(target(SettingsSearchIndex.KEY_MEMORY, manageMemory), manageMemoryLp);
 
-        Button manageTasks = secondaryButton("Manage To-do tasks");
-        manageTasks.setOnClickListener(v -> startActivity(new Intent(this, TodoActivity.class)));
-        LinearLayout.LayoutParams manageTasksLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 48));
-        manageTasksLp.setMargins(0, UiKit.dp(this, 9), 0, 0);
-        personalDataCard.addView(manageTasks, manageTasksLp);
-
         Button manageApps = secondaryButton("Manage app profiles");
         manageApps.setOnClickListener(v -> startActivity(new Intent(this, AppsActivity.class)));
         LinearLayout.LayoutParams manageAppsLp = new LinearLayout.LayoutParams(
@@ -863,28 +804,102 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         backupHelp.setPadding(0, 0, 0, UiKit.dp(this, 12));
         backupCard.addView(backupHelp);
         TextView backupPrivacy = UiKit.text(this,
-                "Backup files contain personal data and are not encrypted, so keep them somewhere private.",
+                "Local JSON backup files contain personal data and are not encrypted, so keep them somewhere private. Google Drive backups use separate client-side encryption.",
                 12, UiKit.MUTED, false);
         backupPrivacy.setPadding(0, 0, 0, UiKit.dp(this, 12));
         backupCard.addView(backupPrivacy);
 
-        Button exportBackup = secondaryButton("Export Orbit backup");
+        Button exportBackup = secondaryButton("Export JARVIS backup");
         exportBackup.setOnClickListener(v -> chooseBackupDestination());
         backupCard.addView(exportBackup, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 48)));
 
-        Button restoreBackup = secondaryButton("Restore Orbit backup");
+        Button restoreBackup = secondaryButton("Restore JARVIS backup");
         restoreBackup.setOnClickListener(v -> chooseBackupToRestore());
         LinearLayout.LayoutParams restoreBackupLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 48));
         restoreBackupLp.setMargins(0, UiKit.dp(this, 9), 0, 0);
         backupCard.addView(restoreBackup, restoreBackupLp);
+
+        TextView driveTitle = sectionTitle("GOOGLE DRIVE BACKUP", "data");
+        backupCard.addView(driveTitle);
+        TextView driveHelp = UiKit.text(this,
+                "Cloud backups are encrypted on this phone with a passphrase before upload. Use at least 12 characters and keep it safe: JARVIS cannot recover a forgotten passphrase. Google Drive access is granted separately from Google sign-in.",
+                12, UiKit.MUTED, false);
+        driveHelp.setPadding(0, UiKit.dp(this, 8), 0, UiKit.dp(this, 10));
+        backupCard.addView(driveHelp);
+        driveBackupStatus = UiKit.text(this, "Google Drive: checking connection…", 13, UiKit.MUTED, false);
+        backupCard.addView(driveBackupStatus);
+
+        driveConnectionButton = secondaryButton("Connect Google Drive");
+        driveConnectionButton.setOnClickListener(v -> {
+            if (driveConnectionButton.getText().toString().toLowerCase(java.util.Locale.ROOT).startsWith("disconnect"))
+                confirmDriveDisconnect();
+            else startDriveConsent();
+        });
+        addDriveButton(backupCard, driveConnectionButton);
+
+        TextView backupStatusTitle = UiKit.text(this, "BACKUP STATUS", 12, UiKit.accent(this), true);
+        backupStatusTitle.setPadding(0, UiKit.dp(this, 14), 0, UiKit.dp(this, 5));
+        backupCard.addView(backupStatusTitle);
+        driveBackupNowButton = primaryButton("Back up now");
+        driveBackupNowButton.setOnClickListener(v -> promptDrivePassphrase(false));
+        addDriveButton(backupCard, driveBackupNowButton);
+        driveRestoreButton = secondaryButton("Restore backup");
+        driveRestoreButton.setOnClickListener(v -> promptDrivePassphrase(true));
+        addDriveButton(backupCard, driveRestoreButton);
+
+        LinearLayout autoRow = new LinearLayout(this);
+        autoRow.setGravity(Gravity.CENTER_VERTICAL);
+        autoRow.setPadding(UiKit.dp(this, 2), UiKit.dp(this, 12), UiKit.dp(this, 2), UiKit.dp(this, 8));
+        TextView autoLabel = UiKit.text(this, "Automatic backup\nDaily at 2:00 AM", 14, UiKit.TEXT, true);
+        autoRow.addView(autoLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        driveAutomaticSwitch = new Switch(this);
+        driveAutomaticSwitch.setText(" ");
+        driveAutomaticSwitch.setContentDescription("Enable daily automatic backup");
+        driveAutomaticSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (checked) promptAutomaticDriveBackup();
+            else if (DriveBackupPassphraseStore.isEnabled(getApplicationContext())) disableAutomaticDriveBackup();
+        });
+        autoRow.addView(driveAutomaticSwitch);
+        backupCard.addView(autoRow);
+
+        TextView driveSettingsRow = UiKit.text(this, "⚙  Drive settings                         ›", 14, UiKit.TEXT, true);
+        driveSettingsRow.setPadding(UiKit.dp(this, 4), UiKit.dp(this, 13), UiKit.dp(this, 4), UiKit.dp(this, 13));
+        driveSettingsRow.setOnClickListener(v -> showDriveSettings());
+        backupCard.addView(driveSettingsRow);
         // Added last in Personalization & data below.
 
         page.addView(sectionTitle("CONNECTION & PROVIDER", "account"));
         LinearLayout accountCard = card();
         tagSectionCard(accountCard, "account");
         AiProvider activeProvider = AiProviders.active(this);
+
+        // One Google identity is shared by JARVIS account status and the later Drive consent.
+        // Drive's narrower permission remains independently visible below in Backup & Restore.
+        LinearLayout googleAccountCard = card();
+        TextView googleAccountTitle = UiKit.text(this, "GOOGLE ACCOUNT", 12, UiKit.MUTED, true);
+        googleAccountTitle.setPadding(0, 0, 0, UiKit.dp(this, 7));
+        googleAccountCard.addView(googleAccountTitle);
+        googleAccountStatus = UiKit.text(this, "Google Account: checking…", 14, UiKit.TEXT, true);
+        googleAccountCard.addView(googleAccountStatus);
+        TextView googleAccountHelp = UiKit.text(this,
+                "Sign in once with Google. JARVIS uses the same verified account for its Drive session; Google Drive file access is requested separately only when you choose Connect Google Drive.",
+                12, UiKit.MUTED, false);
+        googleAccountHelp.setPadding(0, UiKit.dp(this, 6), 0, UiKit.dp(this, 10));
+        googleAccountCard.addView(googleAccountHelp);
+        googleAccountConnectButton = primaryButton("Sign in with Google");
+        googleAccountConnectButton.setOnClickListener(v -> {
+            if (DriveSessionStore.load(this) != null) confirmGoogleAccountDisconnect();
+            else connectGoogleAccount();
+        });
+        googleAccountCard.addView(googleAccountConnectButton, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 46)));
+        LinearLayout.LayoutParams googleAccountLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        googleAccountLp.setMargins(0, 0, 0, UiKit.dp(this, 13));
+        accountCard.addView(target(SettingsSearchIndex.KEY_GOOGLE_ACCOUNT, googleAccountCard), googleAccountLp);
+
         LinearLayout providersRow = new LinearLayout(this);
         providersRow.setGravity(Gravity.CENTER_VERTICAL);
         providersRow.setPadding(UiKit.dp(this, 14), UiKit.dp(this, 12),
@@ -1231,7 +1246,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                 Prefs.CHAT_SWIPE_ACTIONS, true)));
         page.addView(gestureCard);
 
-        TextView footer = UiKit.text(this, "Orbit " + BuildConfig.VERSION_NAME + " • Power Assistant", 12, UiKit.MUTED, false);
+        TextView footer = UiKit.text(this, "JARVIS " + BuildConfig.VERSION_NAME + " • Power Assistant", 12, UiKit.MUTED, false);
         footer.setGravity(Gravity.CENTER);
         footer.setOnClickListener(v -> handleLeloSecretTap());
         footer.setOnLongClickListener(v -> {
@@ -1243,106 +1258,6 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         page.addView(footer, footerLp);
         applySettingsSectionFilter(page, settingsSection);
         return scroll;
-    }
-
-    /**
-     * Sign in with ChatGPT: the browser flow. One tap opens OpenAI's normal sign-in page; the
-     * result arrives through {@link #chatGptBrowserListener}. A failure explains itself and offers
-     * code sign-in, and Orbit never switches methods without the user choosing to.
-     */
-    private void confirmUnofficialChatGptAuth(Runnable proceed) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("Experimental ChatGPT account connection")
-                .setMessage("This sign-in uses an undocumented OpenAI/Codex account interface, not the official OpenAI API. OpenAI may change or block it at any time. Gemini through the official API is the recommended default. Continue only if you understand this risk.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Continue", (d, w) -> proceed.run());
-        AlertDialog dialog = builder.create();
-        styleOrbitDialog(dialog, false);
-        dialog.show();
-    }
-
-    private void startChatGptLogin() {
-        ChatGptBrowserAuth.Started started = ChatGptBrowserAuth.start(this, chatGptBrowserListener);
-        if (!started.ok()) {
-            showBrowserSignInFailure(started.error, true);
-            return;
-        }
-        ChatGptSignInReturnActivity.returnTo = SettingsActivity.class;
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(started.authorizeUrl))
-                    .addCategory(Intent.CATEGORY_BROWSABLE));
-        } catch (Exception e) {
-            ChatGptBrowserAuth.cancel();
-            showBrowserSignInFailure("Orbit could not open a web browser on this phone.", true);
-            return;
-        }
-        updateChatGptStatus();
-    }
-
-    private void showBrowserSignInFailure(String message, boolean offerCodeSignIn) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this)
-                .setTitle("ChatGPT sign-in could not complete")
-                .setMessage(message);
-        if (offerCodeSignIn) {
-            builder.setPositiveButton("Use code sign-in", (d, w) -> startCodeSignIn())
-                    .setNegativeButton("Close", null);
-        } else {
-            builder.setPositiveButton("OK", null);
-        }
-        AlertDialog dialog = builder.create();
-        styleOrbitDialog(dialog, false);
-        dialog.show();
-    }
-
-    /** The device-code fallback, unchanged: a one-time code entered on OpenAI's page. */
-    private void startCodeSignIn() {
-        if (chatGptStatus != null) {
-            chatGptStatus.setText("Starting secure ChatGPT sign-in…");
-            chatGptStatus.setTextColor(UiKit.TEXT);
-        }
-        ChatGptAuth.requestDeviceCode(this, new ChatGptAuth.StartCallback() {
-            @Override public void onSuccess(ChatGptAuth.DeviceCode code) {
-                runOnUiThread(() -> {
-                    if (canShowAuthResult()) showDeviceCode(code);
-                });
-                ChatGptAuth.completeDeviceCode(
-                        SettingsActivity.this, code, chatGptLoginCallback);
-            }
-            @Override public void onError(String message) {
-                runOnUiThread(() -> {
-                    if (!canShowAuthResult()) return;
-                    updateChatGptStatus();
-                    showOrbitMessageDialog("Could not start ChatGPT sign-in", message);
-                });
-            }
-        });
-    }
-
-    private boolean canShowAuthResult() {
-        return !isFinishing() && !isDestroyed();
-    }
-
-    private void showDeviceCode(ChatGptAuth.DeviceCode code) {
-        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-        if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("Orbit ChatGPT code", code.userCode));
-
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Sign in with ChatGPT")
-                .setMessage("Your one-time code is:\n\n" + code.userCode +
-                        "\n\nIt has been copied to your clipboard. Open OpenAI's sign-in page, sign into your normal ChatGPT account, and enter this code. Orbit will finish connecting automatically.")
-                .setPositiveButton("Open ChatGPT sign-in", (d, which) -> {
-                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(code.verificationUrl))); }
-                    catch (Exception e) { Toast.makeText(this, code.verificationUrl, Toast.LENGTH_LONG).show(); }
-                })
-                .setNeutralButton("Copy code", (d, which) -> {
-                    ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Orbit ChatGPT code", code.userCode));
-                    Toast.makeText(this, "Code copied", Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton("Close", null)
-                .create();
-        styleOrbitDialog(dialog, false);
-        dialog.show();
     }
 
     private void showOrbitMessageDialog(String title, String message) {
@@ -1381,20 +1296,16 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         if (chatGptStatus == null) return;
         ChatGptAuth.AccountInfo info = ChatGptAuth.getAccountInfo(this);
         boolean connected = info != null;
-        if (chatGptSignIn != null) chatGptSignIn.setVisibility(connected ? View.GONE : View.VISIBLE);
+        // New ChatGPT account sign-in is intentionally no longer offered here. Existing
+        // account sessions remain usable, and OpenAI models remain available through API Relay
+        // or OpenRouter without coupling them to this legacy OAuth flow.
         if (chatGptSignOut != null) chatGptSignOut.setVisibility(connected ? View.VISIBLE : View.GONE);
-        if (chatGptCodeSignIn != null) chatGptCodeSignIn.setVisibility(connected ? View.GONE : View.VISIBLE);
         if (chatGptHelp != null) {
             chatGptHelp.setText(connected
-                    ? "Orbit is using this account's ChatGPT/Codex allowance. No API key is needed."
-                    : "Sign in with your normal ChatGPT account in your browser. Orbit uses your "
-                            + "account-backed ChatGPT/Codex allowance and does not need an OpenAI API key.");
+                    ? "An existing legacy ChatGPT/Codex account session is still connected on this phone. OpenAI models are also available independently through API Relay or OpenRouter."
+                    : "ChatGPT account sign-in has been replaced by Google Account sign-in. To use OpenAI GPT models, choose API Relay or OpenRouter in AI Providers; those connections are separate from Google Drive.");
         }
-        if (!connected && ChatGptBrowserAuth.inProgress()) {
-            chatGptStatus.setText("Waiting for ChatGPT sign-in in your browser…");
-            chatGptStatus.setTextColor(UiKit.TEXT);
-            return;
-        }
+
         if (!connected) {
             chatGptStatus.setText("○ Not signed in with ChatGPT");
             chatGptStatus.setTextColor(UiKit.TEXT);
@@ -1411,9 +1322,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         if (container == null) return;
         chatGptStatus = null;
         chatGptHelp = null;
-        chatGptSignIn = null;
         chatGptSignOut = null;
-        chatGptCodeSignIn = null;
         // The effective provider, not the raw stored one: if a stored Orbit Local selection lost
         // its model, requests already fall back to ChatGPT, and this block must describe the
         // provider that actually answers.
@@ -1473,61 +1382,9 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
             return;
         }
 
-        chatGptStatus = UiKit.text(this, "Checking ChatGPT sign-in…", 15, UiKit.TEXT, true);
-        container.addView(chatGptStatus);
-        chatGptHelp = UiKit.text(this, "Experimental: this uses an undocumented ChatGPT/Codex interface and may stop working without notice. Use Gemini for the official API route.", 13, UiKit.MUTED, false);
-        chatGptHelp.setLineSpacing(0, 1.13f);
-        chatGptHelp.setPadding(0, UiKit.dp(this, 7), 0, UiKit.dp(this, 13));
-        container.addView(chatGptHelp);
-
-        chatGptSignIn = primaryButton("Sign in with ChatGPT");
-        chatGptSignIn.setOnClickListener(v -> confirmUnofficialChatGptAuth(this::startChatGptLogin));
-        container.addView(chatGptSignIn, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 48)));
-
-        // The fallback is a quiet text action, not a second primary button: most people never need
-        // it, and it must never look like the recommended path.
-        chatGptCodeSignIn = new Button(this);
-        chatGptCodeSignIn.setText("Having trouble? Use code sign-in");
-        chatGptCodeSignIn.setAllCaps(false);
-        chatGptCodeSignIn.setTextSize(13);
-        chatGptCodeSignIn.setTextColor(UiKit.accent(this));
-        chatGptCodeSignIn.setBackground(UiKit.ripple(Color.TRANSPARENT, UiKit.accent(this), 14, this));
-        chatGptCodeSignIn.setStateListAnimator(null);
-        chatGptCodeSignIn.setMinHeight(UiKit.dp(this, 44));
-        chatGptCodeSignIn.setMinimumHeight(UiKit.dp(this, 44));
-        chatGptCodeSignIn.setOnClickListener(v -> confirmUnofficialChatGptAuth(this::startCodeSignIn));
-        container.addView(chatGptCodeSignIn, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 44)));
-
-        // Signing out is disruptive rather than dangerous, so it stays a restrained outlined
-        // action with a confirmation, never a bright primary competing with the connected state.
-        chatGptSignOut = dangerOutlineButton("Sign out of ChatGPT");
-        LinearLayout.LayoutParams signOutLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 48));
-        signOutLp.setMargins(0, UiKit.dp(this, 8), 0, 0);
-        container.addView(chatGptSignOut, signOutLp);
-        chatGptSignOut.setOnClickListener(v -> {
-            AlertDialog dialog = new AlertDialog.Builder(this)
-                    .setTitle("Sign out of ChatGPT?")
-                    .setMessage("Orbit forgets this ChatGPT connection on this phone. You can sign in again at any time.")
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Sign out", (d, w) -> {
-                        ChatGptAuth.logout(this);
-                        updateChatGptStatus();
-                        Toast.makeText(this, "Signed out of ChatGPT in Orbit", Toast.LENGTH_SHORT).show();
-                    })
-                    .create();
-            styleOrbitDialog(dialog, true);
-            dialog.show();
-        });
-
-        TextView experimental = UiKit.text(this,
-                "Orbit signs in through OpenAI's public Codex OAuth sign-in (browser, or a one-time code). Because OpenAI does not document the Codex backend as a general third-party mobile API, this integration is experimental and the API relay remains available as an explicit fallback.",
-                12, UiKit.MUTED, false);
-        experimental.setPadding(0, UiKit.dp(this, 8), 0, 0);
-        container.addView(experimental);
-        updateChatGptStatus();
+        // OpenAI access is managed in AI Providers. The legacy ChatGPT account panel is intentionally hidden.
+        // Existing legacy sessions are preserved for compatibility; no new OAuth UI is exposed.
+        return;
     }
 
     /** Reflects a provider switch made in AI Providers when the user returns here. */
@@ -1627,6 +1484,520 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                 ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 46));
         if (choices.getChildCount() > 0) lp.topMargin = UiKit.dp(this, 3);
         choices.addView(row, lp);
+    }
+
+    private void addDriveButton(LinearLayout card, Button button) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 48));
+        lp.setMargins(0, UiKit.dp(this, 9), 0, 0);
+        card.addView(button, lp);
+    }
+
+    private DriveBackupApi driveBackupApi() {
+        return new DriveBackupApi(DriveBackupConfig.WORKER_URL);
+    }
+
+    private void refreshDriveBackupStatus() {
+        if (driveBackupStatus == null) return;
+        String session = DriveSessionStore.load(this);
+        if (session == null) {
+            DriveBackupWorkScheduler.disable(getApplicationContext());
+            DriveBackupPassphraseStore.clear(getApplicationContext());
+            driveBackupStatus.setText("Google Drive is not connected");
+            updateDriveBackupControls(false, 0L);
+            return;
+        }
+        new Thread(() -> {
+            try {
+                DriveBackupApi.DriveStatus status = driveBackupApi().getStatus(session);
+                runOnUiThread(() -> {
+                    if (isFinishing() || driveBackupStatus == null) return;
+                    updateDriveBackupControls(status.connected, status.lastDriveBackupAt);
+                    if (!status.connected) {
+                        driveBackupStatus.setText("Google Account ready • Drive permission not granted yet");
+                    } else {
+                        String text = "Google Drive: connected";
+                        if (status.lastDriveBackupAt > 0L)
+                            text += " • last cloud backup " + android.text.format.DateFormat.format("dd MMM yyyy, HH:mm", status.lastDriveBackupAt);
+                        else
+                            text += " • waiting for first cloud backup";
+                        text += DriveBackupPassphraseStore.isEnabled(SettingsActivity.this)
+                                ? " • automatic backup enabled" : " • automatic backup off";
+                        driveBackupStatus.setText(text);
+                    }
+                });
+            } catch (Exception e) {
+                boolean unauthorized = isDriveUnauthorized(e);
+                if (unauthorized) clearLocalDriveSessionAndAutoBackup();
+                runOnUiThread(() -> {
+                    if (!isFinishing() && driveBackupStatus != null) {
+                        driveBackupStatus.setText(unauthorized
+                                ? "Google session expired — reconnect Google Account"
+                                : "Google Drive status unavailable — " + safeDriveError(e));
+                        updateDriveBackupControls(false, 0L);
+                    }
+                });
+            }
+        }, "jarvis-drive-status").start();
+    }
+
+    private void updateDriveBackupControls(boolean connected, long lastBackupAt) {
+        if (driveConnectionButton != null) driveConnectionButton.setText(connected ? "Disconnect Google Drive" : "Connect Google Drive");
+        if (driveBackupNowButton != null) driveBackupNowButton.setEnabled(connected);
+        if (driveRestoreButton != null) driveRestoreButton.setEnabled(connected && lastBackupAt > 0L);
+        if (driveAutomaticSwitch != null) {
+            driveAutomaticSwitch.setOnCheckedChangeListener(null);
+            boolean enabled = connected && DriveBackupPassphraseStore.isEnabled(this);
+            driveAutomaticSwitch.setChecked(enabled);
+            driveAutomaticSwitch.setEnabled(connected);
+            driveAutomaticSwitch.setOnCheckedChangeListener((button, checked) -> {
+                if (checked) promptAutomaticDriveBackup();
+                else if (DriveBackupPassphraseStore.isEnabled(getApplicationContext())) disableAutomaticDriveBackup();
+            });
+        }
+    }
+
+    private void showDriveSettings() {
+        String session = DriveSessionStore.load(this);
+        if (session == null) {
+            showDriveSettingsDialog(false, "Google Drive is not connected. Connect Google Drive to grant file access.");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                DriveBackupApi.DriveStatus status = driveBackupApi().getStatus(session);
+                runOnUiThread(() -> {
+                    if (!isFinishing()) {
+                        String message = status.connected
+                                ? "Your encrypted backup stays in Google Drive when you disconnect. Disconnecting revokes JARVIS access and stops automatic backups."
+                                : "Google Drive is not connected. Your Google Account remains connected; Drive file permission has not been granted.";
+                        showDriveSettingsDialog(status.connected, message);
+                    }
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> {
+                    if (!isFinishing()) showDriveSettingsDialog(false,
+                            "Google Drive connection status is unavailable. No disconnect action is offered until the connection can be verified.");
+                });
+            }
+        }, "jarvis-drive-settings-status").start();
+    }
+
+    private void showDriveSettingsDialog(boolean connected, String message) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle("Google Drive settings")
+                .setMessage(message)
+                .setNegativeButton("Close", null);
+        if (connected) builder.setPositiveButton("Disconnect Google Drive", (d, w) -> confirmDriveDisconnect());
+        AlertDialog dialog = builder.create();
+        UiKit.styleOrbitDialog(dialog, this, false);
+        dialog.show();
+    }
+
+    private boolean isDriveUnauthorized(Exception error) {
+        return error instanceof DriveBackupApi.ApiException &&
+                ((DriveBackupApi.ApiException) error).statusCode == 401;
+    }
+
+    private void clearLocalDriveSessionAndAutoBackup() {
+        DriveBackupWorkScheduler.disable(getApplicationContext());
+        DriveBackupPassphraseStore.clear(getApplicationContext());
+        DriveSessionStore.clear(getApplicationContext());
+        runOnUiThread(this::refreshGoogleAccountStatus);
+    }
+
+    private void refreshGoogleAccountStatus() {
+        if (googleAccountStatus == null) return;
+        GoogleAccountStore.Identity identity = GoogleAccountStore.load(this);
+        boolean hasSession = DriveSessionStore.load(this) != null;
+        if (identity == null) {
+            googleAccountStatus.setText("Google Account: not connected");
+            googleAccountStatus.setTextColor(UiKit.TEXT);
+            if (googleAccountConnectButton != null) {
+                googleAccountConnectButton.setEnabled(true);
+                googleAccountConnectButton.setText("Sign in with Google");
+            }
+            return;
+        }
+        googleAccountStatus.setText((hasSession ? "✓ Google Account connected" : "Google Account linked • reconnect required")
+                + "\n" + identity.email);
+        googleAccountStatus.setTextColor(hasSession ? UiKit.SUCCESS : UiKit.TEXT);
+        if (googleAccountConnectButton != null) {
+            googleAccountConnectButton.setEnabled(true);
+            googleAccountConnectButton.setText(hasSession ? "Google Account connected" : "Reconnect Google Account");
+        }
+    }
+
+    /** A single Google identity session shared by Drive status and future Google integrations. */
+    private void connectGoogleAccount() {
+        GoogleDriveIdentityAuth.requestIdToken(this, new GoogleDriveIdentityAuth.Callback() {
+            @Override public void onToken(String idToken) {
+                GoogleAccountStore.Identity existing = GoogleAccountStore.load(SettingsActivity.this);
+                GoogleAccountStore.Identity incoming = GoogleAccountStore.decodeIdentity(idToken);
+                if (existing != null && incoming != null && !existing.subject.equals(incoming.subject)) {
+                    showOrbitMessageDialog("A different Google Account is already linked",
+                            "JARVIS is configured to use one Google Account. Disconnect the existing account before choosing another account.");
+                    return;
+                }
+                if (existing != null && incoming != null && existing.subject.equals(incoming.subject)
+                        && DriveSessionStore.load(SettingsActivity.this) != null) {
+                    refreshGoogleAccountStatus();
+                    Toast.makeText(SettingsActivity.this, "This Google Account is already connected.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                new Thread(() -> {
+                    try {
+                        DriveBackupApi api = driveBackupApi();
+                        String session = api.createDriveSession(idToken);
+                        if (!DriveSessionStore.save(getApplicationContext(), session)) {
+                            try { api.revokeSession(session); } catch (Exception ignored) { }
+                            throw new IllegalStateException("JARVIS could not protect the Google account session with Android Keystore.");
+                        }
+                        if (!GoogleAccountStore.saveVerifiedIdToken(getApplicationContext(), idToken)) {
+                            try { api.revokeSession(session); } catch (Exception ignored) { }
+                            DriveSessionStore.clear(getApplicationContext());
+                            throw new IllegalStateException("JARVIS could not securely save the verified Google account identity.");
+                        }
+                        runOnUiThread(() -> {
+                            if (isFinishing()) return;
+                            refreshGoogleAccountStatus();
+                            refreshDriveBackupStatus();
+                            Toast.makeText(SettingsActivity.this, "Google Account connected. Drive file permission is still separate.", Toast.LENGTH_LONG).show();
+                        });
+                    } catch (Exception e) {
+                        runOnUiThread(() -> {
+                            if (!isFinishing()) showOrbitMessageDialog("Google Account connection unavailable", safeDriveError(e));
+                        });
+                    }
+                }, "jarvis-google-account").start();
+            }
+            @Override public void onError(String message) {
+                if (!isFinishing()) showOrbitMessageDialog("Google sign-in could not complete", message);
+            }
+        });
+    }
+
+    private void confirmGoogleAccountDisconnect() {
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Disconnect Google Account?")
+                .setMessage("JARVIS will remove this Google account identity and its saved session. If Google Drive is connected, its access will also be revoked and automatic backups will stop. Existing backups in Google Drive will not be deleted.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Disconnect", (d, w) -> disconnectGoogleAccount())
+                .create();
+        UiKit.styleOrbitDialog(dialog, this, false);
+        dialog.show();
+    }
+
+    private void disconnectGoogleAccount() {
+        String session = DriveSessionStore.load(this);
+        if (session == null) {
+            GoogleAccountStore.clear(getApplicationContext());
+            DriveBackupWorkScheduler.disable(getApplicationContext());
+            DriveBackupPassphraseStore.clear(getApplicationContext());
+            refreshGoogleAccountStatus();
+            refreshDriveBackupStatus();
+            return;
+        }
+        new Thread(() -> {
+            try {
+                DriveBackupApi api = driveBackupApi();
+                DriveBackupApi.DriveStatus status = api.getStatus(session);
+                if (status.connected) api.disconnectDrive(session);
+                else api.revokeSession(session);
+                DriveBackupWorkScheduler.disable(getApplicationContext());
+                DriveBackupPassphraseStore.clear(getApplicationContext());
+                DriveSessionStore.clear(getApplicationContext());
+                GoogleAccountStore.clear(getApplicationContext());
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    refreshGoogleAccountStatus();
+                    refreshDriveBackupStatus();
+                    Toast.makeText(this, "Google Account disconnected. Existing Drive backups were kept.", Toast.LENGTH_LONG).show();
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> {
+                    if (!isFinishing()) showOrbitMessageDialog("Could not disconnect Google Account",
+                            "JARVIS could not verify and revoke the account session. The saved account has been kept; try again when the connection is available.");
+                });
+            }
+        }, "jarvis-google-account-disconnect").start();
+    }
+
+    private void startDriveConsent() {
+        String session = DriveSessionStore.load(this);
+        if (session == null) {
+            showOrbitMessageDialog("Google Account sign-in required",
+                    "First tap Sign in with Google in AI & Account. Then you can grant Google Drive permission without signing in again.");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                // The Worker verifies this JARVIS session and starts OAuth for the same Google sub.
+                String consentUrl = driveBackupApi().beginGoogleDriveConsent(session);
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(consentUrl)));
+                    } catch (Exception e) {
+                        showOrbitMessageDialog("Could not open Google Drive consent",
+                                "Android could not open the verified Google authorization page.");
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (!isFinishing()) showOrbitMessageDialog("Google Drive connection unavailable", safeDriveError(e));
+                });
+            }
+        }, "jarvis-drive-consent").start();
+    }
+
+    private void finishDriveSetup() {
+        String session = DriveSessionStore.load(this);
+        if (session == null) {
+            showOrbitMessageDialog("Google Account sign-in required",
+                    "First tap Sign in with Google in AI & Account. Then finish Drive setup here.");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                DriveBackupApi.DriveStatus status = driveBackupApi().getStatus(session);
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    refreshGoogleAccountStatus();
+                    refreshDriveBackupStatus();
+                    Toast.makeText(this,
+                            status.connected ? "Google Drive connected securely" :
+                                    "Google Account is ready. Grant Google Drive permission to finish setup.",
+                            Toast.LENGTH_LONG).show();
+                });
+            } catch (Exception e) {
+                boolean unauthorized = isDriveUnauthorized(e);
+                if (unauthorized) clearLocalDriveSessionAndAutoBackup();
+                runOnUiThread(() -> {
+                    if (!isFinishing()) showOrbitMessageDialog(
+                            unauthorized ? "Google session expired" : "Could not finish Drive setup",
+                            unauthorized ? "Sign in with Google again, then grant Drive permission." : safeDriveError(e));
+                });
+            }
+        }, "jarvis-drive-session").start();
+    }
+
+    private void promptDrivePassphrase(boolean restore) {
+        EditText field = new EditText(this);
+        field.setSingleLine(true);
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        field.setHint("At least 12 characters");
+        field.setPadding(UiKit.dp(this, 14), UiKit.dp(this, 12), UiKit.dp(this, 14), UiKit.dp(this, 12));
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(restore ? "Decrypt Google Drive backup" : "Encrypt Google Drive backup")
+                .setMessage(restore
+                        ? "Enter the same passphrase used when this backup was created. JARVIS will show a restore preview before changing anything."
+                        : "Choose a passphrase with at least 12 characters. It encrypts the backup on this phone before any network upload.")
+                .setView(field)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton(restore ? "Decrypt & preview" : "Encrypt & upload", null)
+                .create();
+        UiKit.styleOrbitDialog(dialog, this, false, () ->
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                    String value = field.getText() == null ? "" : field.getText().toString();
+                    if (value.length() < 12) {
+                        field.setError("Use at least 12 characters.");
+                        return;
+                    }
+                    char[] passphrase = value.toCharArray();
+                    field.setText("");
+                    dialog.dismiss();
+                    if (restore) restoreFromDrive(passphrase); else backupToDrive(passphrase);
+                }));
+        dialog.show();
+    }
+
+    /** Explicitly opts the user into storing the backup passphrase encrypted by Android Keystore. */
+    private void promptAutomaticDriveBackup() {
+        EditText field = new EditText(this);
+        field.setSingleLine(true);
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        field.setHint("At least 12 characters");
+        field.setPadding(UiKit.dp(this, 14), UiKit.dp(this, 12), UiKit.dp(this, 14), UiKit.dp(this, 12));
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Enable daily automatic backup")
+                .setMessage("JARVIS will save this passphrase encrypted with Android Keystore so it can encrypt backups while the phone is idle. The passphrase is never sent to Google or the backup server. You can turn this off or disconnect Drive at any time.")
+                .setView(field)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Enable", null)
+                .create();
+        UiKit.styleOrbitDialog(dialog, this, false, () ->
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                    String value = field.getText() == null ? "" : field.getText().toString();
+                    if (value.length() < 12) {
+                        field.setError("Use at least 12 characters.");
+                        return;
+                    }
+                    char[] passphrase = value.toCharArray();
+                    field.setText("");
+                    dialog.dismiss();
+                    enableAutomaticDriveBackup(passphrase);
+                }));
+        dialog.show();
+    }
+
+    private void enableAutomaticDriveBackup(char[] passphrase) {
+        String session = DriveSessionStore.load(this);
+        if (session == null) {
+            java.util.Arrays.fill(passphrase, Character.MIN_VALUE);
+            showOrbitMessageDialog("Google Drive is not connected",
+                    "Connect Google Drive and finish setup before enabling automatic backups.");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                DriveBackupApi api = driveBackupApi();
+                DriveBackupApi.DriveStatus status = api.getStatus(session);
+                if (!status.connected)
+                    throw new IllegalStateException("Complete Google Drive consent before enabling automatic backups.");
+                if (!DriveBackupPassphraseStore.save(getApplicationContext(), passphrase))
+                    throw new IllegalStateException("Android Keystore could not protect the backup passphrase.");
+                try {
+                    DriveBackupWorkScheduler.enable(getApplicationContext());
+                } catch (Exception scheduleError) {
+                    DriveBackupPassphraseStore.clear(getApplicationContext());
+                    throw scheduleError;
+                }
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    refreshDriveBackupStatus();
+                    Toast.makeText(this, "Daily encrypted backup enabled. JARVIS will use Wi-Fi or mobile data when available and the battery is not low.", Toast.LENGTH_LONG).show();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (!isFinishing()) showOrbitMessageDialog("Could not enable automatic backup", safeDriveError(e));
+                });
+            } finally {
+                java.util.Arrays.fill(passphrase, Character.MIN_VALUE);
+            }
+        }, "jarvis-drive-auto-enable").start();
+    }
+
+    private void disableAutomaticDriveBackup() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Turn off automatic backup?")
+                .setMessage("JARVIS will stop this phone's automatic backup schedule and delete the locally stored encrypted passphrase. Your existing Google Drive backup and Drive connection will remain.")
+                .setNegativeButton("Keep enabled", null)
+                .setPositiveButton("Turn off", (dialog, which) -> {
+                    DriveBackupWorkScheduler.disable(getApplicationContext());
+                    DriveBackupPassphraseStore.clear(getApplicationContext());
+                    refreshDriveBackupStatus();
+                    Toast.makeText(this, "Automatic backup turned off.", Toast.LENGTH_LONG).show();
+                });
+        AlertDialog dialog = builder.create();
+        UiKit.styleOrbitDialog(dialog, this, false);
+        dialog.show();
+    }
+
+    private void confirmDriveDisconnect() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Disconnect Google Drive?")
+                .setMessage("JARVIS will revoke its Google Drive access, invalidate Drive sessions and stop automatic backups. The existing backup file in your Google Drive will not be deleted.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Disconnect", (dialog, which) -> disconnectDriveNow());
+        AlertDialog dialog = builder.create();
+        UiKit.styleOrbitDialog(dialog, this, false);
+        dialog.show();
+    }
+
+    private void disconnectDriveNow() {
+        String session = DriveSessionStore.load(this);
+        if (session == null) {
+            DriveBackupWorkScheduler.disable(getApplicationContext());
+            DriveBackupPassphraseStore.clear(getApplicationContext());
+            refreshDriveBackupStatus();
+            showOrbitMessageDialog("Reconnect required to disconnect Google Drive",
+                    "The local JARVIS Drive session is missing. Tap Finish Drive setup to create a fresh secure session, then disconnect so JARVIS can revoke the Google Drive grant on the server.");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                boolean cleanupPending = driveBackupApi().disconnectDrive(session);
+                DriveBackupWorkScheduler.disable(getApplicationContext());
+                DriveBackupPassphraseStore.clear(getApplicationContext());
+                DriveSessionStore.clear(getApplicationContext());
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    refreshDriveBackupStatus();
+                    Toast.makeText(this, cleanupPending
+                            ? "Google Drive disconnected. The server will retry temporary cleanup; your Drive backup was kept."
+                            : "Google Drive disconnected. Existing Drive backup was kept.", Toast.LENGTH_LONG).show();
+                });
+            } catch (Exception e) {
+                boolean unauthorized = isDriveUnauthorized(e);
+                if (unauthorized) clearLocalDriveSessionAndAutoBackup();
+                runOnUiThread(() -> {
+                    if (!isFinishing()) showOrbitMessageDialog(
+                            unauthorized ? "Reconnect required" : "Could not disconnect Google Drive",
+                            unauthorized
+                                    ? "The local Drive session expired. Finish Drive setup again to create a fresh session, then disconnect to revoke Google Drive access."
+                                    : safeDriveError(e));
+                });
+            }
+        }, "jarvis-drive-disconnect").start();
+    }
+
+    private void backupToDrive(char[] passphrase) {
+        String session = DriveSessionStore.load(this);
+        if (session == null) {
+            java.util.Arrays.fill(passphrase, Character.MIN_VALUE);
+            showOrbitMessageDialog("Google Drive is not connected", "Connect Google Drive and finish setup before backing up.");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                JSONObject envelope = OrbitBackupManager.createEncryptedBackup(getApplicationContext(), passphrase);
+                driveBackupApi().uploadEncryptedBackup(session, envelope);
+                runOnUiThread(() -> {
+                    if (!isFinishing()) {
+                        Toast.makeText(this, "Encrypted backup uploaded directly to your Google Drive.", Toast.LENGTH_LONG).show();
+                        refreshDriveBackupStatus();
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (!isFinishing()) showOrbitMessageDialog("Google Drive backup failed", safeDriveError(e));
+                });
+            } finally {
+            java.util.Arrays.fill(passphrase, Character.MIN_VALUE);
+            }
+        }, "jarvis-drive-backup").start();
+    }
+
+    private void restoreFromDrive(char[] passphrase) {
+        String session = DriveSessionStore.load(this);
+        if (session == null) {
+            java.util.Arrays.fill(passphrase, Character.MIN_VALUE);
+            showOrbitMessageDialog("Google Drive is not connected", "Connect Google Drive and finish setup before restoring.");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                org.json.JSONObject envelope = driveBackupApi().downloadEncryptedBackup(session);
+                OrbitBackupManager.PreparedRestore prepared =
+                        OrbitBackupManager.prepareEncryptedRestore(envelope, passphrase);
+                runOnUiThread(() -> {
+                    if (!isFinishing()) confirmRestore(prepared);
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (!isFinishing()) showOrbitMessageDialog("Could not prepare Drive restore", safeDriveError(e));
+                });
+            } finally {
+            java.util.Arrays.fill(passphrase, Character.MIN_VALUE);
+            }
+        }, "jarvis-drive-restore").start();
+    }
+
+    private String safeDriveError(Exception error) {
+        String message = error == null ? "" : error.getMessage();
+        if (message == null || message.trim().isEmpty()) return "Please try again when the connection is available.";
+        return message.length() > 180 ? message.substring(0, 180) : message;
     }
 
     private void chooseBackupDestination() {
