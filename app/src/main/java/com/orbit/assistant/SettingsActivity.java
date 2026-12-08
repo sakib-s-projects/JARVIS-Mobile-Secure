@@ -262,7 +262,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         categories.addView(settingsCategoryCard(SECTION_ADVANCED, "Advanced",
                 "Diagnostics and developer tools"), categoryLp());
 
-        TextView footer = UiKit.text(this, "Orbit " + BuildConfig.VERSION_NAME + " • Power Assistant", 12, UiKit.MUTED, false);
+        TextView footer = UiKit.text(this, "JARVIS " + BuildConfig.VERSION_NAME + " • Power Assistant", 12, UiKit.MUTED, false);
         footer.setGravity(Gravity.CENTER);
         footer.setOnClickListener(v -> handleLeloSecretTap());
         footer.setOnLongClickListener(v -> {
@@ -809,12 +809,12 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         backupPrivacy.setPadding(0, 0, 0, UiKit.dp(this, 12));
         backupCard.addView(backupPrivacy);
 
-        Button exportBackup = secondaryButton("Export Orbit backup");
+        Button exportBackup = secondaryButton("Export JARVIS backup");
         exportBackup.setOnClickListener(v -> chooseBackupDestination());
         backupCard.addView(exportBackup, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 48)));
 
-        Button restoreBackup = secondaryButton("Restore Orbit backup");
+        Button restoreBackup = secondaryButton("Restore JARVIS backup");
         restoreBackup.setOnClickListener(v -> chooseBackupToRestore());
         LinearLayout.LayoutParams restoreBackupLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 48));
@@ -852,7 +852,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         LinearLayout autoRow = new LinearLayout(this);
         autoRow.setGravity(Gravity.CENTER_VERTICAL);
         autoRow.setPadding(UiKit.dp(this, 2), UiKit.dp(this, 12), UiKit.dp(this, 2), UiKit.dp(this, 8));
-        TextView autoLabel = UiKit.text(this, "Automatic backup\\nDaily at 2:00 AM", 14, UiKit.TEXT, true);
+        TextView autoLabel = UiKit.text(this, "Automatic backup\nDaily at 2:00 AM", 14, UiKit.TEXT, true);
         autoRow.addView(autoLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         driveAutomaticSwitch = new Switch(this);
         driveAutomaticSwitch.setText(" ");
@@ -889,7 +889,10 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         googleAccountHelp.setPadding(0, UiKit.dp(this, 6), 0, UiKit.dp(this, 10));
         googleAccountCard.addView(googleAccountHelp);
         googleAccountConnectButton = primaryButton("Sign in with Google");
-        googleAccountConnectButton.setOnClickListener(v -> connectGoogleAccount());
+        googleAccountConnectButton.setOnClickListener(v -> {
+            if (DriveSessionStore.load(this) != null) confirmGoogleAccountDisconnect();
+            else connectGoogleAccount();
+        });
         googleAccountCard.addView(googleAccountConnectButton, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 46)));
         LinearLayout.LayoutParams googleAccountLp = new LinearLayout.LayoutParams(
@@ -1243,7 +1246,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                 Prefs.CHAT_SWIPE_ACTIONS, true)));
         page.addView(gestureCard);
 
-        TextView footer = UiKit.text(this, "Orbit " + BuildConfig.VERSION_NAME + " • Power Assistant", 12, UiKit.MUTED, false);
+        TextView footer = UiKit.text(this, "JARVIS " + BuildConfig.VERSION_NAME + " • Power Assistant", 12, UiKit.MUTED, false);
         footer.setGravity(Gravity.CENTER);
         footer.setOnClickListener(v -> handleLeloSecretTap());
         footer.setOnLongClickListener(v -> {
@@ -1555,12 +1558,38 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
     }
 
     private void showDriveSettings() {
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        String session = DriveSessionStore.load(this);
+        if (session == null) {
+            showDriveSettingsDialog(false, "Google Drive is not connected. Connect Google Drive to grant file access.");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                DriveBackupApi.DriveStatus status = driveBackupApi().getStatus(session);
+                runOnUiThread(() -> {
+                    if (!isFinishing()) {
+                        String message = status.connected
+                                ? "Your encrypted backup stays in Google Drive when you disconnect. Disconnecting revokes JARVIS access and stops automatic backups."
+                                : "Google Drive is not connected. Your Google Account remains connected; Drive file permission has not been granted.";
+                        showDriveSettingsDialog(status.connected, message);
+                    }
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> {
+                    if (!isFinishing()) showDriveSettingsDialog(false,
+                            "Google Drive connection status is unavailable. No disconnect action is offered until the connection can be verified.");
+                });
+            }
+        }, "jarvis-drive-settings-status").start();
+    }
+
+    private void showDriveSettingsDialog(boolean connected, String message) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
                 .setTitle("Google Drive settings")
-                .setMessage("Your encrypted backup stays in Google Drive when you disconnect. Disconnecting revokes JARVIS access and stops automatic backups.")
-                .setNegativeButton("Close", null)
-                .setPositiveButton("Disconnect Google Drive", (d, w) -> confirmDriveDisconnect())
-                .create();
+                .setMessage(message)
+                .setNegativeButton("Close", null);
+        if (connected) builder.setPositiveButton("Disconnect Google Drive", (d, w) -> confirmDriveDisconnect());
+        AlertDialog dialog = builder.create();
         UiKit.styleOrbitDialog(dialog, this, false);
         dialog.show();
     }
@@ -1594,7 +1623,7 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                 + "\n" + identity.email);
         googleAccountStatus.setTextColor(hasSession ? UiKit.SUCCESS : UiKit.TEXT);
         if (googleAccountConnectButton != null) {
-            googleAccountConnectButton.setEnabled(!hasSession);
+            googleAccountConnectButton.setEnabled(true);
             googleAccountConnectButton.setText(hasSession ? "Google Account connected" : "Reconnect Google Account");
         }
     }
@@ -1646,6 +1675,52 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                 if (!isFinishing()) showOrbitMessageDialog("Google sign-in could not complete", message);
             }
         });
+    }
+
+    private void confirmGoogleAccountDisconnect() {
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Disconnect Google Account?")
+                .setMessage("JARVIS will remove this Google account identity and its saved session. If Google Drive is connected, its access will also be revoked and automatic backups will stop. Existing backups in Google Drive will not be deleted.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Disconnect", (d, w) -> disconnectGoogleAccount())
+                .create();
+        UiKit.styleOrbitDialog(dialog, this, false);
+        dialog.show();
+    }
+
+    private void disconnectGoogleAccount() {
+        String session = DriveSessionStore.load(this);
+        if (session == null) {
+            GoogleAccountStore.clear(getApplicationContext());
+            DriveBackupWorkScheduler.disable(getApplicationContext());
+            DriveBackupPassphraseStore.clear(getApplicationContext());
+            refreshGoogleAccountStatus();
+            refreshDriveBackupStatus();
+            return;
+        }
+        new Thread(() -> {
+            try {
+                DriveBackupApi api = driveBackupApi();
+                DriveBackupApi.DriveStatus status = api.getStatus(session);
+                if (status.connected) api.disconnectDrive(session);
+                else api.revokeSession(session);
+                DriveBackupWorkScheduler.disable(getApplicationContext());
+                DriveBackupPassphraseStore.clear(getApplicationContext());
+                DriveSessionStore.clear(getApplicationContext());
+                GoogleAccountStore.clear(getApplicationContext());
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    refreshGoogleAccountStatus();
+                    refreshDriveBackupStatus();
+                    Toast.makeText(this, "Google Account disconnected. Existing Drive backups were kept.", Toast.LENGTH_LONG).show();
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> {
+                    if (!isFinishing()) showOrbitMessageDialog("Could not disconnect Google Account",
+                            "JARVIS could not verify and revoke the account session. The saved account has been kept; try again when the connection is available.");
+                });
+            }
+        }, "jarvis-google-account-disconnect").start();
     }
 
     private void startDriveConsent() {
