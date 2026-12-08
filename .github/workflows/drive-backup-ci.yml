@@ -46,6 +46,7 @@ on:
       - 'app/src/test/java/com/orbit/assistant/ReminderCommandParserTest.java'
       - 'app/src/test/java/com/orbit/assistant/MemoryLanguageTest.java'
       - 'scripts/verify_mobile_remote_config.py'
+      - 'CHANGELOG.md'
       - '.github/workflows/drive-backup-ci.yml'
   pull_request:
     branches: [integration/jarvis-full-stack-0.8.5.2]
@@ -93,6 +94,7 @@ on:
       - 'app/src/test/java/com/orbit/assistant/ReminderCommandParserTest.java'
       - 'app/src/test/java/com/orbit/assistant/MemoryLanguageTest.java'
       - 'scripts/verify_mobile_remote_config.py'
+      - 'CHANGELOG.md'
       - '.github/workflows/drive-backup-ci.yml'
 permissions:
   contents: read
