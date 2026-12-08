@@ -31,3 +31,6 @@ This notice records the four reviewed repositories only. Android/Gradle dependen
 - [STAR-BOT](https://github.com/bismarkkoima/STAR-BOT) — MIT. Tool schemas, LLM bridge and dispatcher reviewed only. No source copied; if future source is copied, retain its MIT copyright/license and NOTICE attribution.
 
 The detailed review and the reasons for not importing their full frameworks, scripts, dispatchers, wake-word features or model runtimes are recorded in `docs/JARVIS-LOCAL-AGENT-INTEGRATION-ROADMAP.md`.
+
+
+- EVA (https://github.com/x1watt/eva) — reviewed only; no source/model copied. Root LICENSE is a Cactus Compute personal / educational / research / non-commercial license, not MIT/Apache. Retain the full license notice if any covered code is ever reused. Model weights and vendored libraries require separate license review. EVA's native usearch subdirectory includes its own Apache-2.0 license; this does not change the root Cactus license.
