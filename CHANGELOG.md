@@ -6,6 +6,8 @@ Historical entries through v0.5.11.3 were reconstructed from the original Orbit 
 
 ## Unreleased / Candidate-only work (not Stable, not released)
 
+- **v0.8.5.3**: Candidate-only integration validation for signed remote configuration, Bengali Memory, Reminder Manager, and local To-do; not a Stable release and not published.
+
 The following work is under review on separate candidate branches. It is recorded here for continuity only; it has **not** been merged into this Integration branch or published as a GitHub Release.
 
 - **Offline Queue retention — PR #17 (Draft/Open):** expired terminal history older than seven days is pruned first; if the history still exceeds 100 records, excess terminal records are removed while queued/running requests are preserved. Regression coverage includes 105 active requests. Quality Gate #290 passed, including Android 10/API 29 emulator tests.
