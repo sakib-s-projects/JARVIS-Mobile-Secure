@@ -401,6 +401,16 @@ public final class AssistantClient {
             return;
         }
 
+        // Reminder and To-do intents are always handled on-device before any provider
+        // routing, regardless of the selected cloud model. Pending writes require a separate
+        // confirmation turn and expire automatically.
+        AssistantReply localTasks = LocalReminderTodoRouter.tryHandle(context, prompt);
+        if (localTasks != null) {
+            DiagnosticStore.recordUtilityRoute(context, "local-reminder-todo");
+            cb.onSuccess(localTasks);
+            return;
+        }
+
         // Saved routines are local, deterministic Action Engine plans. Resolve them
         // before generic device commands or the network-backed assistant.
         AssistantReply routine = RoutineCommandRouter.tryHandle(context, prompt);

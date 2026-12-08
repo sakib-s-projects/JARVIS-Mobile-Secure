@@ -9,4 +9,6 @@
     <string name="widget_ask_description">Open a ready-to-type JARVIS chat</string>
     <string name="widget_routine_description">Run one selected saved JARVIS Routine</string>
     <string name="widget_quick_description">Use selected JARVIS quick actions</string>
+    <string name="accessibility_service_label">JARVIS Screen Control</string>
+    <string name="accessibility_service_description">Allows JARVIS to inspect supported visible app screens and perform user-approved taps, typing, and scrolling. Password fields and locked screens are not read or acted on.</string>
 </resources>

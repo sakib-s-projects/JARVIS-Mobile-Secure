@@ -332,6 +332,9 @@
             android:enableOnBackInvokedCallback="true" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".LocationTriggerEditorActivity"
             android:enableOnBackInvokedCallback="true" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".TodoActivity"
+            android:enableOnBackInvokedCallback="true" android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <activity android:name=".RemindersActivity"
             android:enableOnBackInvokedCallback="true" android:exported="false" />
         <activity android:name=".SavedPlacesActivity"
