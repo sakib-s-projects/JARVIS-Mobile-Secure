@@ -64,13 +64,7 @@ function routeChat(raw,provider){
 window.JarvisLocal={parseCommand,routeChat,loadItems,saveItems,KEY};
 const $=id=>document.getElementById(id);let pending=null;
 function renderItems(){const host=$("items"),items=loadItems();host.innerHTML="";if(!items.length){host.textContent="এখনও কোনো Demo item নেই।";return;}items.forEach(x=>{const el=document.createElement("div");el.className="item";const title=document.createElement("strong");title.textContent=(x.type==="reminder"?"Reminder: ":"To-do: ")+x.title;el.appendChild(title);if(x.timeLabel){const p=document.createElement("p");p.className="muted small";p.textContent=x.timeLabel;el.appendChild(p);}host.appendChild(el);});}
-function showAnalysis(r){const box=$("analysis");box.classList.remove("hidden");box.textContent="Route: "+r.route+"
-ধরন: "+r.kind+(r.type?"
-Type: "+(r.type==="reminder"?"Reminder":"To-do"):"")+(r.title?"
-বিষয়: "+r.title:"")+(r.timeLabel?"
-সময়: "+r.timeLabel:"")+(r.message?"
-"+r.message:"")+(r.requiresConfirmation?"
-সংরক্ষণের আগে আপনার স্পষ্ট অনুমতি প্রয়োজন।":"");}
+function showAnalysis(r){const box=$("analysis");const nl=String.fromCharCode(10);box.classList.remove("hidden");box.textContent="Route: "+r.route+nl+"ধরন: "+r.kind+(r.type?nl+"Type: "+(r.type==="reminder"?"Reminder":"To-do"):"")+(r.title?nl+"বিষয়: "+r.title:"")+(r.timeLabel?nl+"সময়: "+r.timeLabel:"")+(r.message?nl+r.message:"")+(r.requiresConfirmation?nl+"সংরক্ষণের আগে আপনার স্পষ্ট অনুমতি প্রয়োজন।":"");}
 $("analyze").addEventListener("click",()=>{pending=parseCommand($("command").value);showAnalysis(pending);$("confirm").classList.toggle("hidden",pending.kind!=="proposal");$("status").textContent=pending.kind==="proposal"?"প্রস্তাব তৈরি হয়েছে; এখনো কিছু সংরক্ষণ করা হয়নি।":"Local clarification/unsupported response; কোনো item সংরক্ষণ হয়নি।";});
 $("confirm").addEventListener("click",()=>{if(!pending||pending.kind!=="proposal")return;const items=loadItems();items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),type:pending.type,title:pending.title,triggerAt:pending.triggerAt||null,timeLabel:pending.timeLabel||"",completed:false});saveItems(items);pending=null;$("confirm").classList.add("hidden");$("status").textContent="শুধু আপনার Confirm চাপার পর Demo item সংরক্ষিত হয়েছে।";renderItems();});
 $("clear").addEventListener("click",()=>{$("command").value="";$("analysis").classList.add("hidden");$("confirm").classList.add("hidden");pending=null;$("status").textContent="ইনপুট পরিষ্কার করা হয়েছে।";});
