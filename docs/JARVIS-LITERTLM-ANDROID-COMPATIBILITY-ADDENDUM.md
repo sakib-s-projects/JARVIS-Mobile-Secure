@@ -1,0 +1,78 @@
+# LiteRT-LM Android Compatibility — Evidence Addendum
+
+Review date: 2026-12-08
+Repository: `sakib-s-projects/JARVIS-Mobile-Secure`
+Branch: `feature/jarvis-local-agent-2026-12-08`
+Scope: documentation-only follow-up to the static runtime review.
+
+## New findings
+
+### 1. Current LiteRT-LM release and API support
+
+- The official LiteRT-LM repository lists v0.20.1, released 2026-12-03, as the newest release visible during this review.
+- The official Android guide describes the Android/JVM API as a **Kotlin API**. It documents `Engine`, `Conversation`, synchronous `sendMessage`, and callback-based `sendMessageAsync`; the Flow overload is Kotlin-coroutine based.
+- The project README lists stable language APIs as Kotlin, C++, and Python; Swift and JavaScript are preview/community routes. It does not list a stable Java API.
+- Java can often interoperate with JVM bytecode, but that alone does not prove that the Kotlin-first Android AAR can be cleanly consumed from this Java-only Android project without Kotlin runtime/compiler/plugin constraints. No Java adapter was compiled here.
+- The Android Developers sample skill explicitly states that the **0.18.0** Android AAR declares minSdk 24. JARVIS minSdk 29 is above that declared floor. The current 0.20.1 AAR's exact manifest minSdk and transitive dependency requirements have not been independently inspected; do not generalize the 0.18.0 metadata to every later release.
+- Do not use `latest.release` in a reproducible JARVIS build. A future isolated test must pin an exact version (initial candidate: 0.20.1), inspect the resolved AAR manifest/POM and native ABIs, and record artifact hashes.
+
+### 2. Backend and runtime constraints
+
+- The official Android guide documents CPU and GPU backends. GPU use requires optional manifest declarations for `libvndksupport.so` and `libOpenCL.so`; their presence/operation on the target Android 10 phone is unknown.
+- CPU is the only acceptable baseline for the first isolated compatibility test. GPU must remain optional and capability-gated.
+- LiteRT-LM source-build instructions for Android currently call for NDK r28b or newer. This is relevant if building from source; it does not prove that a prebuilt Maven AAR will work on the target handset.
+- Model loading may take up to about 10 seconds per Google's guide and must not block the UI thread. Engine and Conversation need explicit lifecycle/close handling.
+
+### 3. SmolVLM2 model/runtime pin
+
+- The current SmolVLM2-500M artifact measured in its model-card notes is 363,085,824 bytes and was benchmarked with LiteRT-LM v0.19.0.
+- Its model history says the external-weights artifact needs LiteRT-LM 0.19.0 or later; earlier 0.18.0/0.18.1 Android GPU builds had a known external-weights issue.
+- This is a model compatibility floor, not proof that the model works with every later runtime, API 29, or JARVIS's target device.
+- The cited handset measurements are on newer Android devices. They must not be presented as Android 10 / 4 GB device results.
+
+### 4. VisionPsy clarification
+
+- The dedicated VisionPsy llama.cpp inference README explicitly documents both a CPU build (`BACKEND=cpu`) and a CUDA build. Therefore, it is inaccurate to say that this specific inference README requires CUDA for all use.
+- It still requires a **patched llama.cpp fork**, two separate GGUF files (language model + vision projector), and does not provide a reproducible Android NDK/API-29 build procedure in the reviewed instructions.
+- Decision remains **NO-GO for JARVIS integration** until an Android ARM64 build, image-projector path, Java/native bridge, and target-device memory/thermal tests are demonstrated.
+
+## Updated decision
+
+| Item | Current decision |
+|---|---|
+| LiteRT-LM 0.20.1 Android AAR | Candidate for isolated dependency/ABI inspection only; exact AAR metadata and Java consumption unverified |
+| Java adapter | Must compile in an isolated smoke-test module before any integration decision |
+| CPU backend | First test baseline |
+| GPU backend | Optional only; device capability unknown |
+| Qwen3-0.6B INT4 | Benchmark candidate only; high RAM risk |
+| SmolVLM2-500M | VLM comparison candidate; runtime floor 0.19.0, target device unverified |
+| VisionPsy Flash | No-go pending Android ARM64/NDK proof |
+
+## Next safe engineering step
+
+Prepare a throwaway compatibility-only Gradle smoke-test module on the experimental branch. It must:
+1. Keep the dependency out of `:app` and the existing `:local` component.
+2. Pin LiteRT-LM 0.20.1 (never `latest.release`).
+3. Inspect the resolved AAR manifest, POM/transitives, native library ABI list, and minimum SDK.
+4. Compile a minimal Java-facing adapter against the documented callback API, without adding model weights.
+5. Run dependency resolution and Java compilation only; do not assemble/package an APK, install anything, or alter existing JARVIS features.
+6. Stop and report any Kotlin metadata/runtime conflict rather than adding plugins or upgrading project-wide Kotlin/AGP versions without review.
+
+No test harness or dependency was added as part of this addendum. This is the proposed next test boundary, not a claimed test result.
+
+## Sources
+
+- LiteRT-LM Android guide: https://ai.google.dev/edge/litert-lm/android
+- LiteRT-LM releases: https://github.com/google-ai-edge/LiteRT-LM/releases
+- LiteRT-LM README / supported API status: https://github.com/google-ai-edge/LiteRT-LM
+- Android Developers LiteRT-LM skill (0.18.0 AAR minSdk 24): https://github.com/android/skills/tree/main/device-ai/litert/litert-lm
+- SmolVLM2 model card: https://huggingface.co/litert-community/SmolVLM2-500M
+- SmolVLM2 measurements: https://huggingface.co/litert-community/SmolVLM2-500M/blob/main/MEASUREMENTS.md
+- VisionPsy patched llama.cpp inference README: https://github.com/tether-ai-research/qvac-visionpsy-nano/tree/main/llama-cpp-inference
+
+## Explicit non-actions
+
+- No Gradle dependency, Kotlin plugin, runtime, native library, or model was added.
+- No app source, Reminder, To-do, Routine, Memory, Smart Vault, Accessibility, or MediaPipe Local implementation was changed.
+- No APK was built or installed; no emulator/handset inference test was run.
+- No merge, release, or production deployment was performed.
