@@ -247,7 +247,7 @@ public final class JarvisAccessibilityService extends AccessibilityService {
     private void walk(AccessibilityNodeInfo node, int depth, StringBuilder out,
                       Rect screen, int maxElements) {
         if (node == null || depth > MAX_TREE_DEPTH || nodes.size() >= maxElements
-                || !node.isVisibleToUser() || isPasswordField(node)) return;
+                || !node.isVisibleToUser() || isSensitiveField(node)) return;
         Rect bounds = new Rect();
         node.getBoundsInScreen(bounds);
         if (!Rect.intersects(bounds, screen)) return;
@@ -293,7 +293,7 @@ public final class JarvisAccessibilityService extends AccessibilityService {
         int inspected = 0;
         while (!pending.isEmpty() && inspected++ < MAX_SENSITIVE_SCAN_NODES) {
             AccessibilityNodeInfo node = pending.removeLast();
-            boolean sensitive = isPasswordField(node);
+            boolean sensitive = isSensitiveField(node);
             if (!sensitive) {
                 for (int i = 0; i < node.getChildCount(); i++) {
                     AccessibilityNodeInfo child = node.getChild(i);
