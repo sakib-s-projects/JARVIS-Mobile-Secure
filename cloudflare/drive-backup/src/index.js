@@ -164,12 +164,19 @@ async function accessToken(env, sub) {
   const r=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,refresh_token:refresh,grant_type:"refresh_token"})});
   const data=await r.json(); return r.ok && typeof data.access_token==="string"?data.access_token:null;
 }
+async function throwGoogleApiFailure(response, operation) {
+  let payload=null;
+  try { payload=await response.json(); } catch { /* Google may return a non-JSON error body. */ }
+  const reason=payload?.error?.errors?.[0]?.reason || payload?.error?.status || "unknown";
+  // Log only stable error codes; never log access/refresh tokens or raw response bodies.
+  throw new Error("GOOGLE_API_"+operation+"_"+response.status+"_"+String(reason).replace(/[^A-Za-z0-9_-]/g,"_").slice(0,80));
+}
 function driveQuery() {
   return "appProperties has { key='jarvisBackup' and value='v1' } and trashed=false";
 }
 async function drivePut(access, bytes) {
   const list=await fetch("https://www.googleapis.com/drive/v3/files?q="+encodeURIComponent(driveQuery())+"&fields=files(id,name)",{headers:{authorization:"Bearer "+access}});
-  if(!list.ok) throw new Error("DRIVE_LIST_FAILED_"+list.status);
+  if(!list.ok) await throwGoogleApiFailure(list,"DRIVE_LIST");
   const files=(await list.json()).files||[];
   const metadata={name:DRIVE_FILE_NAME,mimeType:"application/octet-stream",appProperties:{jarvisBackup:"v1"}};
   const boundary="jarvis_"+crypto.randomUUID();
@@ -178,15 +185,15 @@ async function drivePut(access, bytes) {
   const body=new Uint8Array(prefix.length+bytes.length+suffix.length); body.set(prefix); body.set(bytes,prefix.length); body.set(suffix,prefix.length+bytes.length);
   const id=files[0]?.id, url=id?"https://www.googleapis.com/upload/drive/v3/files/"+encodeURIComponent(id)+"?uploadType=multipart":"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart";
   const r=await fetch(url,{method:id?"PATCH":"POST",headers:{authorization:"Bearer "+access,"content-type":"multipart/related; boundary="+boundary},body});
-  if(!r.ok) throw new Error("DRIVE_UPLOAD_FAILED_"+r.status);
+  if(!r.ok) await throwGoogleApiFailure(r,"DRIVE_UPLOAD");
   return r.json();
 }
 async function driveGet(access) {
   const list=await fetch("https://www.googleapis.com/drive/v3/files?q="+encodeURIComponent(driveQuery())+"&fields=files(id)",{headers:{authorization:"Bearer "+access}});
-  if(!list.ok) throw new Error("DRIVE_LIST_FAILED_"+list.status);
+  if(!list.ok) await throwGoogleApiFailure(list,"DRIVE_LIST");
   const file=(await list.json()).files?.[0]; if(!file) return null;
   const r=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(file.id)+"?alt=media",{headers:{authorization:"Bearer "+access}});
-  if(!r.ok) throw new Error("DRIVE_DOWNLOAD_FAILED_"+r.status);
+  if(!r.ok) await throwGoogleApiFailure(r,"DRIVE_DOWNLOAD");
   const bytes=await readLimitedResponse(r,MAX_ENVELOPE_BYTES);
   return bytes;
 }
