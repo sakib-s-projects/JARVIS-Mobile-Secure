@@ -257,3 +257,16 @@ The runtime-independent test pack is now available under [docs/benchmarks](bench
 - CSV results template and provisional memory, latency, stability and safety gates.
 
 This is preparation only. No model has been run, no model weights/runtime added, and no physical-device test completed. Next gate is to verify model/runtime API-29 and ARM64 compatibility, then execute on the actual 4 GB Android 10 phone. Do not change the existing MediaPipe Local component until evidence supports it.
+
+
+## 13. Static Android runtime compatibility review (2026-12-08)
+
+Full matrix and evidence: [JARVIS-OFFLINE-RUNTIME-COMPATIBILITY-REVIEW.md](JARVIS-OFFLINE-RUNTIME-COMPATIBILITY-REVIEW.md).
+
+- Project baseline is Java 17, minSdk 29, compile/target SDK 36; optional :local is arm64-v8a and currently uses MediaPipe GenAI 0.10.35.
+- LiteRT-LM API 29 is plausible but not fully verified for the exact current AAR. It is Kotlin-first; Java callback adapter and dependency footprint need an isolated build test. Android skill's minSdk 24 statement applies to AAR 0.18.0, not automatically every later release.
+- Qwen3-0.6B INT4 remains text benchmark-only because published long-prompt RSS is about 1.9 GiB on a Pixel 8a. Do not integrate before actual 4 GB Android 10 measurements.
+- VisionPsy Flash is blocked: patched llama.cpp fork lacks a documented Android NDK/API-29 ARM64 build recipe in its supplied inference instructions.
+- SmolVLM2-500M is the preferred vision comparison for a future isolated LiteRT-LM test, but Android 10 and target-device memory are unverified.
+- No runtime/model/dependency or app code changed. Existing MediaPipe Local, Reminder, To-do, Routine, Memory, Smart Vault and Accessibility remain protected.
+- Next gate: if separately authorized, create an isolated API-29 test harness for exact LiteRT-LM AAR + Java callback + CPU backend; no production JARVIS integration until it passes.
