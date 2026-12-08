@@ -428,6 +428,7 @@ public final class ShareToOrbitTest {
         assertEquals(Arrays.asList(
                 "AskOrbitTileService",
                 "ChatGptSignInReturnActivity",
+                "JarvisAccessibilityService",
                 "MainActivity",
                 "OrbitNotificationListenerService",
                 "OrbitRoutineTileService",
