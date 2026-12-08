@@ -260,3 +260,14 @@ Native workflow run #7 failed on two incorrect helper signatures in `Accessibili
 EVA was reviewed separately and is now mapped in [JARVIS-LOCAL-AGENT-INTEGRATION-ROADMAP.md](JARVIS-LOCAL-AGENT-INTEGRATION-ROADMAP.md). JARVIS already has substantial equivalents: MediaPipe GenAI in the optional Local component, Smart Vault local retrieval/PDF text extraction/OCR, and the MIT-licensed ~30 MB Model2Vec embedding model. These are not EVA code/runtime ports. Local VLM image reasoning and a guaranteed bundled offline STT model remain gaps; Android SpeechRecognizer and TextToSpeech depend on installed system services/voice data. EVA uses Cactus C++/FFI and a custom personal/non-commercial license; no EVA code, Cactus binary, or model weights have been copied.
 
 Native CI run #8 found 14 existing regression-test failures (10,164 executed, 42 skipped); Java compilation itself succeeded. The affected tests were updated to reflect the already-present protected JarvisAccessibilityService and TodoActivity predictive-navigation contract. A fresh Native CI run is pending on the latest feature-branch code. See [JARVIS-LOCAL-AGENT-WORKLOG.md](JARVIS-LOCAL-AGENT-WORKLOG.md) for exact commits and test evidence. No APK was built.
+
+
+## 2026-12-08 — Offline text/VLM research update
+
+- Research report: [JARVIS-SMALL-OFFLINE-MODEL-AND-VISION-RESEARCH.md](JARVIS-SMALL-OFFLINE-MODEL-AND-VISION-RESEARCH.md).
+- Native CI run #14 succeeded on code/test commit `cad21df3911a99b8e16c0d04ef4209e4dc331b96`: app + local unit-test tasks and Java compile tasks passed. Run: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48107948198. This is not an APK build or device test.
+- Qwen3-0.6B INT4 is the first text-model benchmark candidate, but published peak RSS near 1.9 GiB on a Pixel 8a is a significant warning for the 4 GB target phone.
+- VisionPsy Flash is a VLM research lead, not integration-ready: English declared, two GGUF files required, patched llama.cpp fork noted by the model distribution, and no Android 10 benchmark.
+- SmolVLM2-500M is the LiteRT-LM Android comparison candidate; published Android 16 / Galaxy S26 peak memory cannot be assumed for Android 10.
+- No model weights downloaded, no runtime/dependency added, no app source changed. Existing MediaPipe Local component, Smart Vault, Reminder, To-do, Routine, Memory and Accessibility code are unchanged.
+- All candidates remain RESEARCH ONLY / DEVICE VALIDATION REQUIRED. No APK, merge, release or Production change.
