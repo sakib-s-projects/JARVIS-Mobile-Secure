@@ -1,7 +1,6 @@
 package com.orbit.assistant;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -14,8 +13,7 @@ import java.util.regex.Pattern;
  * forwarded to an AI provider. Typing and sensitive taps require a dedicated confirmation phrase.
  */
 public final class AccessibilityCommandRouter {
-    private static final String PREFS = "jarvis_accessibility_pending_v1";
-    private static final String KEY = "pending";
+    private static volatile Pending pendingAction;
     private static final long TTL_MS = 2L * 60L * 1000L;
 
     private AccessibilityCommandRouter() {}
@@ -45,9 +43,9 @@ public final class AccessibilityCommandRouter {
         String text = raw.trim();
         if (text.isEmpty()) return null;
 
-        Pending pending = readPending(app);
+        Pending pending = readPending();
         if (pending != null && isConfirmScreenAction(text)) {
-            clearPending(app);
+            clearPending();
             JarvisAccessibilityService service = JarvisAccessibilityService.getInstance();
             if (service == null) return new AssistantReply("JARVIS Screen Control is not enabled. No screen action was performed.");
             String result = service.performNodeAction(pending.elementId, pending.action,
@@ -79,7 +77,7 @@ public final class AccessibilityCommandRouter {
             String result = service.performNodeAction(tapId, "tap", "", false);
             if (result.startsWith("This control may send")) {
                 String label = service.labelOf(tapId);
-                writePending(app, new Pending("tap", tapId, "", System.currentTimeMillis() + TTL_MS));
+                writePending(new Pending("tap", tapId, "", System.currentTimeMillis() + TTL_MS));
                 return new AssistantReply("This screen control may perform a consequential action. Target: "
                         + (label.isEmpty() ? "element " + tapId : label)
                         + ". Reply exactly “Confirm screen action” to proceed, or “Cancel screen action”.");
@@ -202,32 +200,20 @@ public final class AccessibilityCommandRouter {
         return message == null || message.trim().isEmpty() ? "the screen is locked or unavailable" : message;
     }
 
-    private static Pending readPending(Context c) {
-        String raw = prefs(c).getString(KEY, "");
-        if (raw == null || raw.isEmpty()) return null;
-        try {
-            org.json.JSONObject o = new org.json.JSONObject(raw);
-            Pending p = new Pending(o.optString("action"), o.optInt("elementId"),
-                    o.optString("text"), o.optLong("expiresAt"));
-            if (p.expiresAt < System.currentTimeMillis()) { clearPending(c); return null; }
-            return p;
-        } catch (Exception ignored) { clearPending(c); return null; }
+    private static Pending readPending() {
+        Pending pending = pendingAction;
+        if (pending != null && pending.expiresAt < System.currentTimeMillis()) {
+            pendingAction = null;
+            return null;
+        }
+        return pending;
     }
 
-    private static void writePending(Context c, Pending p) {
-        try {
-            String raw = new org.json.JSONObject().put("action", p.action)
-                    .put("elementId", p.elementId).put("text", p.text)
-                    .put("expiresAt", p.expiresAt).toString();
-            prefs(c).edit().putString(KEY, raw).commit();
-        } catch (Exception ignored) { clearPending(c); }
+    private static void writePending(Pending pending) {
+        pendingAction = pending;
     }
 
-    private static void clearPending(Context c) {
-        prefs(c).edit().remove(KEY).commit();
-    }
-
-    private static SharedPreferences prefs(Context c) {
-        return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    private static void clearPending() {
+        pendingAction = null;
     }
 }
