@@ -271,3 +271,13 @@ Native CI run #8 found 14 existing regression-test failures (10,164 executed, 42
 - SmolVLM2-500M is the LiteRT-LM Android comparison candidate; published Android 16 / Galaxy S26 peak memory cannot be assumed for Android 10.
 - No model weights downloaded, no runtime/dependency added, no app source changed. Existing MediaPipe Local component, Smart Vault, Reminder, To-do, Routine, Memory and Accessibility code are unchanged.
 - All candidates remain RESEARCH ONLY / DEVICE VALIDATION REQUIRED. No APK, merge, release or Production change.
+
+## Offline model benchmark pack — 2026-12-08
+
+- Benchmark protocol and gates: [docs/benchmarks/README.md](benchmarks/README.md)
+- Text fixtures: [20 cases](benchmarks/offline-text-benchmark.jsonl)
+- Vision fixtures: [10 categories](benchmarks/offline-vision-benchmark.jsonl)
+- Results template: [CSV](benchmarks/offline-model-results-template.csv)
+- Status: fixtures prepared only. No inference has run and no model/runtime is included. Actual target-device tests remain required.
+- Root project uses `:app` and `:local`; both declare minSdk 29. Optional `:local` is ARM64-only and currently includes MediaPipe GenAI. This does not validate LiteRT-LM or patched llama.cpp runtime compatibility on the handset.
+- Preserve all existing Reminder/To-do/Routine/Memory/Smart Vault/Accessibility code. Do not add a second runtime or download weights without separate review.
