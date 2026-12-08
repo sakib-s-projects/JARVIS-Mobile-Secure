@@ -180,13 +180,20 @@ public final class ReplyRoutingTest {
                 session.contains("mailto:"));
     }
 
-    /** And Orbit still has no AccessibilityService, which is why insertion is limited to SMS. */
-    @Test public void orbitHasNoAccessibilityServiceToInjectWith() {
+    /** The screen-control service is separately protected and never used to inject replies. */
+    @Test public void replyPathDoesNotUseAccessibilityInjection() {
         String manifest = ComponentUninstallTest.readRepositoryFile(
                 "app/src/main/AndroidManifest.xml");
-        assertFalse("an accessibility service would be an invasive way to solve this",
-                manifest.contains("AccessibilityService"));
-        assertFalse(manifest.contains("BIND_ACCESSIBILITY_SERVICE"));
+        assertTrue("the user-enabled screen-control service must be declared",
+                manifest.contains(".JarvisAccessibilityService"));
+        assertTrue("Android must gate it with the system accessibility binding permission",
+                manifest.contains("android:permission=\"android.permission.BIND_ACCESSIBILITY_SERVICE\""));
+        String session = ComponentUninstallTest.readRepositoryFile(
+                "app/src/main/java/com/orbit/assistant/OrbitSession.java");
+        assertFalse("reply insertion must not route through the screen-control service",
+                session.contains("JarvisAccessibilityService"));
+        assertFalse("reply insertion must not perform arbitrary node actions",
+                session.contains("performNodeAction("));
     }
 
     // ---- diagnostics -----------------------------------------------------------------------------------
