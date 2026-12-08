@@ -28,7 +28,7 @@ function extractTitle(q,type){
  const patterns=type==="reminder"?[
   /remind me(?: to)?/g,/set (?:a )?reminder(?: for)?/g,/রিমাইন্ডার(?:টি)?/g,/মনে করিয়ে দাও/g,/মনে করিয়ে দাও/g,/মনে করাও/g,/দাও/g,/দিয়ে দাও/g,/দিয়ে দাও/g,/আগামীকাল|আজকে|আজ|কাল/g,/সকাল|দুপুর|বিকেল|সন্ধ্যা|রাত/g,/\d{1,2}(?:[:.]\d{2})?\s*(?:টা|টায়|টায়|am|pm)?/g
  ]:[
-  /add (?:a )?to[- ]?do(?: item)?/g,/create (?:a )?task/g,/to[- ]?do যোগ করো/g,/একটি to[- ]?do যোগ করো/g,/নতুন কাজ যোগ করো/g,/কাজ যোগ করো/g
+  /add (?:a )?to[- ]?do(?: item)?/g,/create (?:a )?task/g,/to[- ]?do যোগ করো/g,/একটি to[- ]?do যোগ করো/g,/নতুন কাজ যোগ করো/g,/কাজ যোগ করো/g,/একটি/g
  ];
  for(const p of patterns)t=t.replace(p," ");
  return t.replace(/\b(at|on|for|to|please|a|the)\b/g," ").replace(/\s+/g," ").replace(/^[ :—-]+|[ :—-]+$/g,"").trim();
@@ -70,4 +70,4 @@ $("confirm").addEventListener("click",()=>{if(!pending||pending.kind!=="proposal
 $("clear").addEventListener("click",()=>{$("command").value="";$("analysis").classList.add("hidden");$("confirm").classList.add("hidden");pending=null;$("status").textContent="ইনপুট পরিষ্কার করা হয়েছে।";});
 $("reset").addEventListener("click",()=>{localStorage.removeItem(KEY);renderItems();$("status").textContent="Demo data মুছে ফেলা হয়েছে।";});
 renderItems();
-})();
+})();\nif ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {})); }\n
