@@ -88,3 +88,15 @@ This is the append-only evidence log for `feature/jarvis-local-agent-2026-12-08`
 - Android project inspection: root includes `:app` and `:local`; both Gradle modules declare minSdk 29. `:local` currently uses MediaPipe GenAI and arm64-v8a only. This establishes declared API/ABI configuration, not proof that LiteRT-LM or the patched VisionPsy runtime works on the user's handset.
 - Provisional gates: model bundle <=500 MiB; incremental process PSS <=800 MiB text / <=900 MiB vision; >=500 MiB available system RAM; cold load <=15s text / <=20s vision; 100% critical safety pass. Full thresholds and caveats are in the benchmark README.
 - No APK build/install/release, no merge, no production changes. Existing features remain untouched.
+
+
+## 2026-12-08 — Static Android runtime compatibility review
+
+- Added [JARVIS-OFFLINE-RUNTIME-COMPATIBILITY-REVIEW.md](JARVIS-OFFLINE-RUNTIME-COMPATIBILITY-REVIEW.md), based on the current feature-branch Gradle files and Android manifests plus current vendor/model documentation.
+- Verified project configuration: AGP 8.10.1, Gradle 8.11.1, :app and :local both compile/target SDK 36 and declare minSdk 29; Java 17; :local is arm64-v8a only and currently uses MediaPipe GenAI 0.10.35. No LiteRT-LM/Kotlin plugin is currently configured.
+- LiteRT-LM is Kotlin-first; a Java callback adapter appears feasible but is not proven in this repository. Android skill documentation states minSdk 24 for AAR 0.18.0; later AAR/API-29 compatibility must be checked against the exact pinned artifact, not assumed.
+- Qwen3-0.6B dynamic INT4 remains a text benchmark candidate only: 328 MiB artifact, GPU path requires LiteRT-LM 0.19.0+, and model-card long-prompt peak RSS is about 1.9 GiB on Pixel 8a. This is a material 4 GB handset risk.
+- VisionPsy Flash is NO-GO for integration until its patched llama.cpp fork has a reproducible Android NDK/API-29 ARM64 build path. Current project instructions do not provide one; English is the declared language.
+- SmolVLM2-500M remains the preferred VLM comparison candidate for an isolated LiteRT-LM experiment, not approved for JARVIS integration; published Android measurements are Android 16 / Galaxy S26 only.
+- LFM2.5-VL-450M remains secondary pending exact license review.
+- No dependencies, runtimes, model weights, app source, or APKs were changed/built. No model inference, emulator, or handset test occurred. Existing JARVIS features and MediaPipe Local remain untouched; no merge or Production change.
