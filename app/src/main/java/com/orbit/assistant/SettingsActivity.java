@@ -864,10 +864,6 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         autoRow.addView(driveAutomaticSwitch);
         backupCard.addView(autoRow);
 
-        TextView restoreInfoRow = UiKit.text(this, "↻  Restore backup                         ›", 14, UiKit.TEXT, true);
-        restoreInfoRow.setPadding(UiKit.dp(this, 4), UiKit.dp(this, 13), UiKit.dp(this, 4), UiKit.dp(this, 13));
-        restoreInfoRow.setOnClickListener(v -> promptDrivePassphrase(true));
-        backupCard.addView(restoreInfoRow);
         TextView driveSettingsRow = UiKit.text(this, "⚙  Drive settings                         ›", 14, UiKit.TEXT, true);
         driveSettingsRow.setPadding(UiKit.dp(this, 4), UiKit.dp(this, 13), UiKit.dp(this, 4), UiKit.dp(this, 13));
         driveSettingsRow.setOnClickListener(v -> showDriveSettings());
