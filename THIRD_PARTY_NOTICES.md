@@ -1,0 +1,25 @@
+# Third-Party Notices
+
+This repository is maintained for the user's personal use. Personal use does not waive copyright or license conditions.
+
+## Jude Julius Jarvis — MIT
+
+The JARVIS Local AccessibilityService implementation is adapted from the AccessibilityService and ScreenReader design in https://github.com/judejulius/jarvis.
+
+The upstream MIT license text is preserved verbatim in [third_party_licenses/JUDE_JULIUS_JARVIS_MIT.txt](third_party_licenses/JUDE_JULIUS_JARVIS_MIT.txt). The copyright and permission notice must remain with this repository and any copy or substantial portion of the adapted work.
+
+JARVIS-specific changes include Java adaptation, bounded element snapshots, local-only screen reading, locked-screen refusal, sensitive-field/window suppression, explicit approval for text entry and consequential controls, and no screenshot upload or provider integration.
+
+## Reviewed but not copied
+
+- https://github.com/sannabotdev/sannabotapp — no verifiable root LICENSE file was present at the inspected revision. No source copied.
+- https://github.com/mukeshchandu/Personal-AI-Assistant — no verifiable repository license was present at the inspected revision. No source copied.
+- https://github.com/x1watt/eva — custom personal/non-commercial terms and separate model/dependency licenses require further review. No engine, binary, native library, or model weights copied.
+
+## Project-owned code
+
+The local Reminder/To-do router and To-do screen are JARVIS project code. The To-do implementation was brought forward from this project's own Candidate branch. Existing ReminderStore and ReminderScheduler are reused.
+
+## Dependency and model scope
+
+This notice records the four reviewed repositories only. Android/Gradle dependencies and any future model weights have their own licenses and must be reviewed separately before adding, bundling, or redistributing them. No model weights from the reviewed repositories are included by this integration.
