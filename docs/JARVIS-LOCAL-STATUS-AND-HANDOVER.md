@@ -151,3 +151,10 @@ https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/tree/feature/jarvis-loc
 - Added `.github/workflows/jarvis-local-web-tests.yml`; it runs only web-local Playwright tests on this feature branch. It does not build an APK.
 - These tests currently validate a browser prototype only; they do not prove the Android app's real Chat/Reminder/To-do integration.
 - Commits: `d28ed481`, `39200e99`, `34df46f`, `e45b8ba`, `4d5dead`, `659a1f8`, `3c9847b`, `51854a7`, `8287fdd`, `41c1a33`.
+
+### Additional source mapping — read-only Candidate inspection
+- `AssistantClient.send(...)` runs local routers before the final provider handoff. The explicit provider continuation is `sendToProvider(...)`; the new deterministic Reminder/To-do router must return before that handoff.
+- Integration base includes `ReminderStore` and `ReminderScheduler`, but not a dedicated To-do store/activity class.
+- Read-only inspection of PR #24 Candidate found `TodoStore`, `TodoActivity`, and `ReminderCommandParser` with existing unit tests. This is a candidate reuse source only; PR #24 and its branch have not been changed.
+- Candidate `TodoStore` stores local tasks in SharedPreferences, supports up to 500 tasks, optional due times, completion and deletion. Candidate `TodoActivity` uses existing ReminderScheduler for due-time notifications. Porting these requires reconciling the Candidate/base differences and checking task-reminder cancellation/restore behavior.
+- Candidate `ReminderCommandParser` is conservative: it returns no parsed reminder if date/time/title are missing or ambiguous. A chat-level clarification state is still needed; a null parse must never trigger silent cloud fallback for a recognized Reminder intent.
