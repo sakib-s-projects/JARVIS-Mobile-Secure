@@ -114,3 +114,14 @@ This is the append-only evidence log for `feature/jarvis-local-agent-2026-12-08`
 - The workflow command deliberately does not call `assemble`, `bundle`, or any APK packaging task. No install or device inference is attempted.
 - No root settings, app/local Gradle file, existing feature source, Reminder/To-do/Routine/Memory/Smart Vault/Accessibility implementation, Integration branch, or PR merge state was changed.
 - Next: inspect the workflow run if it appears; fix only isolated harness issues. If the action is not auto-triggered, use the repository Actions UI to run “LiteRT-LM Android compatibility smoke” manually. Do not upgrade Kotlin/AGP or add a Kotlin plugin project-wide as a workaround.
+
+
+## 2026-12-08 — LiteRT-LM smoke CI attempt and infrastructure correction
+
+- First smoke workflow run: #1, run ID `48116571751`; URL: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48116571751
+- Job: `Resolve pinned AAR and compile Java API probe (no APK)`; failed at the Android SDK setup step before Gradle ran. Log root cause: `android-actions/setup-android@v3` attempted to install the obsolete SDK package `tools` and sdkmanager returned “Failed to find package 'tools'”.
+- This failure does **not** establish a LiteRT-LM dependency, ABI, Kotlin, or Java compilation failure. Those steps were skipped and remain untested.
+- Corrected workflow in commit `98f77cc20119e64d54af9664f4bd852884cecf59`: removed the obsolete setup action, uses the runner's preinstalled Android SDK, accepts SDK licenses, and installs only `platforms;android-36` and `build-tools;36.0.0`. Updated maintained GitHub actions to v5.
+- Added harness README in commit `5ede23000132f52b9e0047abdea3175e5430faaa`.
+- The GitHub connector does not expose a workflow-dispatch action. The corrected workflow has not yet produced a new run in the available run listing; manual `workflow_dispatch` is therefore still required from GitHub Actions unless a push-triggered run appears.
+- Status: first attempt FAIL (CI setup only); corrected dependency resolution/AAR inspection/Java compilation PENDING. No APK task, install, model load, or device inference was run.
