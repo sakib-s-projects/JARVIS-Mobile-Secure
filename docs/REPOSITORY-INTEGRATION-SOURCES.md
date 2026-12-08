@@ -17,12 +17,12 @@ Source: https://github.com/judejulius/jarvis
 - MIT notice is preserved at `third_party_licenses/JUDE_JULIUS_JARVIS_MIT.txt`.
 - The service is inert until the user manually enables it in Android Accessibility settings. It does not run actions autonomously.
 
-### Naomi Personal AI Assistant — deterministic router design
+### Mukeshchandu Personal-AI-Assistant — deterministic router design
 
 Source: https://github.com/mukeshchandu/Personal-AI-Assistant
 
 - Repository API metadata reports no license and no root LICENSE file was found at the inspected revision.
-- No Naomi source code is copied.
+- No source code from Personal-AI-Assistant is copied.
 - JARVIS independently implements the local-first routing pattern in `LocalReminderTodoRouter.java`: deterministic Bengali/English task intent routing before provider handoff, clarification, preview, explicit confirmation, and local storage.
 - This is an independent implementation of a general design pattern, not a port of Naomi's code.
 
