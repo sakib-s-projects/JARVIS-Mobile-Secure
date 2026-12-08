@@ -407,6 +407,7 @@ public final class AskOrbitProcessTextTest {
         assertEquals(Arrays.asList(
                 "AskOrbitTileService",
                 "ChatGptSignInReturnActivity",
+                "JarvisAccessibilityService",
                 "MainActivity",
                 "OrbitNotificationListenerService",
                 "OrbitRoutineTileService",
