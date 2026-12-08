@@ -281,12 +281,12 @@ public final class LocalReminderTodoRouter {
     }
 
     private static boolean isConfirmation(String s) {
-        String x = s.toLowerCase(Locale.ROOT).trim().replaceAll("[.!?।]+$", "");
+        String x = s.toLowerCase(Locale.ROOT).trim().replaceAll("[,،.!?।]+", " ");
         return x.matches("(?:yes|yes please|confirm|confirm it|do it|save it|okay|ok|হ্যাঁ|জি|ঠিক আছে|সেট করো|যোগ করো|নিশ্চিত করো|হ্যাঁ সেট করো|হ্যাঁ যোগ করো)");
     }
 
     private static boolean isRejection(String s) {
-        String x = s.toLowerCase(Locale.ROOT).trim().replaceAll("[.!?।]+$", "");
+        String x = s.toLowerCase(Locale.ROOT).trim().replaceAll("[,،.!?।]+", " ");
         return x.matches("(?:no|no thanks|cancel|never mind|nevermind|না|বাতিল|থাক|করো না|বাদ দাও)");
     }
 
