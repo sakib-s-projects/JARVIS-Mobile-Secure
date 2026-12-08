@@ -17,7 +17,7 @@ import java.util.UUID;
 public final class ReminderStore {
     private static final String PREFS = "orbit_reminders_v1";
     private static final String KEY = "items";
-    private static final int MAX_ITEMS = 100;
+    public static final int MAX_ITEMS = 100;
 
     public static final String REPEAT_DAILY = "daily";
     public static final String REPEAT_WEEKLY = "weekly";
