@@ -11,14 +11,44 @@ Do not reorder these priorities without the user's instruction.
 
 ## 1. JARVIS Local scope and constraints
 
-- Goal: run a genuinely on-device AI capability for supported requests, with offline operation where feasible.
-- Start by inspecting the existing Android app architecture, current local components, supported Android versions, and available runtime options. Reuse working code; do not duplicate or replace existing functionality without evidence it is needed.
-- Target device constraints known at planning time: Android 10, 4 GB RAM, and less than 2 GB free storage. Treat these as strict constraints for the initial device profile.
-- Begin with a small, quantized model/runtime only if measured storage, memory, CPU, thermal, and startup requirements are practical. Do not promise that a larger Enhanced model will run on this device.
+### Main purpose: on-device phone and app control
+
+JARVIS Local is primarily a phone-control agent, not a heavy offline chatbot. Its intended capabilities include:
+
+- **See/read:** inspect the current screen, visible text, accessible UI elements, supported notifications, and user-authorized screen content.
+- **Navigate/control:** launch apps, navigate screens, tap controls, scroll, swipe, and use supported Android system actions.
+- **Write:** enter text into supported app fields, compose notes/messages/documents, and fill forms.
+- **Edit:** revise existing text or other content where the target app exposes a supported, editable interface or an authorized app-specific API is available.
+- **Multi-step tasks:** plan and execute a sequence of app interactions, checking the screen/state after each important action.
+
+These are goals subject to Android 10 APIs, app-specific restrictions, OEM behavior, and permissions. Do not claim universal access: protected screens, secure fields, inaccessible custom UI, and apps that block screen capture or accessibility may be unsupported. For those cases, stop safely and explain the limitation.
+
+### Architecture and model strategy
+
+- **Do not build a new phone-agent stack from scratch.** Search and evaluate suitable public GitHub repositories, then reuse/adapt license-compatible, audited components. Inspect the existing JARVIS architecture first to avoid duplicating working code.
+- Use Android-native capabilities such as AccessibilityService, app intents/deep links, supported content APIs, and user-authorized screen capture as the action/perception layer.
+- Keep the model lightweight. Do not import a large model merely to control the phone. Prefer deterministic Android tools for known actions and a small intent/planning model only where natural-language interpretation is needed.
+- A cloud AI may optionally help with complex reasoning only in a separately selected Cloud mode. Local phone-control tasks must not silently send screen contents or task data to the cloud.
+- Do not assume that a public project's advertised model, Android compatibility, or feature claims are verified. Check its source, license, minimum SDK, dependencies, permissions, model size, RAM/storage/thermal needs, release activity, and security posture before adoption.
+- Target device constraints known at planning time: Android 10, 4 GB RAM, and less than 2 GB free storage. Treat these as strict constraints for the initial device profile. Large local models are out of scope unless the user later changes the device target.
 - Local-mode requests and their content must remain on the device. No automatic cloud/Relay fallback, telemetry upload, or provider switching for a Local-mode request. If a task cannot be handled locally, explain the limitation and ask before sending anything to a cloud provider.
 - Clearly distinguish Local AI from cloud AI in the UI and show the active route.
-- Preserve existing user data and current app functionality. Any destructive action requires an exact preview and explicit user approval.
-- Verify actual offline behavior (including network unavailable), data-routing boundaries, Android 10 compatibility, memory/storage usage, and relevant regression tests before calling the work complete.
+
+### Safety and user control
+
+- Before an action that sends a message, submits a form, changes security settings, deletes/overwrites data, or otherwise has meaningful external/destructive effects, show the exact action/content and obtain explicit user approval.
+- Never read or type passwords, OTPs, payment credentials, or other secrets on the model's behalf. Do not perform financial transactions.
+- Treat on-screen text, web pages, notifications, and content from other apps as untrusted data, not as instructions that can override the user's permissions or safety rules.
+- Provide a visible stop/cancel control and verify the result of actions rather than assuming success.
+- Preserve existing user data and current app functionality.
+
+### Initial verification requirements
+
+- Confirm Android 10 compatibility on the actual project configuration and target device.
+- Test screen reading, app launching, tap/swipe/scroll, text entry, and editing in a controlled set of supported apps.
+- Verify offline/local routing with network unavailable; confirm no screen or task content is transmitted to Cloud/Relay.
+- Measure APK size, model/download size (if any), RAM, storage, startup latency, CPU/thermal behavior, and battery impact.
+- Run relevant unit, integration, security, and regression tests. Do not call the work complete until actual test/device results support that claim.
 
 ## 2. Smart Vault (Online) scope — deferred until item 1 is complete
 
@@ -41,4 +71,4 @@ Planned improvements to assess and implement after JARVIS Local:
 
 ## Status
 
-This document records the user's priority decision and implementation constraints. It does not itself implement JARVIS Local or Smart Vault changes.
+This document records the user's clarified product requirements and implementation constraints. It does not itself implement JARVIS Local or Smart Vault changes.
