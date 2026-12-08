@@ -87,6 +87,16 @@ public final class LocalReminderTodoRouterTest {
         assertTrue(TodoStore.list(context).isEmpty());
     }
 
+    @Test public void renameTaskRequiresConfirmationAndUpdatesOnlyAfterApproval() {
+        TodoStore.add(context, "check drawings", 0L);
+        AssistantReply preview = LocalReminderTodoRouter.tryHandle(context,
+                "rename task check drawings to review revised drawings");
+        assertTrue(preview.text.contains("Please confirm"));
+        assertEquals("check drawings", TodoStore.list(context).get(0).title);
+        LocalReminderTodoRouter.tryHandle(context, "confirm");
+        assertEquals("review revised drawings", TodoStore.list(context).get(0).title);
+    }
+
     @Test public void listCommandsAreLocal() {
         TodoStore.add(context, "review drawings", 0L);
         AssistantReply list = LocalReminderTodoRouter.tryHandle(context, "show my tasks");

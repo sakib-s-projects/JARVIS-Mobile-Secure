@@ -187,3 +187,31 @@ https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/tree/feature/jarvis-loc
 3. Review and selectively port compatible Candidate To-do code only after source diff, permissions, tests, and scheduler semantics review; do not change PR #24.
 4. Map native AssistantClient chat route and add a Local-first deterministic router before `sendToProvider(...)`; null/ambiguous recognized local intents must ask clarification and never fall through to cloud.
 5. Build Chrome contract tests and request/route instrumentation for every local intent; no APK build. Native integration remains separately marked NOT TESTABLE IN CHROME until a suitable browser simulation boundary is implemented.
+
+
+## Repository integration work added — pending native CI verification
+
+Latest integration commits on `feature/jarvis-local-agent-2026-12-08`:
+- `f79821a282a8b9e99a458375bbe626e8c93caf9f`: added local Reminder/To-do chat routing, ReminderCommandParser, TodoStore, TodoActivity and Robolectric tests; AssistantClient now checks local tasks before routine/device/provider routing.
+- `5b0e49597937a527f29b4e1ad94fc38733b080ee`: added a user-enabled Java AccessibilityService adapted from Jude Julius Jarvis's MIT-licensed AccessibilityService/ScreenReader design; added service config, manifest declaration, MIT attribution and source/license decision record.
+
+### New native behavior (not yet CI-verified)
+- Reminder and To-do commands are intercepted before provider handoff, regardless of selected cloud model.
+- Reminder creation uses the existing ReminderStore and ReminderScheduler; no duplicate reminder database/scheduler was added.
+- To-do storage and UI are brought forward from the project's own Candidate implementation; TodoActivity is declared in the manifest.
+- Create, complete, delete, cancel and rename task operations require a separate confirmation turn. Pending approvals expire after ten minutes.
+- Reminder create asks for date/time/title if the conservative parser cannot resolve them. Reminder cancellation requires confirmation.
+- The AccessibilityService is inert until the user enables it in Android Accessibility settings. It is local-only, does not capture screenshots or upload screen content, withholds windows containing password/sensitive fields, refuses locked-screen actions, and requires explicit approval for typing and sensitive controls.
+
+### External repository source decisions
+- Jude Julius Jarvis: MIT verified; adapted accessibility code; notice preserved in `third_party_licenses/JUDE_JULIUS_JARVIS_MIT.txt`.
+- Sanna: README says MIT but no root LICENSE file and GitHub metadata has no recognized license; no code copied.
+- Naomi: no root LICENSE file and no recognized repository license; no code copied. The deterministic local router is independently implemented.
+- Eva: custom license limits use to personal/educational/research/non-commercial users and has separate commercial terms; no Cactus engine, binary or model weights copied. Kept as research reference.
+- Detailed record: `docs/REPOSITORY-INTEGRATION-SOURCES.md`.
+
+### Required next verification
+- Run native unit tests and Java compilation on the exact latest commit.
+- Fix every compile/test failure before claiming native integration passes.
+- Physical Android 10 testing is still required for Accessibility settings, screen reading/actions, To-do UI, reminder alarms, and offline provider isolation.
+- Do not build an APK, merge, publish or touch Main/Production under the current scope.

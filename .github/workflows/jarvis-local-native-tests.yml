@@ -1,0 +1,56 @@
+name: JARVIS Local Native Tests
+
+on:
+  push:
+    branches: [ feature/jarvis-local-agent-2026-12-08 ]
+    paths:
+      - 'app/**'
+      - 'local/**'
+      - 'ipc/**'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle/**'
+      - '.github/workflows/jarvis-local-native-tests.yml'
+  pull_request:
+    branches: [ feature/jarvis-local-agent-2026-12-08 ]
+    paths:
+      - 'app/**'
+      - 'local/**'
+      - 'ipc/**'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle/**'
+      - '.github/workflows/jarvis-local-native-tests.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jarvis-local-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-tests:
+    name: Native unit tests and Java compilation (no APK)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+      - name: Run app and local component unit tests
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :local:testDebugUnitTest
+      - name: Compile app and local component (no APK)
+        run: ./gradlew --no-daemon :app:compileDebugJavaWithJavac :local:compileDebugJavaWithJavac

@@ -69,6 +69,9 @@ public final class LocalReminderTodoRouter {
         AssistantReply taskDelete = stageTodoDelete(app, text);
         if (taskDelete != null) return taskDelete;
 
+        AssistantReply taskRename = stageTodoRename(app, text);
+        if (taskRename != null) return taskRename;
+
         AssistantReply reminderDelete = stageReminderDelete(app, text);
         if (reminderDelete != null) return reminderDelete;
 
@@ -193,6 +196,27 @@ public final class LocalReminderTodoRouter {
                 + "\nReply “Confirm” to delete it, or “Cancel” to keep it.");
     }
 
+    private static AssistantReply stageTodoRename(Context c, String raw) {
+        Matcher en = Pattern.compile("^(?:rename|update|edit)\\s+(?:the\\s+)?task\\s+(.+?)\\s+to\\s+(.+?)[.!?]?$",
+                Pattern.CASE_INSENSITIVE).matcher(raw.trim());
+        if (!en.matches()) return null;
+        String oldTitle = en.group(1).trim();
+        String newTitle = en.group(2).trim();
+        if (newTitle.isEmpty() || newTitle.length() > TodoStore.MAX_TITLE_CHARS) {
+            return new AssistantReply("Please provide a new task title under "
+                    + TodoStore.MAX_TITLE_CHARS + " characters.");
+        }
+        Match<TodoStore.Task> match = matchTodo(c, oldTitle);
+        if (match.item == null) return new AssistantReply(match.ambiguous
+                ? "I found more than one matching task. Please use its full title."
+                : "I couldn't find the task you want to rename.");
+        writePending(c, new Pending("todo_rename", match.item.id, newTitle,
+                0L, System.currentTimeMillis() + PENDING_TTL_MS));
+        return new AssistantReply("Please confirm this task update:\\n• "
+                + match.item.title + " → " + newTitle
+                + "\\nReply “Confirm” to update it, or “Cancel” to leave it unchanged.");
+    }
+
     private static AssistantReply stageReminderDelete(Context c, String raw) {
         Matcher en = Pattern.compile("^(?:cancel|delete|remove)\\s+(?:the\\s+)?reminder\\s+(.+?)[.!?]?$",
                 Pattern.CASE_INSENSITIVE).matcher(raw.trim());
@@ -281,7 +305,7 @@ public final class LocalReminderTodoRouter {
     }
 
     private static boolean isConfirmation(String s) {
-        String x = s.toLowerCase(Locale.ROOT).trim().replaceAll("[,،.!?।]+", " ");
+        String x = s.toLowerCase(Locale.ROOT).trim().replaceAll("[,،.!?।]+", " ").replaceAll("\\s+", " ").trim();
         return x.matches("(?:yes|yes please|confirm|confirm it|do it|save it|okay|ok|হ্যাঁ|জি|ঠিক আছে|সেট করো|যোগ করো|নিশ্চিত করো|হ্যাঁ সেট করো|হ্যাঁ যোগ করো)");
     }
 
