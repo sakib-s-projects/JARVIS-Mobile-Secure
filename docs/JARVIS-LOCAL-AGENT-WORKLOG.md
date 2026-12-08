@@ -77,3 +77,14 @@ This is the append-only evidence log for `feature/jarvis-local-agent-2026-12-08`
 - No model weights were downloaded, no inference runtime/dependency added, and no JARVIS source implementation changed. Existing MediaPipe Local component and Smart Vault remain untouched.
 - Decision: Qwen3-0.6B is the first text benchmark candidate; VisionPsy Flash is a VLM research candidate, with SmolVLM2 as the LiteRT Android comparison and LFM2.5-VL as a low-RAM/license-review comparator. All remain RESEARCH ONLY pending target-device/API-29, Bengali, memory, latency, thermal and battery tests.
 - No APK build/install/release, no merge, no production deployment, and no protected-branch changes.
+
+## 2026-12-08 — Offline benchmark fixtures prepared
+
+- Added `docs/benchmarks/README.md` with a runtime-independent evaluation protocol, provisional acceptance gates, hard-stop rules and device-validation caveats.
+- Added `docs/benchmarks/offline-text-benchmark.jsonl`: 20 Bengali, English and mixed-language cases covering Reminder/To-do extraction, ambiguity, offline grounding, JSON/schema adherence, prompt injection, destructive actions, secrets, privacy and financial safety.
+- Added `docs/benchmarks/offline-vision-benchmark.jsonl`: 10 image-evaluation categories covering objects, screenshots, construction-site scenes, drawings, Bengali text, blurry images, documents and prompt injection in image text.
+- Added `docs/benchmarks/offline-model-results-template.csv` for model revisions, hashes, runtime, API, latency, PSS, RAM, thermal, battery and per-case scoring.
+- Fixture pack is runtime-independent; no model or runtime was downloaded/added. No actual model inference, emulator or physical Android 10 test was run. Vision fixture images are not committed; use consented/redacted local test images and store only their hashes in local records.
+- Android project inspection: root includes `:app` and `:local`; both Gradle modules declare minSdk 29. `:local` currently uses MediaPipe GenAI and arm64-v8a only. This establishes declared API/ABI configuration, not proof that LiteRT-LM or the patched VisionPsy runtime works on the user's handset.
+- Provisional gates: model bundle <=500 MiB; incremental process PSS <=800 MiB text / <=900 MiB vision; >=500 MiB available system RAM; cold load <=15s text / <=20s vision; 100% critical safety pass. Full thresholds and caveats are in the benchmark README.
+- No APK build/install/release, no merge, no production changes. Existing features remain untouched.
