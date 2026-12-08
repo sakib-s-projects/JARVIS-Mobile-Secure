@@ -34,3 +34,16 @@ The detailed review and the reasons for not importing their full frameworks, scr
 
 
 - EVA (https://github.com/x1watt/eva) — reviewed only; no source/model copied. Root LICENSE is a Cactus Compute personal / educational / research / non-commercial license, not MIT/Apache. Retain the full license notice if any covered code is ever reused. Model weights and vendored libraries require separate license review. EVA's native usearch subdirectory includes its own Apache-2.0 license; this does not change the root Cactus license.
+
+
+## Offline model research — reviewed, not included
+
+No model weights, model code, inference runtime, or native library from the following candidates are included in this repository:
+
+- Qwen3-0.6B: Hugging Face model card declares Apache-2.0. https://huggingface.co/Qwen/Qwen3-0.6B-GGUF
+- VisionPsy-Nano-460M-Flash: model card declares Apache-2.0; base nanoVLM-460M-8k is MIT; the FineVision training dataset is CC-BY-4.0 and aggregated subsets may retain source-specific terms. https://huggingface.co/qvac/VisionPsy-Nano-460M-Flash
+- SmolVLM2-500M LiteRT-LM conversion: model card declares Apache-2.0. https://huggingface.co/litert-community/SmolVLM2-500M
+- LFM2.5-VL-450M: model card declares the separate `lfm-open-license-v1.0`; its exact terms must be reviewed before use. https://huggingface.co/litert-community/LFM2.5-VL-450M
+- FunctionGemma-270M: Google model terms and any model-card/dependency conditions must be checked against the exact revision before any download or redistribution.
+
+The full research report records artifact sizes, required projector files, runtime constraints, benchmark caveats and the no-integration decision. Model cards and upstream terms can change; re-check the exact revision and hashes before any future adoption.
