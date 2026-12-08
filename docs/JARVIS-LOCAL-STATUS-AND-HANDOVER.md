@@ -291,3 +291,14 @@ Native CI run #8 found 14 existing regression-test failures (10,164 executed, 42
 - VisionPsy Flash is blocked pending an Android NDK/API-29 build path for its patched llama.cpp fork. SmolVLM2-500M is the leading VLM comparison, not an approved integration.
 - No runtime/model/dependency/app code/APK changed. No emulator or handset inference test. Preserve existing features and MediaPipe Local.
 - Next safe experiment requires separate authorization for an isolated API-29 test harness; no APK build or install has been authorized.
+
+
+## 2026-12-08 — LiteRT-LM isolated smoke harness
+
+- Added isolated Gradle project at `tools/litertlm-smoke/`, deliberately not included by root `settings.gradle` and not connected to `:app` or `:local`.
+- LiteRT-LM AAR is pinned to `0.20.1`. A Java compile-time API probe references core Kotlin API classes and reflectively reports public constructors/methods; no Engine initialization or model load occurs.
+- Dedicated workflow: `.github/workflows/litertlm-android-smoke.yml`. It installs Android SDK 36 and runs dependency resolution, AAR ABI/size inspection, and `compileDebugJavaWithJavac` only. It does not assemble or package an APK.
+- Latest workflow commit: `969a316023c52ed1af49ce237fd3b8b46fb060da`.
+- **Result pending:** no workflow run or commit status was returned when checked. Do not describe dependency resolution or Java compilation as passed until a real Actions result is inspected.
+- If push-triggered execution does not appear, manually run the workflow from GitHub Actions. Keep all failures isolated; do not add Kotlin/AGP plugins or dependencies to the main project without a separate review.
+- No app source, root Gradle settings, existing Local runtime, or existing Reminder/To-do/Routine/Memory/Smart Vault/Accessibility code changed. No APK build/install, merge, release, or Production deployment.
