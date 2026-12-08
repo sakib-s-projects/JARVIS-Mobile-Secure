@@ -100,13 +100,14 @@ Maintain a short summary table with totals for PASS, FAIL, BLOCKED, and NOT TEST
 | M7 | Security, offline, regression and performance verification | NOT STARTED | Evidence required. |
 | M8 | Final handover and merge recommendation | NOT STARTED | Merge only with separate user approval. |
 
-### Test totals
-- PASS: 0
-- FAIL: 0
-- BLOCKED: 0
-- NOT TESTABLE IN CHROME: 0 recorded so far
+### Test totals (latest verified browser CI)
+- Playwright E2E: PASS 9 / FAIL 0 (run #7).
+- In-page deterministic parser suite: PASS 11 / FAIL 0 (asserted by E2E test).
+- Android/native integration tests: NOT RUN.
+- Physical-device, RAM/storage/thermal/battery tests: NOT RUN.
+- Provider/Relay network isolation: browser harness test passed for the tested Reminder path only; this is not yet proof for the native Android app.
 
-Initial Chrome Web App harness and automated browser tests have now been committed. Native app integration has not started. CI/browser test results are pending.
+Initial Chrome Web App harness and automated browser tests are committed. Native app integration has not started.
 
 ## 7. Work log
 
@@ -160,8 +161,29 @@ https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/tree/feature/jarvis-loc
 - Candidate `ReminderCommandParser` is conservative: it returns no parsed reminder if date/time/title are missing or ambiguous. A chat-level clarification state is still needed; a null parse must never trigger silent cloud fallback for a recognized Reminder intent.
 
 ### CI tracking update — 2026-12-08
-- Chrome-only workflow run #6: `48090102300`, commit `f3eff824092f9937a9bf27e44dc7967e62f06dd2`.
-- Latest observed status at handover: `in_progress`; Chromium installation was complete and the Playwright test step was pending/running at the time of the last status read. Do not count any tests as passed until the run concludes.
+- Chrome-only workflow run #6: `48090102300`, commit `f3eff824092f9937a9bf27e44dc7967e62f06dd2`; final outcome 8 passed / 1 failed. Failure was the first-install service-worker controller wait.
+- Chrome-only workflow run #7: `48091412940`, commit `ccdf2121ac4f09823c9da76cc71f0fcd103a38f4`; final outcome SUCCESS, 9 Playwright tests passed.
 - Earlier runs #1–#5 were superseded/cancelled while the harness was being corrected; they are not passing test evidence.
 - Verified branch comparison: feature branch is 20 commits ahead of Integration, 0 behind; comparison reports only the 10 added JARVIS Local docs/web harness/workflow files. Integration remains unchanged.
 - No APK build workflow was triggered and no APK artifact was created.
+
+
+### 2026-12-08 — Chrome CI run #7 verified successful
+- Run: #7, ID `48091412940`, URL: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48091412940
+- Tested commit: `ccdf2121ac4f09823c9da76cc71f0fcd103a38f4`.
+- Run conclusion: SUCCESS. All workflow steps completed, including dependency install, Chromium install, and Playwright tests.
+- Playwright result from job log: **9 passed (2.3s)**, 0 failed.
+- In-page parser suite assertion: **0 FAIL, 11 TOTAL**.
+- Coverage includes Bengali-first UI, Bengali Reminder preview/explicit confirmation, English To-do preview/no persistence before confirmation, missing Reminder time clarification, local route does not invoke supplied provider callback, service-worker active registration, offline app-shell reload, and no external browser request for the tested Reminder command.
+- Run #6 had 8 passed / 1 failed because its service-worker test waited for `navigator.serviceWorker.controller` on first installation. Updated the test to await `navigator.serviceWorker.ready` and verify an active registration. The corrected test passed in run #7.
+- This is browser prototype evidence only. It does not prove native Android ReminderStore/AlarmManager, native To-do, Accessibility, real-device Chrome use, or all provider/Relay isolation paths.
+- No APK built. Integration/Main/Production untouched; Candidate PR #24 untouched.
+- Latest feature commit: `ccdf2121ac4f09823c9da76cc71f0fcd103a38f4`.
+
+
+### Next implementation gate after successful browser harness
+1. Expand deterministic parsing and state machine for Reminder/To-do read, update, complete, cancel, recurrence, and missing/ambiguous slots.
+2. Add robust tests for Bengali/English date/time variants, invalid/past dates, ambiguity, duplicates, and explicit confirmation before every material write.
+3. Review and selectively port compatible Candidate To-do code only after source diff, permissions, tests, and scheduler semantics review; do not change PR #24.
+4. Map native AssistantClient chat route and add a Local-first deterministic router before `sendToProvider(...)`; null/ambiguous recognized local intents must ask clarification and never fall through to cloud.
+5. Build Chrome contract tests and request/route instrumentation for every local intent; no APK build. Native integration remains separately marked NOT TESTABLE IN CHROME until a suitable browser simulation boundary is implemented.
