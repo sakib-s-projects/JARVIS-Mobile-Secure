@@ -137,12 +137,17 @@ public final class MobileRemoteConfig {
 
     /** A non-sensitive, display-only summary of the currently trusted config source. */
     public static String getStatusSummary(Context context) {
+        return getStatusSummary(context, System.currentTimeMillis());
+    }
+
+    /** Time-injected variant keeps expiry-bound signature tests deterministic. */
+    static String getStatusSummary(Context context, long nowMillis) {
         try {
             String cached = context.getApplicationContext()
                     .getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_PAYLOAD, null);
             if (cached == null) return "Built-in defaults active";
             JSONObject envelope = new JSONObject(cached);
-            if (!verifyEnvelope(envelope, System.currentTimeMillis()))
+            if (!verifyEnvelope(envelope, nowMillis))
                 return "Built-in defaults active";
             Integer version = strictInt(envelope, "configVersion");
             if (version == null || version < 1) return "Built-in defaults active";
@@ -153,6 +158,11 @@ public final class MobileRemoteConfig {
     }
 
     public static boolean getBoolean(Context context, String key, boolean fallback) {
+        return getBoolean(context, key, fallback, System.currentTimeMillis());
+    }
+
+    /** Time-injected variant keeps expiry-bound signature tests deterministic. */
+    static boolean getBoolean(Context context, String key, boolean fallback, long nowMillis) {
         if (!("maintenanceNoticeEnabled".equals(key)
                 || "remoteConfigStatusVisible".equals(key)
                 || "fallbackAllowed".equals(key))) return fallback;
@@ -160,7 +170,7 @@ public final class MobileRemoteConfig {
             String cached = context.getApplicationContext()
                     .getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_PAYLOAD, null);
             if (cached == null) return fallback;
-            return readBooleanFromEnvelope(new JSONObject(cached), key, fallback, System.currentTimeMillis());
+            return readBooleanFromEnvelope(new JSONObject(cached), key, fallback, nowMillis);
         } catch (Exception ignored) {
             return fallback;
         }
