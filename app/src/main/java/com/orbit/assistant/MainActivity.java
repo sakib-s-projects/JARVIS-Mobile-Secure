@@ -43,6 +43,7 @@ public class MainActivity extends Activity {
     private boolean foregroundActive;
     private boolean postUpdatePromptShown;
     private OrbitUpdater.Release pendingForegroundRelease;
+    private TextView maintenanceNotice;
     private AlertDialog foregroundUpdateDialog;
 
     /** How long a deleted chat can be taken back before the deletion is actually carried out. */
@@ -87,6 +88,8 @@ public class MainActivity extends Activity {
         View content = buildContent();
         setContentView(content);
         UiKit.applyActivityInsets(this, content, true);
+        // Fetch only signed, allowlisted configuration after the UI exists; failure is non-blocking.
+        MobileRemoteConfig.refresh(this, () -> runOnUiThread(this::refreshMaintenanceNotice));
         appliedPresentation = currentPresentationSignature();
         maybeOpenConversation(getIntent());
         if (launchOnboarding) {
@@ -109,6 +112,12 @@ public class MainActivity extends Activity {
         if (id == null || id.trim().isEmpty()) return;
         intent.removeExtra(EXTRA_OPEN_CONVERSATION_ID);
         getWindow().getDecorView().post(() -> openChat(id));
+    }
+
+    private void refreshMaintenanceNotice() {
+        if (maintenanceNotice == null || isFinishing() || isDestroyed()) return;
+        maintenanceNotice.setVisibility(MobileRemoteConfig.getBoolean(
+                this, "maintenanceNoticeEnabled", false) ? View.VISIBLE : View.GONE);
     }
 
     @Override protected void onResume() {
@@ -408,6 +417,20 @@ public class MainActivity extends Activity {
         settings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
         top.addView(settings, new LinearLayout.LayoutParams(UiKit.dp(this, 48), UiKit.dp(this, 48)));
         root.addView(top);
+
+        maintenanceNotice = UiKit.text(this,
+                "Service maintenance is in progress. Some online features may be temporarily unavailable.",
+                13, UiKit.TEXT, false);
+        maintenanceNotice.setPadding(UiKit.dp(this, 14), UiKit.dp(this, 11),
+                UiKit.dp(this, 14), UiKit.dp(this, 11));
+        maintenanceNotice.setBackground(UiKit.outlined(UiKit.SURFACE_2,
+                UiKit.withAlpha(UiKit.accent(this), 62), 14, this));
+        maintenanceNotice.setVisibility(MobileRemoteConfig.getBoolean(
+                this, "maintenanceNoticeEnabled", false) ? View.VISIBLE : View.GONE);
+        LinearLayout.LayoutParams maintenanceLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        maintenanceLp.setMargins(0, UiKit.dp(this, 10), 0, 0);
+        root.addView(maintenanceNotice, maintenanceLp);
 
         Button newChat = new Button(this);
         newChat.setText("+  New chat");
