@@ -180,7 +180,9 @@ public final class ReplyRoutingTest {
                 session.contains("mailto:"));
     }
 
-    /** The screen-control service is separately protected and never used to inject replies. */
+    /** The screen-control service is separately protected and never used to inject replies.
+     *  This contract remains independent from the SMS-only reply composer path.
+     */
     @Test public void replyPathDoesNotUseAccessibilityInjection() {
         String manifest = ComponentUninstallTest.readRepositoryFile(
                 "app/src/main/AndroidManifest.xml");
