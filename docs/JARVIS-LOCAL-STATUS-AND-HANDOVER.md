@@ -302,3 +302,11 @@ Native CI run #8 found 14 existing regression-test failures (10,164 executed, 42
 - **Result pending:** no workflow run or commit status was returned when checked. Do not describe dependency resolution or Java compilation as passed until a real Actions result is inspected.
 - If push-triggered execution does not appear, manually run the workflow from GitHub Actions. Keep all failures isolated; do not add Kotlin/AGP plugins or dependencies to the main project without a separate review.
 - No app source, root Gradle settings, existing Local runtime, or existing Reminder/To-do/Routine/Memory/Smart Vault/Accessibility code changed. No APK build/install, merge, release, or Production deployment.
+
+
+### Smoke CI status correction — 2026-12-08
+
+- First run #1 failed before Gradle execution because the Android SDK setup action requested obsolete SDK package `tools`. Log: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48116571751
+- Workflow corrected in `98f77cc20119e64d54af9664f4bd852884cecf59` to use the runner's preinstalled SDK and install only Android 36 platform/build-tools.
+- Added `tools/litertlm-smoke/README.md` in `5ede23000132f52b9e0047abdea3175e5430faaa`.
+- The failure occurred before Gradle, so it says nothing about LiteRT-LM AAR compatibility or Java compilation. The corrected workflow result is still pending; no successful smoke test is claimed.
