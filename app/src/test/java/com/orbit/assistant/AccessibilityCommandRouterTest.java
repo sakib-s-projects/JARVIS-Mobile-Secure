@@ -22,7 +22,7 @@ public final class AccessibilityCommandRouterTest {
         assertNotNull(request);
         assertEquals(4, request.elementId);
         assertEquals("Prepare the site report", request.text);
-        assertNull(AccessibilityCommandRouter.parseTypeRequest("type password into field 4"));
+        assertNull(AccessibilityCommandRouter.parseTypeRequest("type text into field 0"));
     }
 
     @Test public void parsesScrollDirections() {

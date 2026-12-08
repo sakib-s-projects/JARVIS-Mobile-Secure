@@ -138,14 +138,16 @@ public final class AccessibilityCommandRouter {
                 Pattern.CASE_INSENSITIVE).matcher(raw.trim());
         if (m.matches()) {
             String value = m.group(1).trim();
-            if (value.length() > 2000) return null;
-            return new TypeRequest(safeId(m.group(2)), value);
+            Integer id = safeId(m.group(2));
+            if (value.length() > 2000 || id == null) return null;
+            return new TypeRequest(id, value);
         }
         Matcher bn = Pattern.compile("^ফিল্ড\\s*([0-9০-৯]+)\\s*এ\\s*(.+?)\\s*(?:লিখে দাও|টাইপ করো)$").matcher(raw.trim());
         if (bn.matches()) {
             String value = bn.group(2).trim();
-            if (value.length() > 2000) return null;
-            return new TypeRequest(safeId(normalizeDigits(bn.group(1))), value);
+            Integer id = safeId(normalizeDigits(bn.group(1)));
+            if (value.length() > 2000 || id == null) return null;
+            return new TypeRequest(id, value);
         }
         return null;
     }
@@ -160,7 +162,9 @@ public final class AccessibilityCommandRouter {
         Matcher m = Pattern.compile("^scroll\\s+(?:element\\s*)?#?(\\d+)\\s+(up|down)$",
                 Pattern.CASE_INSENSITIVE).matcher(raw.trim());
         if (!m.matches()) return null;
-        return new String[]{String.valueOf(safeId(m.group(1))), m.group(2).toLowerCase(Locale.ROOT)};
+        Integer id = safeId(m.group(1));
+        if (id == null) return null;
+        return new String[]{String.valueOf(id), m.group(2).toLowerCase(Locale.ROOT)};
     }
 
     private static Integer safeId(String raw) {
