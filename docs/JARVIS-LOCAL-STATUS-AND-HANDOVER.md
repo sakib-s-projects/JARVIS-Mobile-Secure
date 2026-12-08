@@ -281,3 +281,13 @@ Native CI run #8 found 14 existing regression-test failures (10,164 executed, 42
 - Status: fixtures prepared only. No inference has run and no model/runtime is included. Actual target-device tests remain required.
 - Root project uses `:app` and `:local`; both declare minSdk 29. Optional `:local` is ARM64-only and currently includes MediaPipe GenAI. This does not validate LiteRT-LM or patched llama.cpp runtime compatibility on the handset.
 - Preserve all existing Reminder/To-do/Routine/Memory/Smart Vault/Accessibility code. Do not add a second runtime or download weights without separate review.
+
+
+## 2026-12-08 — Runtime compatibility handover
+
+- Static review report: [JARVIS-OFFLINE-RUNTIME-COMPATIBILITY-REVIEW.md](JARVIS-OFFLINE-RUNTIME-COMPATIBILITY-REVIEW.md).
+- JARVIS modules declare minSdk 29 / Java 17; optional :local is arm64-v8a and currently uses MediaPipe GenAI 0.10.35.
+- LiteRT-LM is Kotlin-first; Java adapter and exact AAR compatibility still require an isolated build test. Qwen3 INT4 is benchmark-only due ~1.9 GiB published long-prompt RSS on Pixel 8a.
+- VisionPsy Flash is blocked pending an Android NDK/API-29 build path for its patched llama.cpp fork. SmolVLM2-500M is the leading VLM comparison, not an approved integration.
+- No runtime/model/dependency/app code/APK changed. No emulator or handset inference test. Preserve existing features and MediaPipe Local.
+- Next safe experiment requires separate authorization for an isolated API-29 test harness; no APK build or install has been authorized.
