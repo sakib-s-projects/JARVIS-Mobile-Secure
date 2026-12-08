@@ -39,7 +39,6 @@ public final class AccessibilityCommandRouter {
 
     public static AssistantReply tryHandle(Context context, String raw) {
         if (context == null || raw == null) return null;
-        Context app = context.getApplicationContext();
         String text = raw.trim();
         if (text.isEmpty()) return null;
 
@@ -53,7 +52,7 @@ public final class AccessibilityCommandRouter {
             return new AssistantReply(result);
         }
         if (pending != null && isCancelScreenAction(text)) {
-            clearPending(app);
+            clearPending();
             return new AssistantReply("Screen action cancelled. Nothing was typed or tapped.");
         }
 
@@ -91,7 +90,7 @@ public final class AccessibilityCommandRouter {
             if (service == null) return disabledReply();
             String label = service.labelOf(type.elementId);
             if (label.isEmpty()) return new AssistantReply("That field is not available. Read the screen again before typing.");
-            writePending(app, new Pending("type", type.elementId, type.text,
+            writePending(new Pending("type", type.elementId, type.text,
                     System.currentTimeMillis() + TTL_MS));
             return new AssistantReply("Please review the exact text before JARVIS types it.\\n"
                     + "Field: " + label + "\\nText: “" + type.text
