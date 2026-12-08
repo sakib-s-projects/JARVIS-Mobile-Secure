@@ -56,3 +56,25 @@ Source: https://github.com/x1watt/eva
 - Physical Android 10 testing is still required for Accessibility behavior, To-do UI, reminders, alarm audibility, and reboot rescheduling.
 - GitHub-hosted browser tests do not prove native Android behavior.
 - No APK release, Main/Production change, or PR merge is authorized by this integration record.
+
+
+## Additional source review — Local Agent architecture (2026-12-08)
+### DroidAgent — MIT (reviewed; no source copied)
+
+Repository: https://github.com/muzhou07/DroidAgent
+
+Reviewed `AgentLoop.kt`, `ToolPolicy.kt`, and `Tool.kt`. Selected ideas: typed tool registry, separate plan/read-only/mutation policy, approval preview/request/decision. JARVIS should prefer a small Java-native adaptation because the app is Java-first and device resources are constrained. Do not import unrestricted shell, filesystem, MCP, web-fetch, or sub-agent tools. Any mutation must use JARVIS's explicit preview and approval gate.
+
+### Mika — Apache-2.0 (reviewed; no source copied)
+
+Repository: https://github.com/wangzan101/Mika
+
+Reviewed `PersonalSkillFiles.kt`, `SkillImportFlow.kt`, `MemoryRuntime.kt`, `AgentLoop.kt`, and root `NOTICE`. Selected ideas: personal/pending/archive skill lifecycle, structured import review, and encrypted-memory design review. JARVIS Skills must be declarative data only; never execute imported scripts or arbitrary code. Keep existing JARVIS MemoryStore and MemoryCommandRouter; do not replace them with Mika's full runtime. Retain Apache-2.0 and NOTICE attribution if future code is copied.
+
+### STAR-BOT — MIT (reviewed; no source copied)
+
+Repository: https://github.com/bismarkkoima/STAR-BOT
+
+Reviewed `ActionDispatcher.kt`, `LlmBridge.kt`, `LocalModel.kt`, `config/tools.json`, and `NOTICE.md`. Selected ideas: explicit tool schemas and separation of model bridge from action dispatch. Do not copy the dispatcher blindly because it may bypass JARVIS preview/confirmation. Do not import wake-word/always-listening behavior or heavyweight Gemma/MediaPipe runtime. Review model and transitive dependency licenses separately.
+
+See [JARVIS-LOCAL-AGENT-INTEGRATION-ROADMAP.md](JARVIS-LOCAL-AGENT-INTEGRATION-ROADMAP.md) for the full phase plan, acceptance criteria and security invariants.
