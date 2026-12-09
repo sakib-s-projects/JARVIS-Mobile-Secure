@@ -147,6 +147,7 @@ public final class ActionSchema {
                     || !stringIfPresent(event, "sourceUrl", 2048)
                     || !integerIfPresent(event, "hour", 0, 23)
                     || !integerIfPresent(event, "minute", 0, 59)
+                    || (event.has("minute") && !event.has("hour"))
                     || !integerIfPresent(event, "durationMinutes", 1, 1440)
                     || (event.has("timeTba") && !(event.opt("timeTba") instanceof Boolean))
                     || (event.has("allDay") && !(event.opt("allDay") instanceof Boolean))) return false;
