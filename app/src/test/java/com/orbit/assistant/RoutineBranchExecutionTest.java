@@ -294,7 +294,7 @@ public final class RoutineBranchExecutionTest {
         assertFalse(completedAll);
     }
 
-    @Test public void cancellingTheLastIfStepStillStepsOverTheElsePath() {
+    @Test public void cancellingAConfirmationStopsTheEntireChain() {
         AssistantReply.Action needsConfirmation = new AssistantReply.Action(
                 RoutineActionCatalog.SET_TIMER, timer(11).params, true);
         List<AssistantReply.Action> actions = chain(
@@ -309,14 +309,17 @@ public final class RoutineBranchExecutionTest {
                     }
                     @Override public void onFinished(boolean all, int completed, int total) {
                         completedAll = all;
+                        finished = true;
+                        completedSteps = completed;
                     }
                 });
 
         List<Integer> ran = drainStartedActivities();
-        assertEquals("a cancelled IF step must not fall through into the ELSE path",
-                java.util.Arrays.asList(90), ran);
-        assertEquals("Skipped · IF path ran instead", messageAt(2));
-        assertTrue(completedAll);
+        assertTrue("declining approval must not run the protected action or any later action", ran.isEmpty());
+        assertFalse("a declined chain is not a completed chain", completedAll);
+        assertTrue(finished);
+        assertEquals(1, completedSteps);
+        assertTrue(messageAt(1).contains("remaining actions not run"));
     }
 
     // ---- degenerate shapes -----------------------------------------------------------------------
