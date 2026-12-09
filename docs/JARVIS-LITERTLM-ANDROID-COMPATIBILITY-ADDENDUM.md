@@ -184,3 +184,44 @@ No model weights were downloaded; no Engine was initialized; no inference was ru
 - The job log confirms the callback contract was included in `:compileDebugJavaWithJavac`, the isolated app DEX task `:dexBuilderDebug` completed, and Gradle ended with `BUILD SUCCESSFUL in 37s`.
 - This is compile/DEX evidence only. The contract method was not invoked: no Engine initialization, native runtime execution, model load, inference, APK packaging, installation, emulator, or physical-device test occurred.
 - No main app or `:local` source was changed; no merge or deployment occurred.
+
+
+## Engine initialization and runtime-resource gate — 2026-12-09
+
+### Verified configuration requirements
+
+- A real, readable LiteRT-LM model bundle is mandatory. `EngineConfig` requires a non-empty `modelPath`; the official Android guide passes an absolute path to a `.litertlm` file. Constructing `Engine` alone does not initialize the runtime. `Engine.initialize()` loads the model and creates the native engine.
+- The safe first backend is `Backend.CPU()`. It does not require optional GPU native-library declarations. GPU would require optional `libvndksupport.so` and `libOpenCL.so` manifest declarations and actual device support; this is not justified for the first test. NPU additionally needs its vendor native-library directory and is out of scope.
+- `cacheDir` is optional but, when supplied, must be writable. Android's app cache directory is the documented candidate. It should be separate from a read-only delivered model-pack directory.
+- `maxNumTokens` controls the combined input/output token budget and KV-cache size. Leaving it unset delegates to model/runtime defaults; it is not yet safe to pick a value without measuring the selected model and target handset.
+- `visionBackend` and `audioBackend` are optional and should remain unset for a text-only baseline.
+- `initialize()` can take around 10 seconds and must run off the UI thread. A single-thread owner should serialize Engine and Conversation creation, requests, cancellation and close. Close each successfully initialized resource exactly once; do not call `Engine.close()` if initialization failed.
+- Conversation creation is only valid after Engine initialization. Therefore, a fake path, empty file, or compile-only object cannot provide a valid runtime initialization test.
+
+### Target-phone implications and decision
+
+- The target handset is Android 10 / 4 GB RAM with less than 2 GB free storage. The AAR declares minSdk 24 and includes ARM64 JNI, so the library's declared Android floor and ABI are compatible on paper; this is not proof of native initialization on this handset.
+- The current first text benchmark candidate, Qwen3-0.6B INT4 LiteRT, is approximately 328 MiB on disk. Its published peak-RSS observation is around 1.9 GiB on a Pixel 8a under the model-card test configuration. That measurement is not transferable to this older 4 GB handset and leaves little confidence margin for Android, JARVIS, cache and other apps.
+- A model file is stored outside the APK on device storage. A real test therefore requires a user-approved model download/copy, checksum and file-size verification, writable cache space, and a controlled memory/thermal test. No such download or copy is authorized by this inspection step.
+- **Decision: NO RUNTIME INITIALIZATION YET.** The existing compile/DEX evidence is sufficient to establish the Java-callable API path, but not to justify a runtime test without a real model. Given the phone's limited free storage and RAM, do not download or initialize a model automatically. First select one candidate, verify its exact artifact, storage footprint and license, and obtain explicit approval for the model transfer and device test.
+
+### Next gated test sequence
+
+1. Confirm exact model artifact, format, license, SHA-256 and size; do not fetch weights during CI.
+2. After explicit approval, stage one model in app-owned storage with resumable/cancellable transfer and verify size + SHA-256 before enabling Load.
+3. Check available storage and memory; if below the agreed safety margin, refuse to load and leave the existing JARVIS features untouched.
+4. Initialize CPU backend on a dedicated background executor, recording elapsed time, peak process PSS/RSS, available system RAM, failures and thermal state.
+5. Only after successful initialization, create one text-only Conversation, run the fixed benchmark prompts, then cancel/close in a single-owner lifecycle.
+6. Treat any OOM, native crash, thermal throttling, repeated initialization failure or unsafe memory margin as NO-GO. Do not integrate the runtime into `:app` or `:local` based on CI compile results alone.
+
+### Sources reviewed
+
+- Google AI Edge Android getting-started guide: https://developers.google.com/edge/litert-lm/android
+- LiteRT-LM `EngineConfig` and backend configuration source: https://github.com/google-ai-edge/LiteRT-LM/blob/main/kotlin/java/com/google/ai/edge/litertlm/Config.kt
+- LiteRT-LM `Engine` lifecycle source: https://github.com/google-ai-edge/LiteRT-LM/blob/main/kotlin/java/com/google/ai/edge/litertlm/Engine.kt
+- Android Developers LiteRT-LM implementation guidance (background initialization, model outside APK, single owner and close-once lifecycle): https://developer.android.com/agents/skills/device-ai/litert/litert-lm/skill
+- Qwen3-0.6B INT4 / memory research already recorded in `docs/JARVIS-SMALL-OFFLINE-MODEL-AND-VISION-RESEARCH.md`.
+
+### Explicit non-actions for this increment
+
+No model file or weights were downloaded; no Engine was initialized; no inference or physical-device test was performed. No dependencies or code were added to the main app or `:local`; no APK was built; no branch was merged and no deployment was made.
