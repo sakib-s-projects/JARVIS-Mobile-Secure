@@ -454,4 +454,29 @@ public final class RoutineBranchExecutionTest {
         assertEquals(java.util.Arrays.asList(11), ran);
         assertTrue(completedAll);
     }
+
+    @Test public void extensionCompletionAcceptsOnlyTheFirstCallback() {
+        java.util.concurrent.atomic.AtomicInteger deliveries =
+                new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicReference<DeviceActionExecutor.Result> received =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        DeviceActionExecutor.Result first = DeviceActionExecutor.Result.failed("first completion");
+        DeviceActionExecutor.Result late = DeviceActionExecutor.Result.success("late completion");
+
+        OrbitExtensionActionExecutor.Completion completion =
+                OrbitActionEngine.oneShotExtensionCompletion(result -> {
+                    deliveries.incrementAndGet();
+                    received.set(result);
+                });
+
+        completion.finish(first);
+        // Simulate a duplicate completion and a late success after the first result settled.
+        completion.finish(first);
+        completion.finish(late);
+
+        assertEquals("one extension step may settle only once", 1, deliveries.get());
+        assertTrue("the first result must win", received.get() == first);
+    }
+
+
 }
