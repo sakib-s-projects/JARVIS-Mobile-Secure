@@ -1967,6 +1967,8 @@ public class ChatActivity extends Activity {
                 .setMessage(ActionConfirmationPreview.describe(action))
                 .setNegativeButton("Cancel", (d, w) -> onCancel.run())
                 .setPositiveButton("Continue", (d, w) -> onAllow.run())
+                // Back and outside-tap dismissal are cancellation, never implicit approval.
+                .setOnCancelListener(d -> onCancel.run())
                 .create();
         styleOrbitDialog(dialog);
         dialog.show();
