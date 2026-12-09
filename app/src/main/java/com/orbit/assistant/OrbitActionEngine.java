@@ -173,9 +173,11 @@ public final class OrbitActionEngine {
             }
 
             if (RoutineActionCatalog.EXTENSION_ACTION.equals(action.type)) {
+                // Extension work is asynchronous. Accept only its first completion so a duplicate
+                // or late callback cannot report the same step twice or advance the chain twice.
                 OrbitExtensionActionExecutor.execute(context, action,
-                        result -> handleResult(context, actions, flow, index, confirmationHandler,
-                                listener, action, result));
+                        oneShotExtensionCompletion(result -> handleResult(context, actions, flow,
+                                index, confirmationHandler, listener, action, result)));
                 return;
             }
             handleResult(context, actions, flow, index, confirmationHandler, listener, action,
@@ -243,6 +245,17 @@ public final class OrbitActionEngine {
             listener.onStep(actions.get(i), DeviceActionExecutor.Result.success(message),
                     i, actions.size());
         }
+    }
+
+    /** Returns an engine-boundary completion that accepts only the first extension result. */
+    static OrbitExtensionActionExecutor.Completion oneShotExtensionCompletion(
+            OrbitExtensionActionExecutor.Completion delegate) {
+        AtomicBoolean delivered = new AtomicBoolean(false);
+        return result -> {
+            if (delivered.compareAndSet(false, true) && delegate != null) {
+                delegate.finish(result);
+            }
+        };
     }
 
     private static void handleResult(Context context, List<AssistantReply.Action> actions,
