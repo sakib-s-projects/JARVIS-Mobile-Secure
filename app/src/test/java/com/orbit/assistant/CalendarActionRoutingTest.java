@@ -123,10 +123,15 @@ public final class CalendarActionRoutingTest {
                 Manifest.permission.WRITE_CALENDAR);
         OrbitCalendarStore.forgetTarget(context);
 
-        DeviceActionExecutor.Result result = DeviceActionExecutor.executeDetailed(context,
-                new AssistantReply.Action(CalendarActionExecutor.ACTION_TYPE,
-                        twelveGames(), true));
+        AssistantReply.Action action = new AssistantReply.Action(
+                CalendarActionExecutor.ACTION_TYPE, twelveGames(), true);
+        DeviceActionExecutor.Result bypass = DeviceActionExecutor.executeDetailed(context, action);
+        assertEquals(DeviceActionExecutor.STATUS_CANCELLED, bypass.status);
+        assertEquals("a direct executor call cannot write without the confirmation grant",
+                0, provider.eventsIn(1L).size());
 
+        DeviceActionExecutor.Result result = DeviceActionExecutor.executeDetailed(context, action,
+                ActionExecutionGrant.issueAfterConfirmation(action));
         assertTrue(result.message, result.success);
         assertEquals(12, provider.eventsIn(1L).size());
         assertEquals("twelve composer windows is exactly what this replaces",
