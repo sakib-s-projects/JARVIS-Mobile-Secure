@@ -36,7 +36,8 @@ final class SherpaStreamingJavaContract {
             recognizerConfig.setModelConfig(modelConfig);
 
             recognizer = new OnlineRecognizer(assets, recognizerConfig);
-            stream = recognizer.createStream();
+            // Kotlin's default hotwords argument is not exposed as a Java no-arg overload.
+            stream = recognizer.createStream("");
             stream.acceptWaveform(pcmSamples, 16000);
 
             while (recognizer.isReady(stream)) {
