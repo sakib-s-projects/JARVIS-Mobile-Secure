@@ -225,3 +225,15 @@ Non-action হিসেবে থাকতে হবে:
 - Run #41 ID `48249987185`, tested SHA `f37e6616ed3aed957d3a40fbd2f5bbe5dde9dc33`, job `148117709928`: SUCCESS.
 - Verified steps: Android SDK setup, SDK package installation, Gradle setup, `:app:testDebugUnitTest :local:testDebugUnitTest`, and `:app:compileDebugJavaWithJavac :local:compileDebugJavaWithJavac` all completed successfully.
 - This verifies native unit tests and Java compilation on the feature branch only. It is not an APK build, device/runtime verification, merge, or production deployment.
+
+
+## 16. Confirmation callback and overlay lifecycle hardening (2026-12-09)
+
+- Static review found that a confirmation surface could theoretically deliver more than one callback, or deliver a late approval after cancellation. `OrbitActionEngine` now uses a per-step one-shot decision gate; the first allow/cancel wins. A thrown confirmation-handler exception is treated as cancellation (fail closed).
+- Added regression tests in `RoutineBranchExecutionTest`: duplicate approval executes the protected step once; approval after cancellation does not execute; a throwing confirmation handler does not execute the action.
+- Full-chat generic action confirmation now treats Back/outside dismissal as cancellation.
+- Overlay review found a pending confirmation could remain unresolved if the VoiceInteractionSession was hidden/destroyed. The overlay now cancels pending approvals on hide/destroy, revokes a pending protected-dial grant, removes its pending card, and ignores a late calendar-resolution callback.
+- Commits: engine `b7e83dee29919f98003ec2bced2be02ffb395fba`; regression tests `722979e1ff418e90caae4d18d3beaa0c8d1f977a`; ChatActivity `c44953f0cd38f7f41b509af8427bcc706f098495`; OrbitSession `241ff649559873c624dac3a59e54d1269c55510c`.
+- Runs #42 (`48251684822`), #43 (`48251733716`), and #44 (`48251762208`) were superseded/cancelled and are not verification evidence.
+- Run #45 ID `48252125841`, tested code SHA `241ff649559873c624dac3a59e54d1269c55510c`, job `148124959645`: in progress at the time of this update. App/local unit tests are running; Java compilation has not started. Do not mark this batch verified until both steps pass.
+- No APK build, device test, merge, or deployment was performed.
