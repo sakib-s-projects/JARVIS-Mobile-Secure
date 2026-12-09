@@ -29,6 +29,23 @@ public final class OrbitActionEngine {
             if (listener != null) listener.onFinished(true, 0, 0);
             return;
         }
+        // Fail closed before the first side effect. A mandatory-confirmation step must never
+        // become executable merely because a caller forgot to supply the confirmation UI.
+        if (confirmationHandler == null) {
+            for (int i = 0; i < actions.size(); i++) {
+                AssistantReply.Action action = actions.get(i);
+                if (action != null && action.requiresConfirmation) {
+                    if (listener != null) {
+                        listener.onStep(action,
+                                DeviceActionExecutor.Result.cancelled(
+                                        "Confirmation unavailable · action not run"),
+                                i, actions.size());
+                        listener.onFinished(false, 0, actions.size());
+                    }
+                    return;
+                }
+            }
+        }
         // One run is one batch of recent changes, so a follow-up after a multi-action reply knows
         // that several things just changed and asks which one, rather than undoing whichever step
         // happened to run last.
