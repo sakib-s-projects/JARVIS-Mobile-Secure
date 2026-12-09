@@ -288,6 +288,30 @@ public final class LocalActionSchemaTest {
         assertEquals(LocalActionSchema.REJECT_UNKNOWN_APP, validation.rejection);
     }
 
+    // ---- Bengali multi-action evidence ------------------------------------------------------------
+
+    @Test public void bengaliMultiActionPlanMustMentionEveryRequestedAction() {
+        String plan = "{\"actions\":["
+                + "{\"action\":\"FLASHLIGHT\",\"params\":{\"on\":true}},"
+                + "{\"action\":\"SET_VOLUME\",\"params\":{\"percent\":30}}]}";
+        LocalActionSchema.Plan accepted = LocalActionSchema.validatePlan(
+                plan, APPS, "টর্চ জ্বালাও আর ভলিউম কমাও");
+        assertTrue(accepted.rejection, accepted.accepted());
+        assertEquals(2, accepted.actions.size());
+
+        LocalActionSchema.Plan rejected = LocalActionSchema.validatePlan(
+                plan, APPS, "টর্চ জ্বালাও");
+        assertFalse(rejected.accepted());
+        assertEquals(LocalActionSchema.REJECT_UNREQUESTED, rejected.rejection);
+    }
+
+    @Test public void bengaliEvidenceDoesNotMatchUnrelatedWords() {
+        assertFalse(LocalActionSchema.mentions("ভালো লাগছে", "FLASHLIGHT"));
+        assertFalse(LocalActionSchema.mentions("ভলিউম কমাও", "FLASHLIGHT"));
+        assertTrue(LocalActionSchema.mentions("স্ক্রিনের আলো কমাও", "SET_BRIGHTNESS"));
+        assertTrue(LocalActionSchema.mentions("ভলিউমটা কমাও", "SET_VOLUME"));
+    }
+
     // ---- reported categories ---------------------------------------------------------------------
 
     /** Diagnostics sees a category word, never a value. */
