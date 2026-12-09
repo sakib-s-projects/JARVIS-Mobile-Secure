@@ -205,6 +205,9 @@ public final class RoutineActionCatalog {
     public static boolean isValid(AssistantReply.Action action) {
         if (action == null || !isSupported(action.type)) return false;
         JSONObject p = action.params == null ? new JSONObject() : action.params;
+        // This control is not part of any action schema. Reject it explicitly so imported or
+        // persisted routines cannot retain an attempt to alter the engine's failure policy.
+        if (p.has("continueOnFailure")) return false;
         String type = action.type.toUpperCase(Locale.US);
         switch (type) {
             case IF_CONDITION: {
