@@ -176,3 +176,15 @@ Non-action হিসেবে থাকতে হবে:
 
 ---
 এই নথি একটি জীবন্ত engineering log। নতুন verified কাজ ও CI ফলাফল হলে একই ফাইল আপডেট করতে হবে; নতুন duplicate status document তৈরি করা যাবে না।
+
+
+## 11. Latest continuation — confirmation cancellation hardening (2026-12-09)
+
+- Review found that the confirmation UI's Cancel callback advanced to the next routine step. That could allow later actions from the same proposed chain to execute after the user declined approval.
+- Fixed in `OrbitActionEngine.java`: declining a confirmation now records the cancelled step and immediately finishes the chain as incomplete; no later IF/ELSE or trailing steps are executed.
+- Regression test in `RoutineBranchExecutionTest.java`: `cancellingAConfirmationStopsTheEntireChain` asserts that the protected action, ELSE path, and trailing action all remain unexecuted and the chain finishes incomplete.
+- Engine commit: `83b56e6016921e7540928331f1ea3e367faaecae`.
+- Test commit: `bed97612f2fb65611416595249feb4bc51cf543f`.
+- Run #30 (`48246625832`, SHA `fa8c68f1b12b2bfbe2ac0562235a9396bea429c1`) was still in progress at last check; its unit-test step had not completed. It does not include the cancellation fix.
+- Run #31 (`48247280164`, SHA `83b56e6016921e7540928331f1ea3e367faaecae`) was cancelled after the follow-up test commit superseded it; it is not test evidence.
+- Current branch HEAD: `bed97612f2fb65611416595249feb4bc51cf543f`. A complete native test + compile run for this HEAD is still required. No APK build, merge, deployment, or device test was performed.
