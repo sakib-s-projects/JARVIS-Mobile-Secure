@@ -128,12 +128,16 @@ public final class DeviceActionExecutor {
     static Result executeDetailed(Context c, AssistantReply.Action action,
                                   ActionExecutionGrant approval) {
         if (action == null) return Result.failed("No action to execute");
-        if (action.requiresConfirmation && (approval == null || !approval.consumeFor(action))) {
-            return Result.cancelled("Confirmation required · action not run").withContinuation(false);
-        }
-        // Keep structural validation at the executor boundary for recovery and UI callers too.
+        // Validate first so unknown action types retain their established unavailable result.
         if (ActionSchema.isKnownType(action.type) && !ActionSchema.isValid(action)) {
             return Result.failed("Action rejected · invalid parameters");
+        }
+        // Protected DIAL actions have their own number-bound, one-shot EmergencyDialGuard grant.
+        // Do not replace that narrower guard with the generic action grant.
+        boolean protectedDial = EmergencyDialGuard.isProtectedDialAction(action);
+        if (action.requiresConfirmation && !protectedDial
+                && (approval == null || !approval.consumeFor(action))) {
+            return Result.cancelled("Confirmation required · action not run").withContinuation(false);
         }
         try {
             JSONObject p = action.params == null ? new JSONObject() : action.params;
