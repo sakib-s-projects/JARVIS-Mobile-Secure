@@ -101,7 +101,10 @@ public final class OrbitLocalActionRouter {
                     + "কমিয়ে\\s+দাও|বাড়াও|বাড়াও|বাড়িয়ে\\s+দাও|বাড়িয়ে\\s+দাও|"
                     + "সাইলেন্ট\\s+করো|নীরব\\s+করো|ভাইব্রেট\\s+করো|চালাও|থামাও|"
                     + "পজ\\s+করো|প্লে\\s+করো|পরের\\s+গান|আগের\\s+গান|সেট\\s+করো|সেট\\s+করে\\s+দাও|"
-                    + "খুলে\\s+দাও|খোলো|দাও|দিয়ে\\s+দাও|দিয়ে\\s+দাও)");
+                    + "খুলে\\s+দাও|খোলো|দাও|দিয়ে\\s+দাও|দিয়ে\\s+দাও|"
+                    + "(?:turn\\s+on|turn\\s+off|on|off|up|down|increase|decrease|lower|raise|dim|"
+                    + "brighten|mute|unmute|pause|play|stop|next|previous|open|launch|start|set)"
+                    + "\\s+(?:করো|করে\\s+দাও|দাও))");
 
     private static final Pattern BENGALI_TEXT = Pattern.compile("[\\u0980-\\u09FF]");
 
