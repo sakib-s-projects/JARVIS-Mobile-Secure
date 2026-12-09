@@ -199,3 +199,11 @@ Non-action হিসেবে থাকতে হবে:
 - Commits: helper `4563701bfe2993557be73b0f768cc75582e80b52`; tests `9533d24bea192b4a984256bcae5e5a0e8fe84d73`; ChatActivity `0f1aa5538b45b8c4832776ab975820c046d568e4`; OrbitSession `3da0dc6df0aed39b0f9bf8e2e6a7349f0c5df182`.
 - CI runs #32 (`48247284781`), #33 (`48247516147`), #34 (`48247522874`), and #35 (`48247542986`) are not yet evidence for the final branch HEAD; #33 and #34 were cancelled as newer commits superseded them, #32 remained in progress at last poll, and #35 was pending on an earlier SHA.
 - Current branch HEAD is `3da0dc6df0aed39b0f9bf8e2e6a7349f0c5df182`. A complete CI run against this exact HEAD is required before these changes can be marked verified.
+
+
+## 13. CI handoff after confirmation changes
+
+- Updated the stale `OrbitActionEngine.advance` comment so it no longer claims cancelled confirmations continue through ordinary advancement. Commit: `8996b878d77806f543f95db96261e78624806e40`.
+- Current branch HEAD: `8996b878d77806f543f95db96261e78624806e40`.
+- Run #37 ID `48247657194` is pending for this exact HEAD. This is the required verification run for cancellation-stop behavior, complete confirmation parameter preview, regression tests, and Java compilation.
+- Run #36 ID `48247549258` was still in progress on earlier SHA `3da0dc6df0aed39b0f9bf8e2e6a7349f0c5df182` at last poll; it does not include the comment-only follow-up commit. Earlier runs #30-#35 were cancelled/superseded and are not final verification.
