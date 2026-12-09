@@ -106,6 +106,45 @@ public final class ActionSchemaTest {
         assertFalse("a direct executor call must not write Calendar events", calendarDirect.success);
     }
 
+
+    @Test public void validatesEveryMainExecutorActionShapeAndRejectsRuntimeOnlyReminderFields() throws Exception {
+        assertTrue(ActionSchema.isValid(action("OPEN_APP", new JSONObject().put("app", "Clock"))));
+        assertTrue(ActionSchema.isValid(action("OPEN_INTERNET_PANEL", new JSONObject())));
+        assertTrue(ActionSchema.isValid(action("OPEN_BLUETOOTH_SETTINGS", new JSONObject())));
+        assertTrue(ActionSchema.isValid(action("SET_ALARM", new JSONObject().put("hour", 7).put("minute", 30))));
+        assertTrue(ActionSchema.isValid(action("SET_REMINDER", new JSONObject()
+                .put("message", "Site check").put("year", 2027).put("month", 2)
+                .put("day", 28).put("hour", 9).put("minute", 15))));
+        assertFalse("impossible calendar date", ActionSchema.isValid(action("SET_REMINDER", new JSONObject()
+                .put("message", "Site check").put("year", 2027).put("month", 2)
+                .put("day", 30).put("hour", 9).put("minute", 15))));
+        assertFalse("partial date tuple", ActionSchema.isValid(action("SET_REMINDER", new JSONObject()
+                .put("year", 2027).put("month", 2).put("hour", 9))));
+        assertFalse("runtime reminder id is not provider input", ActionSchema.isValid(action("SET_REMINDER",
+                new JSONObject().put("triggerAtMillis", 1800000000000L).put("reminderId", "internal"))));
+        assertTrue("executor retry may retain its generated reminder id", ActionSchema.isValidForExecution(
+                action("SET_REMINDER", new JSONObject().put("triggerAtMillis", 1800000000000L)
+                        .put("reminderId", "internal"))));
+        assertTrue(ActionSchema.isValid(action("CREATE_EVENT", new JSONObject()
+                .put("beginMillis", 1800000000000L).put("endMillis", 1800003600000L))));
+        assertFalse("event end must follow start", ActionSchema.isValid(action("CREATE_EVENT", new JSONObject()
+                .put("beginMillis", 1800003600000L).put("endMillis", 1800000000000L))));
+        assertTrue(ActionSchema.isValid(action("NAVIGATE", new JSONObject().put("query", "Dhaka airport"))));
+        assertTrue(ActionSchema.isValid(action("DIAL_CONTACT", new JSONObject().put("name", "Site manager"))));
+        assertTrue(ActionSchema.isValid(action("SMS_CONTACT", new JSONObject().put("name", "Site manager")
+                .put("body", "Reached site"))));
+        assertTrue(ActionSchema.isValid(action("SET_BRIGHTNESS", new JSONObject().put("percent", 45))));
+        assertTrue(ActionSchema.isValid(action("SET_DND", new JSONObject().put("enabled", false))));
+        assertTrue(ActionSchema.isValid(action("MEDIA_CONTROL", new JSONObject().put("command", "play"))));
+        assertTrue(ActionSchema.isValid(action("SET_RINGER_MODE", new JSONObject().put("mode", "normal"))));
+        assertTrue(ActionSchema.isValid(action("WEB_SEARCH", new JSONObject().put("query", "weather"))));
+        assertTrue(ActionSchema.isValid(action("OPEN_URL", new JSONObject().put("url", "https://example.com"))));
+        assertTrue(ActionSchema.isValid(action("SHARE", new JSONObject().put("text", "hello"))));
+        assertTrue(ActionSchema.isValid(action("COPY", new JSONObject().put("text", "hello"))));
+        assertFalse("executor type with noncanonical whitespace must reject",
+                ActionSchema.isValid(action(" OPEN_SETTINGS ", new JSONObject())));
+    }
+
     @Test public void routineActionsStillUseTheirRestrictedCatalog() throws Exception {
         assertTrue(ActionSchema.isValid(action(RoutineActionCatalog.SET_VOLUME,
                 new JSONObject().put("percent", 50))));
