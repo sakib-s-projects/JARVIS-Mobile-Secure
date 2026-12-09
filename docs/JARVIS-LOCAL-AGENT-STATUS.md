@@ -237,3 +237,11 @@ Non-action হিসেবে থাকতে হবে:
 - Runs #42 (`48251684822`), #43 (`48251733716`), and #44 (`48251762208`) were superseded/cancelled and are not verification evidence.
 - Run #45 ID `48252125841`, tested code SHA `241ff649559873c624dac3a59e54d1269c55510c`, job `148124959645`: in progress at the time of this update. App/local unit tests are running; Java compilation has not started. Do not mark this batch verified until both steps pass.
 - No APK build, device test, merge, or deployment was performed.
+
+
+### Run #45 failure and contract-test correction (2026-12-09)
+
+- Run #45 ID `48252125841`, code SHA `241ff649559873c624dac3a59e54d1269c55510c`: FAILED in `:app:testDebugUnitTest`; Java main-source compilation had completed successfully before tests.
+- Job log: 10,191 tests completed, 2 failures reported; the visible failure was `CalendarFirstUseTest.bothSurfacesResolveTheTargetBeforeDrawingTheConfirmation` at line 517. Its source-contract assertion expected the old `drawActionConfirmation(action, state, yes, no)` callback signature. The implementation now correctly passes the one-shot wrappers `allowOnce` and `cancelOnce`.
+- Updated the test to assert `drawActionConfirmation(action, state, allowOnce, cancelOnce)`; no production Calendar behavior changed. Commit `9735043ff30607036103fa151f06a3d1319ce053`.
+- Run #46 ID `48253778275`, tested SHA `9735043ff30607036103fa151f06a3d1319ce053`, job `148130356174`: in progress at documentation time; no test or compile result claimed yet.
