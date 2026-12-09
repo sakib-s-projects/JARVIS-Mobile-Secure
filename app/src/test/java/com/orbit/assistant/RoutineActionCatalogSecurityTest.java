@@ -1,6 +1,7 @@
 package com.orbit.assistant;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import org.json.JSONObject;
 import org.junit.Test;
@@ -24,4 +25,33 @@ public final class RoutineActionCatalogSecurityTest {
         assertFalse("routine schemas must reject engine-policy overrides",
                 RoutineActionCatalog.isValid(action));
     }
+    @Test public void routineRejectsCoercedOrFractionalNumericParameters() throws Exception {
+        assertFalse(RoutineActionCatalog.isValid(new AssistantReply.Action(
+                RoutineActionCatalog.SET_VOLUME, new JSONObject().put("percent", "40"), false)));
+        assertFalse(RoutineActionCatalog.isValid(new AssistantReply.Action(
+                RoutineActionCatalog.SET_VOLUME, new JSONObject().put("percent", 40.5), false)));
+        assertFalse(RoutineActionCatalog.isValid(new AssistantReply.Action(
+                RoutineActionCatalog.SET_TIMER, new JSONObject().put("seconds", "60"), false)));
+        assertFalse(RoutineActionCatalog.isValid(new AssistantReply.Action(
+                RoutineActionCatalog.SET_ALARM,
+                new JSONObject().put("hour", 8.5).put("minute", 30), false)));
+    }
+
+    @Test public void routineAcceptsValidIntegerParameters() throws Exception {
+        assertTrue(RoutineActionCatalog.isValid(new AssistantReply.Action(
+                RoutineActionCatalog.SET_VOLUME, new JSONObject().put("percent", 40), false)));
+        assertTrue(RoutineActionCatalog.isValid(new AssistantReply.Action(
+                RoutineActionCatalog.SET_TIMER, new JSONObject().put("seconds", 60), false)));
+        assertTrue(RoutineActionCatalog.isValid(new AssistantReply.Action(
+                RoutineActionCatalog.SET_ALARM,
+                new JSONObject().put("hour", 8).put("minute", 30), false)));
+    }
+
+    @Test public void routineRejectsUnknownConditionMode() throws Exception {
+        JSONObject params = new JSONObject().put("mode", "arbitrary")
+                .put("startMinute", 60).put("endMinute", 120).put("nextSteps", 1);
+        assertFalse(RoutineActionCatalog.isValid(new AssistantReply.Action(
+                RoutineActionCatalog.IF_CONDITION, params, false)));
+    }
+
 }
