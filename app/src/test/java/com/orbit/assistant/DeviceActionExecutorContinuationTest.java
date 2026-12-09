@@ -4,8 +4,13 @@ import static org.junit.Assert.assertFalse;
 
 import org.json.JSONObject;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
 /** Stop/continue behavior is engine policy and cannot be overridden by action JSON. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = {29, 35})
 public final class DeviceActionExecutorContinuationTest {
 
     @Test public void untrustedContinueOnFailureParameterCannotOverrideFailure() throws Exception {
