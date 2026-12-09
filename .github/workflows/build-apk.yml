@@ -48,6 +48,26 @@ jobs:
       - name: Run unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
 
+      - name: Print unit test failure details
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob
+          import xml.etree.ElementTree as ET
+          reports = glob.glob('app/build/test-results/testDebugUnitTest/TEST-*.xml')
+          failures = 0
+          for report in reports:
+              root = ET.parse(report).getroot()
+              for case in root.iter('testcase'):
+                  for failure in list(case.findall('failure')) + list(case.findall('error')):
+                      failures += 1
+                      print(f"FAILED: {case.get('classname')}.{case.get('name')}")
+                      print(failure.get('message', ''))
+                      print(failure.text or '')
+          print(f"Detailed test failures printed: {failures}")
+          PY
+
       - name: Build debug APK
         run: ./gradlew --no-daemon clean assembleDebug
 
