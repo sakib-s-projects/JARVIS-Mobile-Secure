@@ -104,3 +104,28 @@ Created separately under `tools/sherpa-android-smoke/` with workflow `.github/wo
 ## Final recommendation
 
 Our JARVIS should remain the main product. The reference project is a strong voice/agent engineering reference, not a replacement. The next meaningful gap to close is **Bengali offline speech recognition**, and the Sherpa Bengali model should proceed only through isolated compile/runtime and target-device benchmarks. The main app architecture and user-data protections remain unchanged.
+
+
+## Additional findings from the current README and agent implementation
+
+The reference README describes more than the initial voice/phone-control comparison:
+- **Three AI modes**: Auto, Online and Offline. Offline mode uses an installed on-device model; Auto routes short/simple tasks locally and harder/current tasks to cloud models.
+- **Backup model failover**: it can move to another configured model mid-task and passes an action log so the next model can continue without repeating actions.
+- **User-editable routines**: users can create routines with up to five actions, preview/save them, pause on failure and continue or cancel.
+- **Share to Jarvis**: Android Sharesheet can send selected text for read-aloud, summary or reply drafting; its offline mode uses local model/voice assets.
+- **Dynamic Island and floating bubble**: progress, stop and open-app affordances are explicitly documented.
+- **Local model**: README says Offline mode uses an installed on-device model. This is a capability claim in the reference documentation; this audit did not run its local model on our target handset.
+
+Our own local module was rechecked in `local/build.gradle` (blob `49d2b4a492a737fec5a12421ce7efa50a0b66177`): it is a separate Android application component with minSdk 29, arm64-v8a only, and `com.google.mediapipe:tasks-genai:0.10.35`. The main app intentionally does not carry this native inference runtime. So both projects have an on-device LLM path, but the packaging/integration approach differs: our runtime is isolated in a companion component; the reference exposes Offline mode inside its assistant setup. Neither README nor CI alone proves acceptable latency/RAM on this specific 4 GB Android 10 handset.
+
+### Updated comparison points
+
+| Additional area | Our JARVIS | judejulius/jarvis | Assessment |
+|---|---|---|---|
+| On-device LLM | Separate optional `:local` companion APK; MediaPipe Tasks GenAI 0.10.35; ARM64 only | README documents Offline mode with an installed on-device model | Both have a local-model direction. Ours isolates native inference from the main APK; reference has a more integrated user-facing Offline mode. Need same-device tests before judging quality/speed. |
+| Online / offline routing | Cloudflare Relay/provider fallback plus local-first command routers; optional local component | Auto / Online / Offline modes and configured model failover with action handover | Reference exposes a clearer user-facing mode selector and task handover. Our Relay and local action boundaries are more central to our existing architecture. |
+| Routine editor | Existing RoutineStore and RoutineActionCatalog; validation work is already present | User-editable routine builder up to five steps, preview/save, continue/cancel | Both support routines. Do not assume the reference's routine builder should replace ours; compare supported action catalog, persistence, alarms and safety tests before any UI borrowing. |
+| Share-sheet workflows | No equivalent end-to-end Share-to-JARVIS flow was established in the source map used for this review | Shares selected text for read-aloud, summary or reply drafting; can work without mic/phone-control permissions | A possible future feature gap, but lower priority than reliable Reminder/To-do and Bengali voice. |
+| UI language / voice language | Bengali-first product requirement; Android TTS/recognizer language depends on device setup | README documents English and Hindi interface; configured ASR is English | Neither source establishes full Bengali offline voice UX. Our product language goal is Bengali-first; Bengali ASR remains a key gap. |
+
+The current README states the voice assets total about 175 MB (wake-word 17 MB, ASR 57 MB, Kokoro 100 MB) and describes a device-specific Kokoro pacing check. These are the reference project's published setup figures, not a benchmark on our handset. Source: https://github.com/judejulius/jarvis
