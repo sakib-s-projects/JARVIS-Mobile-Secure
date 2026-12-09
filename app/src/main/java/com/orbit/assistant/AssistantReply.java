@@ -102,10 +102,25 @@ public final class AssistantReply {
         List<Action> actions = new ArrayList<>();
         JSONArray arr = obj.optJSONArray("actions");
         if (arr != null) {
+            // A provider response is one proposed plan, not a collection of independent commands.
+            // If any member is malformed or outside the shared schema, discard the entire plan so
+            // a valid-looking prefix cannot execute after an invalid tail was silently skipped.
             for (int i = 0; i < arr.length(); i++) {
-                JSONObject a = arr.optJSONObject(i);
-                if (a == null) continue;
-                actions.add(new Action(a.optString("type", ""), a.optJSONObject("params"), a.optBoolean("requiresConfirmation", false)));
+                JSONObject item = arr.optJSONObject(i);
+                if (item == null || !(item.opt("type") instanceof String)
+                        || !(item.opt("params") instanceof JSONObject)
+                        || (item.has("requiresConfirmation")
+                        && !(item.opt("requiresConfirmation") instanceof Boolean))) {
+                    actions.clear();
+                    break;
+                }
+                Action candidate = new Action(item.optString("type", ""),
+                        item.optJSONObject("params"), item.optBoolean("requiresConfirmation", false));
+                if (!ActionSchema.isValid(candidate)) {
+                    actions.clear();
+                    break;
+                }
+                actions.add(candidate);
             }
         }
         return new AssistantReply(text, actions);
