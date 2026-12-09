@@ -83,7 +83,7 @@ public final class OrbitLocalActionRouter {
 
     /** Bengali device-action subjects for the existing optional local action model. */
     private static final Pattern BENGALI_ACTIONABLE_SUBJECT = Pattern.compile(
-            "(?<![\\p{L}\\p{N}\\p{M}_])(?:টর্চ|ফ্ল্যাশলাইট|ফ্ল্যাশ|"
+            "(?<![\\p{L}\\p{N}\\p{M}_])(?:টর্চ|ফ্ল্যাশলাইট|ফ্ল্যাশ|লাইট|"
                     + "ব্রাইটনেস|উজ্জ্বলতা|স্ক্রিন|ডিসপ্লে|আলো|ভলিউম|শব্দ|আওয়াজ|আওয়াজ|সাউন্ড|"
                     + "বিরক্ত\\s+করো\\s+না|ডু\\s+নট\\s+ডিস্টার্ব|ডিএনডি|"
                     + "নোটিফিকেশন|ফোকাস|রিংটোন|রিং|সাইলেন্ট|নীরব|ভাইব্রেট|গান|মিউজিক|প্লে|পজ|"
@@ -92,6 +92,17 @@ public final class OrbitLocalActionRouter {
                     + "ওয়াই-?ফাই|ওয়াই-?ফাই|ইন্টারনেট|মোবাইল\\s+ডাটা|মোবাইল\\s+ডেটা|ব্লুটুথ)"
                     + "(?:টা|টি|এর|ে|কে|তে|গুলো|গুলি)?"
                     + "(?![\\p{L}\\p{N}\\p{M}_])");
+
+    /** A Bengali subject alone is not a command; require an explicit action verb as well. */
+    private static final Pattern BENGALI_ACTION_VERB = Pattern.compile(
+            "(?:জ্বালাও|জ্বালিয়ে\\s+দাও|জ্বালিয়ে\\s+দাও|নিভাও|বন্ধ\\s+করো|"
+                    + "অফ\\s+করো|অন\\s+করো|চালু\\s+করো|কমাও|কমিয়ে\\s+দাও|"
+                    + "কমিয়ে\\s+দাও|বাড়াও|বাড়াও|বাড়িয়ে\\s+দাও|বাড়িয়ে\\s+দাও|"
+                    + "সাইলেন্ট\\s+করো|নীরব\\s+করো|ভাইব্রেট\\s+করো|চালাও|থামাও|"
+                    + "পজ\\s+করো|প্লে\\s+করো|পরের\\s+গান|আগের\\s+গান|সেট\\s+করো|"
+                    + "খুলে\\s+দাও|খোলো|দাও|দিয়ে\\s+দাও|দিয়ে\\s+দাও)");
+
+    private static final Pattern BENGALI_TEXT = Pattern.compile("[\\u0980-\\u09FF]");
 
     /** Day words {@code SET_ALARM} cannot represent, so an alarm naming one is refused. */
     private static final Pattern ALARM_NAMES_A_DAY = Pattern.compile(
@@ -122,8 +133,13 @@ public final class OrbitLocalActionRouter {
         if (LanguageNormalizer.isConceptualQuestion(q)) return false;
         if (NOT_AN_INSTRUCTION.matcher(q).find()
                 || BENGALI_NOT_AN_INSTRUCTION.matcher(q).find()) return false;
-        return ACTIONABLE_SUBJECT.matcher(q).find()
-                || BENGALI_ACTIONABLE_SUBJECT.matcher(q).find();
+        boolean hasBengali = BENGALI_TEXT.matcher(q).find();
+        if (hasBengali) {
+            boolean hasActionSubject = ACTIONABLE_SUBJECT.matcher(q).find()
+                    || BENGALI_ACTIONABLE_SUBJECT.matcher(q).find();
+            return hasActionSubject && BENGALI_ACTION_VERB.matcher(q).find();
+        }
+        return ACTIONABLE_SUBJECT.matcher(q).find();
     }
 
     /** Whether this request should be offered to the action model before the provider. */
