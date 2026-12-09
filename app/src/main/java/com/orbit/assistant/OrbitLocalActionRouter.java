@@ -78,7 +78,8 @@ public final class OrbitLocalActionRouter {
 
     /** Bengali question/discussion openings must not be mistaken for phone commands. */
     private static final Pattern BENGALI_NOT_AN_INSTRUCTION = Pattern.compile(
-            "^(?:কেন|কিভাবে|কীভাবে|কী|কি|কোন|কখন|কার|কাকে|কোথায়|কোথায়)(?:\\s|$)");
+            "^(?:কেন|কিভাবে|কীভাবে|কী|কি|কোন|কখন|কার|কাকে|কোথায়|কোথায়)(?:\\s|$)"
+                    + "|(?:\\s)(?:কেন|কিভাবে|কীভাবে|কী\\s+করে|কি\\s+করে|কোথায়|কোথায়)(?:\\s|$)");
 
     /** Bengali device-action subjects for the same optional local action model. */
     private static final Pattern BENGALI_ACTIONABLE_SUBJECT = Pattern.compile(
