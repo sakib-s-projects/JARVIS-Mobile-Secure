@@ -76,6 +76,23 @@ public final class OrbitLocalActionRouter {
             "^(?:what|why|when|who|which|whats|how come|tell me about|explain|do you|does it|"
                     + "did you|is there|are there|should i|could i|can i)\\b");
 
+    /** Bengali explanatory questions must not be mistaken for device commands. */
+    private static final Pattern BENGALI_NOT_AN_INSTRUCTION = Pattern.compile(
+            "^(?:কেন|কিভাবে|কীভাবে|কী|কি|কোন|কখন|কার|কাকে|কোথায়|কোথায়)(?:\\s|$)"
+                    + "|(?:\\s)(?:কেন|কিভাবে|কীভাবে|কী\\s+করে|কি\\s+করে|কোথায়|কোথায়)(?:\\s|$)");
+
+    /** Bengali device-action subjects for the existing optional local action model. */
+    private static final Pattern BENGALI_ACTIONABLE_SUBJECT = Pattern.compile(
+            "(?<![\\p{L}\\p{N}\\p{M}_])(?:টর্চ|ফ্ল্যাশলাইট|ফ্ল্যাশ|"
+                    + "ব্রাইটনেস|উজ্জ্বলতা|স্ক্রিন|ডিসপ্লে|আলো|ভলিউম|শব্দ|আওয়াজ|আওয়াজ|সাউন্ড|"
+                    + "বিরক্ত\\s+করো\\s+না|ডু\\s+নট\\s+ডিস্টার্ব|ডিএনডি|"
+                    + "নোটিফিকেশন|ফোকাস|রিংটোন|রিং|সাইলেন্ট|নীরব|ভাইব্রেট|গান|মিউজিক|প্লে|পজ|"
+                    + "পডকাস্ট|টাইমার|সেকেন্ড|মিনিট|ঘণ্টা|ঘন্টা|অ্যালার্ম|এলার্ম|জাগাও|"
+                    + "সেটিংস|খোলো|চালু\\s+করো|ওপেন\\s+করো|অ্যাপ|"
+                    + "ওয়াই-?ফাই|ওয়াই-?ফাই|ইন্টারনেট|মোবাইল\\s+ডাটা|মোবাইল\\s+ডেটা|ব্লুটুথ)"
+                    + "(?:টা|টি|এর|ের|কে|তে|ে|গুলো|গুলি)?"
+                    + "(?![\\p{L}\\p{N}\\p{M}_])");
+
     /** Day words {@code SET_ALARM} cannot represent, so an alarm naming one is refused. */
     private static final Pattern ALARM_NAMES_A_DAY = Pattern.compile(
             "\\b(tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
@@ -103,8 +120,10 @@ public final class OrbitLocalActionRouter {
         String q = LanguageNormalizer.stripPoliteness(LanguageNormalizer.canonical(raw));
         if (q.isEmpty() || q.length() > MAX_LENGTH) return false;
         if (LanguageNormalizer.isConceptualQuestion(q)) return false;
-        if (NOT_AN_INSTRUCTION.matcher(q).find()) return false;
-        return ACTIONABLE_SUBJECT.matcher(q).find();
+        if (NOT_AN_INSTRUCTION.matcher(q).find()
+                || BENGALI_NOT_AN_INSTRUCTION.matcher(q).find()) return false;
+        return ACTIONABLE_SUBJECT.matcher(q).find()
+                || BENGALI_ACTIONABLE_SUBJECT.matcher(q).find();
     }
 
     /** Whether this request should be offered to the action model before the provider. */
