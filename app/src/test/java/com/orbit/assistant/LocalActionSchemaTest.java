@@ -303,6 +303,23 @@ public final class LocalActionSchemaTest {
                 plan, APPS, "টর্চ জ্বালাও");
         assertFalse(rejected.accepted());
         assertEquals(LocalActionSchema.REJECT_UNREQUESTED, rejected.rejection);
+
+        String mixedPlan = "{\"actions\":["
+                + "{\"action\":\"FLASHLIGHT\",\"params\":{\"on\":true}},"
+                + "{\"action\":\"SET_VOLUME\",\"params\":{\"percent\":25}}]}";
+        LocalActionSchema.Plan mixed = LocalActionSchema.validatePlan(
+                mixedPlan, APPS, "টর্চ on করো আর volume কমাও");
+        assertTrue(mixed.rejection, mixed.accepted());
+        assertEquals(2, mixed.actions.size());
+
+        String injectedExtra = "{\"actions\":["
+                + "{\"action\":\"FLASHLIGHT\",\"params\":{\"on\":true}},"
+                + "{\"action\":\"SET_VOLUME\",\"params\":{\"percent\":25}},"
+                + "{\"action\":\"SET_DND\",\"params\":{\"enabled\":true}}]}";
+        LocalActionSchema.Plan extra = LocalActionSchema.validatePlan(
+                injectedExtra, APPS, "টর্চ on করো আর volume কমাও");
+        assertFalse(extra.accepted());
+        assertEquals(LocalActionSchema.REJECT_UNREQUESTED, extra.rejection);
     }
 
     @Test public void bengaliEvidenceDoesNotMatchUnrelatedWords() {
@@ -310,6 +327,8 @@ public final class LocalActionSchemaTest {
         assertFalse(LocalActionSchema.mentions("ভলিউম কমাও", "FLASHLIGHT"));
         assertTrue(LocalActionSchema.mentions("স্ক্রিনের আলো কমাও", "SET_BRIGHTNESS"));
         assertTrue(LocalActionSchema.mentions("ভলিউমটা কমাও", "SET_VOLUME"));
+        assertTrue(LocalActionSchema.mentions("লাইট জ্বালাও", "FLASHLIGHT"));
+        assertTrue(LocalActionSchema.mentions("volume কমাও", "SET_VOLUME"));
     }
 
     // ---- reported categories ---------------------------------------------------------------------
