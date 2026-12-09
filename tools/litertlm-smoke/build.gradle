@@ -88,8 +88,14 @@ tasks.register('inspectLiteRtLmApi') {
             println '--- javap public API signatures (pinned AAR classes.jar) ---'
             apiTypes.each { typeName ->
                 println "### ${typeName}"
-                exec {
-                    commandLine 'javap', '-classpath', classesJar.absolutePath, '-public', '-s', typeName
+                def process = new ProcessBuilder(
+                    'javap', '-classpath', classesJar.absolutePath, '-public', '-s', typeName
+                ).redirectErrorStream(true).start()
+                def output = process.inputStream.getText('UTF-8')
+                def exitCode = process.waitFor()
+                print output
+                if (exitCode != 0) {
+                    throw new GradleException("javap failed for ${typeName} with exit code ${exitCode}")
                 }
             }
         } finally {
