@@ -54,4 +54,32 @@ public final class RoutineActionCatalogSecurityTest {
                 RoutineActionCatalog.IF_CONDITION, params, false)));
     }
 
+    @Test public void routineRejectsUnknownFieldsForEverySimpleAction() throws Exception {
+        assertFalse(RoutineActionCatalog.isValid(new AssistantReply.Action(
+                RoutineActionCatalog.FLASHLIGHT,
+                new JSONObject().put("on", true).put("unexpected", "value"), false)));
+        assertFalse(RoutineActionCatalog.isValid(new AssistantReply.Action(
+                RoutineActionCatalog.SET_DND,
+                new JSONObject().put("enabled", true).put("continue", true), false)));
+        assertFalse(RoutineActionCatalog.isValid(new AssistantReply.Action(
+                RoutineActionCatalog.OPEN_SETTINGS,
+                new JSONObject().put("page", "internet"), false)));
+        assertFalse(RoutineActionCatalog.isValid(new AssistantReply.Action(
+                RoutineActionCatalog.OPEN_APP,
+                new JSONObject().put("app", 123), false)));
+    }
+
+    @Test public void routineRequiresTypedSimpleActionParameters() throws Exception {
+        assertFalse(RoutineActionCatalog.isValid(new AssistantReply.Action(
+                RoutineActionCatalog.FLASHLIGHT, new JSONObject().put("on", "true"), false)));
+        assertFalse(RoutineActionCatalog.isValid(new AssistantReply.Action(
+                RoutineActionCatalog.SET_DND, new JSONObject().put("enabled", 1), false)));
+        assertTrue(RoutineActionCatalog.isValid(new AssistantReply.Action(
+                RoutineActionCatalog.FLASHLIGHT, new JSONObject().put("on", true), false)));
+        assertTrue(RoutineActionCatalog.isValid(new AssistantReply.Action(
+                RoutineActionCatalog.SET_DND, new JSONObject().put("enabled", false), false)));
+        assertTrue(RoutineActionCatalog.isValid(new AssistantReply.Action(
+                RoutineActionCatalog.OPEN_SETTINGS, new JSONObject(), false)));
+    }
+
 }
