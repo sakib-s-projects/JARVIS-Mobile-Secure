@@ -20,11 +20,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Set up JDK 17
+      - name: Set up JDK 25
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '25'
+
+      - name: Set up Gradle 9.1.0
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.1.0'
 
       - name: Use preinstalled Android SDK
         run: |
@@ -36,9 +41,9 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Resolve dependencies and compile Java probe only
+      - name: Resolve dependencies, inspect AAR, compile and dex probe only
         run: |
-          ./gradlew -p tools/litertlm-smoke --no-daemon clean compileDebugJavaWithJavac inspectLiteRtLmAar dependencies --configuration debugCompileClasspath
+          gradle -p tools/litertlm-smoke --no-daemon clean compileDebugJavaWithJavac dexBuilderDebug inspectLiteRtLmAar dependencies --configuration debugCompileClasspath
 
       - name: Upload Gradle dependency report
         if: always()
