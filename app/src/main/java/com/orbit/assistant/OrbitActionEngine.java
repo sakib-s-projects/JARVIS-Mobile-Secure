@@ -205,6 +205,9 @@ public final class OrbitActionEngine {
                 // A mutable JSONObject must not let a confirmation surface alter what approval runs.
                 AssistantReply.Action previewAction = copyAction(action);
                 confirmationHandler.request(previewAction, allowOnce, cancelOnce);
+            } catch (org.json.JSONException previewSnapshotFailure) {
+                // If the display copy cannot be created, there is no trustworthy preview to approve.
+                cancelOnce.run();
             } catch (RuntimeException confirmationFailure) {
                 // A broken confirmation surface is never permission to execute.
                 cancelOnce.run();
