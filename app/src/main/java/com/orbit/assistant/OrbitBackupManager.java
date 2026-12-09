@@ -537,13 +537,20 @@ public final class OrbitBackupManager {
             if (o == null || !addUnique(ids, o.optString("id", "")) || name.isEmpty() ||
                     !names.add(name.toLowerCase(Locale.US)) || actions == null || actions.length() == 0 ||
                     actions.length() > RoutineActionCatalog.MAX_STEPS) invalid("Routines");
+            List<AssistantReply.Action> chain = new ArrayList<>(actions.length());
             for (int j = 0; j < actions.length(); j++) {
                 JSONObject action = actions.optJSONObject(j);
-                if (action == null || action.optJSONObject("params") == null ||
-                        !RoutineActionCatalog.isValid(new AssistantReply.Action(action.optString("type", ""),
-                                action.optJSONObject("params"), action.optBoolean("requiresConfirmation", false))))
+                if (action == null || action.optJSONObject("params") == null)
                     invalid("Routine action chains");
+                AssistantReply.Action parsed = new AssistantReply.Action(action.optString("type", ""),
+                        action.optJSONObject("params"), action.optBoolean("requiresConfirmation", false));
+                if (!RoutineActionCatalog.isValid(parsed)) invalid("Routine action chains");
+                chain.add(parsed);
             }
+            // Validate branch geometry before accepting the raw routine snapshot. RoutineStore
+            // also filters malformed chains on read, but restore must reject the backup itself
+            // rather than persist data that will silently disappear after the restore.
+            if (!RoutineBranch.structureValid(chain)) invalid("Routine branch structure");
         }
         return ids;
     }
