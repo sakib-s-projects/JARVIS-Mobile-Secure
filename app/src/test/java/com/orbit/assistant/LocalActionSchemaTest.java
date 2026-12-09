@@ -291,9 +291,9 @@ public final class LocalActionSchemaTest {
     // ---- Bengali multi-action evidence ------------------------------------------------------------
 
     @Test public void bengaliMultiActionPlanMustMentionEveryRequestedAction() {
-        String plan = "{\\\"actions\\\":["
-                + "{\\\"action\\\":\\\"FLASHLIGHT\\\",\\\"params\\\":{\\\"on\\\":true}},"
-                + "{\\\"action\\\":\\\"SET_VOLUME\\\",\\\"params\\\":{\\\"percent\\\":30}}]}";
+        String plan = "{\"actions\":["
+                + "{\"action\":\"FLASHLIGHT\",\"params\":{\"on\":true}},"
+                + "{\"action\":\"SET_VOLUME\",\"params\":{\"percent\":30}}]}";
         LocalActionSchema.Plan accepted = LocalActionSchema.validatePlan(
                 plan, APPS, "টর্চ জ্বালাও আর ভলিউম কমাও");
         assertTrue(accepted.rejection, accepted.accepted());
