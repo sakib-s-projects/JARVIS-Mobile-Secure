@@ -121,9 +121,17 @@ public final class DeviceActionExecutor {
     }
 
     public static Result executeDetailed(Context c, AssistantReply.Action action) {
+        return executeDetailed(c, action, null);
+    }
+
+    /** Engine path: consumes the one-shot grant bound to the confirmed action snapshot. */
+    static Result executeDetailed(Context c, AssistantReply.Action action,
+                                  ActionExecutionGrant approval) {
         if (action == null) return Result.failed("No action to execute");
-        // The executor is also called by a few explicit recovery controls outside the engine.
-        // Keep the same structural boundary there; never rely on the caller to have validated.
+        if (action.requiresConfirmation && (approval == null || !approval.consumeFor(action))) {
+            return Result.cancelled("Confirmation required · action not run").withContinuation(false);
+        }
+        // Keep structural validation at the executor boundary for recovery and UI callers too.
         if (ActionSchema.isKnownType(action.type) && !ActionSchema.isValid(action)) {
             return Result.failed("Action rejected · invalid parameters");
         }
