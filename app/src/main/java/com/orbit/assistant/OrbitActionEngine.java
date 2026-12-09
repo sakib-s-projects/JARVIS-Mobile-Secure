@@ -30,6 +30,20 @@ public final class OrbitActionEngine {
             if (listener != null) listener.onFinished(true, 0, 0);
             return;
         }
+
+        // Freeze the submitted plan before any asynchronous confirmation or extension callback.
+        // The caller may retain and mutate its List/JSONObject after this method returns; neither
+        // branch geometry nor the action eventually executed may then drift from the submitted plan.
+        List<AssistantReply.Action> executionPlan = new java.util.ArrayList<>(actions.size());
+        try {
+            for (AssistantReply.Action submitted : actions) {
+                executionPlan.add(copyAction(submitted));
+            }
+        } catch (org.json.JSONException invalidSnapshot) {
+            if (listener != null) listener.onFinished(false, 0, actions.size());
+            return;
+        }
+        actions = java.util.Collections.unmodifiableList(executionPlan);
         // Preflight only steps that can actually run. A confirmation requirement inside
         // an untaken IF/ELSE path must not block the selected path. If a condition cannot be
         // evaluated during preflight, treat both paths as potentially reachable (fail closed).
@@ -71,6 +85,14 @@ public final class OrbitActionEngine {
         // Branch geometry is a fixed property of the saved chain, so it is resolved once here and
         // then only read. Nothing about how a condition evaluates can move a branch boundary.
         runStep(context, actions, RoutineBranch.flow(actions), 0, confirmationHandler, batched);
+    }
+
+    /** Makes a detached action snapshot; null steps remain null for the normal step handler. */
+    private static AssistantReply.Action copyAction(AssistantReply.Action action)
+            throws org.json.JSONException {
+        if (action == null) return null;
+        org.json.JSONObject params = new org.json.JSONObject(action.params.toString());
+        return new AssistantReply.Action(action.type, params, action.requiresConfirmation);
     }
 
     private static void runStep(Context context, List<AssistantReply.Action> actions,
@@ -179,7 +201,10 @@ public final class OrbitActionEngine {
                 }
             };
             try {
-                confirmationHandler.request(action, allowOnce, cancelOnce);
+                // The UI receives a detached preview object, never the executor's private snapshot.
+                // A mutable JSONObject must not let a confirmation surface alter what approval runs.
+                AssistantReply.Action previewAction = copyAction(action);
+                confirmationHandler.request(previewAction, allowOnce, cancelOnce);
             } catch (RuntimeException confirmationFailure) {
                 // A broken confirmation surface is never permission to execute.
                 cancelOnce.run();
