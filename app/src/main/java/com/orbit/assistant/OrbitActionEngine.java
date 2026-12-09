@@ -194,8 +194,10 @@ public final class OrbitActionEngine {
                                 index, confirmationHandler, listener, action, result)));
                 return;
             }
+            ActionExecutionGrant approval =
+                    ActionExecutionGrant.issueAfterConfirmation(action);
             handleResult(context, actions, flow, index, confirmationHandler, listener, action,
-                    DeviceActionExecutor.executeDetailed(context, action));
+                    DeviceActionExecutor.executeDetailed(context, action, approval));
         };
 
         if (action.requiresConfirmation && confirmationHandler != null) {
