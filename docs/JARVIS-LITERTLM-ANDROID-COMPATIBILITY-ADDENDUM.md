@@ -173,3 +173,11 @@ Keep the dependency isolated. The next increment may be a compile-only Java adap
 ### Explicit non-actions
 
 No model weights were downloaded; no Engine was initialized; no inference was run; no APK was assembled, packaged, installed, or released; no physical device or emulator test was performed. No root app, `:local`, Reminder, To-do, Routine, Memory, Smart Vault, Accessibility, or existing MediaPipe component was changed. No merge or production deployment was performed.
+
+
+## Java callback compile-contract increment — 2026-12-09
+
+- Added `tools/litertlm-smoke/src/main/java/com/jarvis/smoke/litertlm/LiteRtLmJavaCallbackContract.java`.
+- The compile-only method type-checks the Java-facing Engine constructor, Conversation creation, `sendMessageAsync(String, MessageCallback)`, callback methods `onMessage` / `onDone` / `onError`, cancellation, and resource close calls.
+- The method is not called by CI. The smoke workflow still runs compile and DEX tasks only; it does not initialize native Engine code, load weights, run inference, assemble/package an APK, or install anything.
+- This contract's GitHub Actions result is pending at the time of this documentation update; no PASS is claimed until the run completes and logs are checked.
