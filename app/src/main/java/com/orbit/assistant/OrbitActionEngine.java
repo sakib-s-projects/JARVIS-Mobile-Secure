@@ -48,7 +48,7 @@ public final class OrbitActionEngine {
         // unknown extra action rejects the whole proposal rather than allowing a valid prefix.
         for (int i = 0; i < actions.size(); i++) {
             AssistantReply.Action candidate = actions.get(i);
-            if (candidate == null || !ActionSchema.isValid(candidate)) {
+            if (candidate == null || !ActionSchema.isValidForExecution(candidate)) {
                 if (listener != null) {
                     listener.onStep(candidate,
                             DeviceActionExecutor.Result.failed("Action plan rejected · unsupported or invalid action"),
