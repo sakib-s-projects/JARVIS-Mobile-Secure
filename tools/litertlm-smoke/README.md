@@ -1,12 +1,12 @@
 # Isolated LiteRT-LM compatibility smoke harness
 
-This standalone Android library build is intentionally outside the root Gradle project:
+This standalone Android application build is intentionally outside the root Gradle project:
 - It is not included from the repository's root `settings.gradle`.
 - It does not modify or depend on the app's `:app` or existing `:local` module.
 - It pins `com.google.ai.edge.litertlm:litertlm-android:0.20.1`.
 - The AAR's API classes use Java class-file version 69 (Java 25), so this harness alone uses JDK 25, Gradle 9.1.0 and AGP 9.0.0 to test the artifact. JARVIS source/target compatibility remains Java 17.
 - The Java probe only references API classes and reports public constructors/methods; it never creates an Engine, loads weights, or runs inference.
-- CI resolves the AAR, reports archive size/native ABI entries, compiles the Java probe, and runs the dex-builder task to check whether Android tooling can consume the dependency bytecode.
+- CI resolves the AAR, reports archive size/native ABI entries, compiles the Java probe, and runs the app's `dexBuilderDebug` task to check whether Android tooling can DEX the dependency.
 - No APK assemble/package/install task is invoked.
 
-A successful compile/dex task would prove build-time compatibility only. It would not prove runtime initialization, model execution, Android 10 device compatibility, Bengali quality, memory, thermal behavior, or safety.
+A successful compile/DEX task would prove build-time compatibility only. It would not prove runtime initialization, model execution, Android 10 device compatibility, Bengali quality, memory, thermal behavior, or safety.
