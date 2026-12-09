@@ -389,7 +389,7 @@ public final class CalendarFirstUseTest {
         CalendarTargetResolver.choose(context,
                 CalendarTargetResolver.state(context).writable.get(0));
         DeviceActionExecutor.Result retried =
-                DeviceActionExecutor.executeDetailed(context, action);
+                executeConfirmed(action);
 
         assertTrue(retried.success);
         assertTrue(retried.message.startsWith("Added 12 events to Personal."));
@@ -407,7 +407,7 @@ public final class CalendarFirstUseTest {
                 CalendarTargetResolver.state(context).writable.get(0));
 
         DeviceActionExecutor.executeDetailed(context, action);
-        DeviceActionExecutor.Result again = DeviceActionExecutor.executeDetailed(context, action);
+        DeviceActionExecutor.Result again = executeConfirmed(action);
 
         assertEquals(12, provider.eventsIn(1L).size());
         assertTrue(again.success);
@@ -428,11 +428,16 @@ public final class CalendarFirstUseTest {
 
         CalendarTargetResolver.choose(context,
                 CalendarTargetResolver.state(context).writable.get(1));
-        DeviceActionExecutor.Result second = DeviceActionExecutor.executeDetailed(context, action);
+        DeviceActionExecutor.Result second = executeConfirmed(action);
 
         assertTrue(second.message.startsWith("Added 12 events to School."));
         assertEquals("events on another calendar are not duplicates of these",
                 12, provider.eventsIn(2L).size());
+    }
+
+    private DeviceActionExecutor.Result executeConfirmed(AssistantReply.Action action) {
+        return DeviceActionExecutor.executeDetailed(context, action,
+                ActionExecutionGrant.issueAfterConfirmation(action));
     }
 
     // ---- the clock the phone is actually set to --------------------------------------------------------
