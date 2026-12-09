@@ -516,7 +516,7 @@ public final class CalendarFirstUseTest {
                 "app/src/main/java/com/orbit/assistant/OrbitSession.java");
         assertTrue("the overlay resolves the same way before drawing its sheet",
                 overlay.contains("CalendarTargetResolver.prepare(getContext(),")
-                        && overlay.contains("drawActionConfirmation(action, state, yes, no)"));
+                        && overlay.contains("drawActionConfirmation(action, state, allowOnce, cancelOnce)"));
         assertTrue("and draws the same selector field in its own idiom",
                 overlay.contains("UiKit.selectorField(c, \"Calendar\""));
         assertTrue("with the same gate on Add",
