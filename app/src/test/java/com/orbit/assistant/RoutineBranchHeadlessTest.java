@@ -1,7 +1,6 @@
 package com.orbit.assistant;
 
 import static com.orbit.assistant.RoutineBranchTest.chain;
-import static com.orbit.assistant.RoutineBranchTest.lockedCondition;
 import static com.orbit.assistant.RoutineBranchTest.timer;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -27,6 +26,7 @@ import org.robolectric.shadows.ShadowApplication;
 import org.robolectric.shadows.ShadowPackageManager;
 
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.List;
 
 /**
@@ -60,6 +60,35 @@ public final class RoutineBranchHeadlessTest {
         filter.addCategory(Intent.CATEGORY_DEFAULT);
         packages.addIntentFilterForActivity(clock, filter);
         drainTimers();
+    }
+
+    /**
+     * Creates a real, persistable time condition. The previous fixture injected private
+     * _orbitLocked* runtime fields before saving, which correctly fails the strict action
+     * schema. A one-minute window two hours ahead gives deterministic false outcomes without
+     * bypassing the production validator; equal endpoints retain the established all-day true
+     * behavior.
+     */
+    private static AssistantReply.Action condition(boolean matched, int trueSteps, int elseSteps) {
+        try {
+            int start = 0;
+            int end = 0;
+            if (!matched) {
+                Calendar now = Calendar.getInstance();
+                int minute = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
+                start = (minute + 120) % 1440;
+                end = (start + 1) % 1440;
+            }
+            JSONObject params = new JSONObject()
+                    .put("mode", RoutineConditionEvaluator.MODE_TIME)
+                    .put("startMinute", start)
+                    .put("endMinute", end)
+                    .put("nextSteps", trueSteps);
+            if (elseSteps > 0) params.put(RoutineBranch.KEY_ELSE_STEPS, elseSteps);
+            return new AssistantReply.Action(RoutineActionCatalog.IF_CONDITION, params, false);
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
     }
 
     /** Background-safe and free of special access, so it never trips the preflight. */
@@ -107,7 +136,7 @@ public final class RoutineBranchHeadlessTest {
     @Test public void aForegroundOnlyStepOnTheUntakenIfPathDoesNotBlockABackgroundRun() {
         // The IF path needs Orbit visible; the condition is false, so it never runs.
         RoutineStore.Routine routine = save("Away",
-                chain(lockedCondition(false, 1, 1), timer(11), volume(30), volume(40)));
+                chain(condition(false, 1, 1), timer(11), volume(30), volume(40)));
 
         List<Integer> timers = runAutomatically(routine);
         assertTrue("the untaken IF path must not start anything", timers.isEmpty());
@@ -120,7 +149,7 @@ public final class RoutineBranchHeadlessTest {
 
     @Test public void aForegroundOnlyStepOnTheUntakenElsePathDoesNotBlockABackgroundRun() {
         RoutineStore.Routine routine = save("Home",
-                chain(lockedCondition(true, 1, 1), volume(25), timer(22), volume(45)));
+                chain(condition(true, 1, 1), volume(25), timer(22), volume(45)));
 
         List<Integer> timers = runAutomatically(routine);
         assertTrue("the untaken ELSE path must not start anything", timers.isEmpty());
@@ -131,7 +160,7 @@ public final class RoutineBranchHeadlessTest {
         AssistantReply.Action confirmed = new AssistantReply.Action(
                 RoutineActionCatalog.SET_VOLUME, volume(80).params, true);
         RoutineStore.Routine routine = save("Quiet",
-                chain(lockedCondition(false, 1, 1), confirmed, volume(20), volume(35)));
+                chain(condition(false, 1, 1), confirmed, volume(20), volume(35)));
 
         runAutomatically(routine);
         List<RoutineRunHistoryStore.Entry> history = RoutineRunHistoryStore.list(context);
@@ -149,7 +178,7 @@ public final class RoutineBranchHeadlessTest {
      */
     @Test public void aForegroundOnlyStepOnTheTakenPathStillDefersTheRun() {
         RoutineStore.Routine routine = save("Needs Orbit",
-                chain(lockedCondition(true, 1, 1), timer(11), volume(30), volume(40)));
+                chain(condition(true, 1, 1), timer(11), volume(30), volume(40)));
 
         List<Integer> timers = runAutomatically(routine);
         assertTrue("a foreground-only step must not run from the background", timers.isEmpty());
@@ -162,7 +191,7 @@ public final class RoutineBranchHeadlessTest {
 
     @Test public void anAutomaticRunTakesTheSameBranchAsAManualOne() {
         RoutineStore.Routine routine = save("Either way",
-                chain(lockedCondition(false, 1, 1), volume(10), volume(60), volume(35)));
+                chain(condition(false, 1, 1), volume(10), volume(60), volume(35)));
         runAutomatically(routine);
         assertTrue(RoutineRunHistoryStore.list(context).get(0).success);
 
@@ -183,7 +212,7 @@ public final class RoutineBranchHeadlessTest {
 
     @Test public void anIfOnlyRoutineRunsAutomaticallyExactlyAsItDidBefore() {
         RoutineStore.Routine routine = save("Legacy",
-                chain(lockedCondition(false, 2, 0), volume(10), volume(20), volume(70)));
+                chain(condition(false, 2, 0), volume(10), volume(20), volume(70)));
 
         runAutomatically(routine);
         List<RoutineRunHistoryStore.Entry> history = RoutineRunHistoryStore.list(context);
@@ -194,7 +223,7 @@ public final class RoutineBranchHeadlessTest {
 
     @Test public void theRoutineIsMarkedAsRunEitherWay() {
         RoutineStore.Routine routine = save("Marked",
-                chain(lockedCondition(true, 1, 1), volume(15), volume(55), volume(35)));
+                chain(condition(true, 1, 1), volume(15), volume(55), volume(35)));
         runAutomatically(routine);
         RoutineStore.Routine after = RoutineStore.findById(context, routine.id);
         assertNotNull(after);
