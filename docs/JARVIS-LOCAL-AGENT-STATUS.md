@@ -207,3 +207,12 @@ Non-action হিসেবে থাকতে হবে:
 - Current branch HEAD: `8996b878d77806f543f95db96261e78624806e40`.
 - Run #37 ID `48247657194` is pending for this exact HEAD. This is the required verification run for cancellation-stop behavior, complete confirmation parameter preview, regression tests, and Java compilation.
 - Run #36 ID `48247549258` was still in progress on earlier SHA `3da0dc6df0aed39b0f9bf8e2e6a7349f0c5df182` at last poll; it does not include the comment-only follow-up commit. Earlier runs #30-#35 were cancelled/superseded and are not final verification.
+
+
+## 14. Run #37 failure analysis and fixes (2026-12-09)
+
+- Run #37 ID `48247657194`, tested SHA `8996b878d77806f543f95db96261e78624806e40`, failed in `:app:testDebugUnitTest`; Java compilation itself succeeded. Total: 10,182 tests, 6 failed, 42 skipped. `:local:testDebugUnitTest` and compile step did not proceed because app unit tests failed.
+- Three `ActionConfirmationPreviewTest` tests failed because they used Android framework `org.json.JSONObject` APIs under the plain JVM test runner. Added Robolectric runner/config to the test class so it exercises Android JSON behavior in the configured test environment.
+- Three `ProtectedDialPresentationTest.cancellingProducesNoExecutionWording` parameterized failures were caused by changing the established result string from `Cancelled`. Restored the compatible message while keeping the new stop-chain behavior. Updated the new routine regression test to assert the preserved wording; the important safety assertion remains that no later action executes and the run finishes incomplete.
+- Fix commits: engine `7217ca88e561c2999841fbf7e69da8e7afac9e7e`; routine regression `01afa1e7a855fe84f5319c8f929c8332721562f9`; Robolectric preview tests `ffbf3caddce210e68b150cf65949c96ee88f08d2`.
+- Run #39 ID `48249175094` was queued on SHA `01afa1e7a855fe84f5319c8f929c8332721562f9`, before the final Robolectric test commit; it is not the final verification run. A new run for the latest HEAD is required.
