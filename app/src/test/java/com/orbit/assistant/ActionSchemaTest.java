@@ -155,6 +155,54 @@ public final class ActionSchemaTest {
                 .put("triggerAtMillis", 1800000000000L).put("destination", "Unknown app"))));
     }
 
+
+    @Test public void rejectsInvalidMainActionParametersAcrossExecutorRoutes() throws Exception {
+        assertFalse(ActionSchema.isValid(action("OPEN_APP", new JSONObject().put("app", " "))));
+        assertFalse(ActionSchema.isValid(action("SET_TIMER", new JSONObject().put("seconds", 0))));
+        assertFalse(ActionSchema.isValid(action("SET_TIMER", new JSONObject().put("seconds", 604801))));
+        assertFalse(ActionSchema.isValid(action("SET_ALARM", new JSONObject().put("hour", 8))));
+        assertFalse(ActionSchema.isValid(action("NAVIGATE", new JSONObject().put("query", " "))));
+        assertFalse(ActionSchema.isValid(action("DIAL", new JSONObject().put("number", "+8801")
+                .put("unexpected", true))));
+        assertFalse(ActionSchema.isValid(action("SMS_CONTACT", new JSONObject().put("name", " ")
+                .put("body", "Hi"))));
+        assertFalse(ActionSchema.isValid(action("SET_BRIGHTNESS", new JSONObject().put("delta", 101))));
+        assertFalse(ActionSchema.isValid(action("SET_DND", new JSONObject().put("enabled", "false"))));
+        assertFalse(ActionSchema.isValid(action("MEDIA_CONTROL", new JSONObject().put("command", 1))));
+        assertFalse(ActionSchema.isValid(action("SET_RINGER_MODE", new JSONObject().put("mode", true))));
+        assertFalse(ActionSchema.isValid(action("WEB_SEARCH", new JSONObject().put("query", " "))));
+        assertFalse(ActionSchema.isValid(action("SHARE", new JSONObject().put("text", "x")
+                .put("targetPackage", "com.example"))));
+        assertFalse(ActionSchema.isValid(action("FLASHLIGHT", new JSONObject().put("on", 1))));
+    }
+
+    @Test public void calendarEventSchemaRejectsMalformedEventFieldsAndOversizedBatch() throws Exception {
+        JSONObject validEvent = new JSONObject().put("title", "Site inspection")
+                .put("date", "2027-02-28").put("allDay", true);
+        assertTrue(ActionSchema.isValid(action("ADD_CALENDAR_EVENTS",
+                new JSONObject().put("events", new JSONArray().put(validEvent)))));
+        JSONObject badFlag = new JSONObject(validEvent.toString()).put("allDay", "true");
+        assertFalse(ActionSchema.isValid(action("ADD_CALENDAR_EVENTS",
+                new JSONObject().put("events", new JSONArray().put(badFlag)))));
+        JSONObject badDuration = new JSONObject(validEvent.toString()).put("durationMinutes", 0);
+        assertFalse(ActionSchema.isValid(action("ADD_CALENDAR_EVENTS",
+                new JSONObject().put("events", new JSONArray().put(badDuration)))));
+        assertFalse(ActionSchema.isValid(action("ADD_CALENDAR_EVENTS",
+                new JSONObject().put("events", new JSONArray().put(new JSONObject()
+                        .put("title", "Missing date"))))));
+    }
+
+    @Test public void knownMainExecutorTypesAreAllExplicitlySchemaCovered() {
+        String[] executorTypes = {"OPEN_SETTINGS", "OPEN_APP", "SET_TIMER", "SET_ALARM",
+                "SET_REMINDER", "CREATE_EVENT", "ADD_CALENDAR_EVENTS", "NAVIGATE", "DIAL",
+                "DIAL_CONTACT", "SMS", "SMS_CONTACT", "SET_VOLUME", "SET_BRIGHTNESS",
+                "SET_DND", "MEDIA_CONTROL", "SET_RINGER_MODE", "OPEN_INTERNET_PANEL",
+                "OPEN_BLUETOOTH_SETTINGS", "WEB_SEARCH", "OPEN_URL", "SHARE", "COPY", "FLASHLIGHT"};
+        for (String type : executorTypes) {
+            assertTrue("missing explicit schema route: " + type, ActionSchema.isKnownType(type));
+        }
+    }
+
     @Test public void routineActionsStillUseTheirRestrictedCatalog() throws Exception {
         assertTrue(ActionSchema.isValid(action(RoutineActionCatalog.SET_VOLUME,
                 new JSONObject().put("percent", 50))));
