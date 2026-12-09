@@ -145,6 +145,16 @@ public final class ActionSchemaTest {
                 ActionSchema.isValid(action(" OPEN_SETTINGS ", new JSONObject())));
     }
 
+
+    @Test public void acceptsSupportedHumanReadableReminderDestinationLabels() throws Exception {
+        assertTrue(ActionSchema.isValid(action("SET_REMINDER", new JSONObject()
+                .put("triggerAtMillis", 1800000000000L).put("destination", "Samsung Reminder"))));
+        assertTrue(ActionSchema.isValid(action("SET_REMINDER", new JSONObject()
+                .put("triggerAtMillis", 1800000000000L).put("destination", "Orbit Reminders"))));
+        assertFalse(ActionSchema.isValid(action("SET_REMINDER", new JSONObject()
+                .put("triggerAtMillis", 1800000000000L).put("destination", "Unknown app"))));
+    }
+
     @Test public void routineActionsStillUseTheirRestrictedCatalog() throws Exception {
         assertTrue(ActionSchema.isValid(action(RoutineActionCatalog.SET_VOLUME,
                 new JSONObject().put("percent", 50))));
