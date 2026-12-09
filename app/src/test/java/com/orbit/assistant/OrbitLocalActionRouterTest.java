@@ -15,6 +15,10 @@ public final class OrbitLocalActionRouterTest {
         assertTrue(OrbitLocalActionRouter.looksActionable("Bluetooth চালু করো"));
         assertTrue(OrbitLocalActionRouter.looksActionable("ভলিউম বাড়াও"));
         assertTrue(OrbitLocalActionRouter.looksActionable("টাইমার সেট করো"));
+        assertTrue(OrbitLocalActionRouter.looksActionable("ব্রাইটনেস কম করো"));
+        assertTrue(OrbitLocalActionRouter.looksActionable("ভলিউম কমিয়ে দাও"));
+        assertTrue(OrbitLocalActionRouter.looksActionable("ওয়াইফাই চালু করে দাও"));
+        assertTrue(OrbitLocalActionRouter.looksActionable("Bluetooth অফ করে দাও"));
         assertTrue(OrbitLocalActionRouter.looksActionable("আমাকে ১০ মিনিট দাও"));
     }
 
@@ -32,5 +36,7 @@ public final class OrbitLocalActionRouterTest {
         assertFalse(OrbitLocalActionRouter.looksActionable("অ্যাপ নিয়ে গল্প বলো"));
         assertFalse(OrbitLocalActionRouter.looksActionable("ভলিউম খুব কম"));
         assertFalse(OrbitLocalActionRouter.looksActionable("ব্লুটুথ ভালো কাজ করে"));
+        assertFalse(OrbitLocalActionRouter.looksActionable("আমার লাইটটা সুন্দর"));
+        assertFalse(OrbitLocalActionRouter.looksActionable("আজ ভলিউম কম"));
     }
 }
