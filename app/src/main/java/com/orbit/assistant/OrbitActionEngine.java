@@ -177,9 +177,9 @@ public final class OrbitActionEngine {
     /**
      * Moves past the step at {@code index}.
      *
-     * <p>Every ordinary continuation goes through here, including a cancelled confirmation and an
-     * empty step, so finishing the last step of an IF path always steps over the ELSE path no
-     * matter which way that step ended.
+     * <p>Every ordinary continuation goes through here, including an empty step, so finishing the last step of an IF path always steps over the
+     * ELSE path. Declining confirmation is not an ordinary continuation: it stops the entire
+     * chain before this method is called.
      */
     private static void advance(Context context, List<AssistantReply.Action> actions,
                                 RoutineBranch.Flow flow, int index,
