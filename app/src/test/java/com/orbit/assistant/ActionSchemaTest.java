@@ -3,6 +3,7 @@ package com.orbit.assistant;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -54,6 +55,28 @@ public final class ActionSchemaTest {
                 new JSONObject().put("on", "true"))));
         assertFalse(ActionSchema.isValid(action("OPEN_URL",
                 new JSONObject().put("url", "javascript:alert(1)"))));
+    }
+
+    @Test public void providerJsonRejectsWholeBatchWhenAnyActionIsInvalid() throws Exception {
+        JSONObject valid = new JSONObject().put("type", "FLASHLIGHT")
+                .put("params", new JSONObject().put("on", true));
+        JSONObject invalid = new JSONObject().put("type", "DELETE_ALL_DATA")
+                .put("params", new JSONObject());
+        JSONObject reply = new JSONObject().put("text", "Plan")
+                .put("actions", new JSONArray().put(valid).put(invalid));
+        assertTrue(AssistantReply.fromJson(reply).actions.isEmpty());
+    }
+
+    @Test public void providerJsonAcceptsFullyValidBatchAndRejectsMalformedEntry() throws Exception {
+        JSONObject valid = new JSONObject().put("type", "FLASHLIGHT")
+                .put("params", new JSONObject().put("on", true));
+        JSONObject reply = new JSONObject().put("text", "Plan")
+                .put("actions", new JSONArray().put(valid));
+        assertTrue(AssistantReply.fromJson(reply).actions.size() == 1);
+
+        JSONObject malformed = new JSONObject().put("text", "Plan")
+                .put("actions", new JSONArray().put(valid).put("not-an-action"));
+        assertTrue(AssistantReply.fromJson(malformed).actions.isEmpty());
     }
 
     @Test public void routineActionsStillUseTheirRestrictedCatalog() throws Exception {
