@@ -163,7 +163,7 @@ public final class OrbitActionEngine {
             confirmationHandler.request(action, executeNow, () -> {
                 // Declining approval stops the complete chain. Continuing would allow later
                 // actions from the same untrusted proposal to run after the user rejected it.
-                DeviceActionExecutor.Result cancelled = DeviceActionExecutor.Result.cancelled("Cancelled · remaining actions not run");
+                DeviceActionExecutor.Result cancelled = DeviceActionExecutor.Result.cancelled("Cancelled");
                 if (listener != null) {
                     listener.onStep(action, cancelled, index, actions.size());
                     listener.onFinished(false, index, actions.size());
