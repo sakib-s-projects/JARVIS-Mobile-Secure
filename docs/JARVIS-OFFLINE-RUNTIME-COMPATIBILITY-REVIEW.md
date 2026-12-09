@@ -113,3 +113,17 @@ The current `:local` module is ARM64-only. LiteRT-LM's Android GPU path requires
 - VisionPsy Flash GGUF card: https://huggingface.co/qvac/VisionPsy-Nano-460M-Flash-GGUFs
 - SmolVLM2-500M LiteRT-LM card and Android 16 measurements: https://huggingface.co/litert-community/SmolVLM2-500M
 - LFM2.5-VL-450M LiteRT-LM card: https://huggingface.co/litert-community/LFM2.5-VL-450M
+
+
+## 8. Verified LiteRT-LM 0.20.1 isolated smoke result — 2026-12-09
+
+This section updates the earlier statement that the exact AAR and Java consumption were unverified. The test remains isolated and does not change the runtime decision for the app.
+
+- GitHub Actions Run #15 succeeded: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48209304609
+- The isolated harness completed Java compilation, Android `dexBuilderDebug`, AAR inspection and public API signature inspection.
+- Exact AAR manifest declares minSdk 24, below JARVIS's minSdk 29.
+- AAR includes ARM64 and x86_64 JNI libraries.
+- `javap` confirms Java-visible `Engine`, `EngineConfig`, `Conversation`, and `MessageCallback` signatures. In particular, callback overloads `sendMessageAsync(String, MessageCallback)` and callback methods `onMessage`, `onDone`, and `onError` are present.
+- This proves build-time Java/API-surface feasibility in the isolated harness, not successful Engine initialization or model inference.
+
+**Revised assessment:** LiteRT-LM 0.20.1 has passed isolated dependency resolution, Java compile, DEX task, minSdk/ABI inspection, and public Java-callable API inspection. It remains **not approved for app integration** pending a separately authorized runtime test, model-specific compatibility, resource measurements, and target Android 10 device validation. No APK was assembled or installed.
