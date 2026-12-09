@@ -4477,9 +4477,11 @@ public class OrbitSession extends VoiceInteractionSession {
         TextView t = UiKit.text(c, preview == null
                 ? "Allow " + actionTitle(action) + "?" : preview.title, 14, UiKit.TEXT, true);
         box.addView(t);
+        String detailText = preview == null
+                ? ActionConfirmationPreview.parameters(action) : preview.detail();
         TextView detail = null;
-        if (preview != null) {
-            detail = UiKit.text(c, preview.detail(), 12, UiKit.MUTED, false);
+        if (detailText != null && !detailText.isEmpty()) {
+            detail = UiKit.text(c, detailText, 12, UiKit.MUTED, false);
             detail.setLineSpacing(0, 1.12f);
             detail.setPadding(0, UiKit.dp(c, 6), 0, 0);
             box.addView(detail);
