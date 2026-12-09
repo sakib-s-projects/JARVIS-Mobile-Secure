@@ -45,8 +45,7 @@ public final class ActionSchema {
                         "year", "month", "day", "hour", "minute", "destination")
                         && stringIfPresent(p, "message", 500) && stringIfPresent(p, "label", 500)
                         && stringIfPresent(p, "repeat", 20)
-                        && (!p.has("destination") || "orbit".equals(p.optString("destination"))
-                        || "samsung".equals(p.optString("destination")))
+                        && (!p.has("destination") || validReminderDestination(p.optString("destination")))
                         && integerIfPresent(p, "triggerAtMillis", 1, Long.MAX_VALUE)
                         && integerIfPresent(p, "year", 2000, 9999)
                         && integerIfPresent(p, "month", 1, 12)
@@ -191,6 +190,13 @@ public final class ActionSchema {
         } catch (Exception invalid) {
             return false;
         }
+    }
+
+    private static boolean validReminderDestination(String value) {
+        if (value == null || value.trim().isEmpty() || value.length() > 80) return false;
+        String normalized = value.trim().toLowerCase(Locale.US);
+        // Preserve ReminderDestination.forAction(): explicit human-readable labels are valid.
+        return normalized.contains("samsung") || normalized.contains("orbit");
     }
 
     private static boolean validDate(int year, int month, int day, int hour, int minute) {
