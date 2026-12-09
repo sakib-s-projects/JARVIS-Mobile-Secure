@@ -393,3 +393,14 @@ Non-action হিসেবে থাকতে হবে:
 - Run #98 ID `48340206499`, tested commit `073ed13`: Unit Tests failed (10,233 tests, 2 failures, 42 skipped); Java Compilation workflow step skipped.
 - Both failures were `ReminderDestinationTest.anExplicitSamsungRequestBeatsAnOrbitDefault` on parameterized variants. The new schema accepted only canonical `samsung`/`orbit`, while the established resolver explicitly accepts human-readable labels such as `Samsung Reminder` and `Orbit Reminders`.
 - This was a production schema regression, not a test-fixture error. Corrected schema to preserve the resolver's supported human-readable destination labels, bounded to 80 characters, and added explicit schema regression tests. P1 Action schema review remains OPEN until the correction passes CI and the full action-by-action audit is complete.
+
+
+### Action schema audit continuation — 2026-12-09
+
+- Audited the current `DeviceActionExecutor` switch against `ActionSchema.isKnownType`: all 24 executor action types are explicitly enumerated in the schema's known-type catalog.
+- Audited provider parsing: `AssistantReply.fromJson` requires each action to have a string type and JSONObject params, rejects malformed entries, validates each item with `ActionSchema.isValid`, and clears the entire proposed batch if any item is invalid.
+- Audited key routes: Calendar multi-event plans delegate semantic parsing to `CalendarActionExecutor.parse`; Routine IF/Extension types remain delegated to `RoutineActionCatalog`; Local AI remains constrained by its independent `LocalActionSchema`.
+- Added tests in commit `9882539e77a0e507c61c40db6e8d97a0fa59c34d`: negative parameter cases across executor routes, Calendar event malformed flag/duration/missing-date cases, and an explicit 24-type schema coverage assertion.
+- Important limitation: the 24-type assertion confirms catalog presence, not exhaustive semantic equivalence for every parameter or every alternate ingress. This item remains OPEN until these tests run successfully and a deeper parameter-by-parameter audit is completed.
+- Current branch HEAD at this note: `9882539e77a0e507c61c40db6e8d97a0fa59c34d`.
+- Latest successful CI remains Run #100 on SHA `3c00e26933ffdfde080422512d767de4086b7604`; it does NOT include commit `9882539`. No Actions run for the new test commit was visible at the time of this update.
