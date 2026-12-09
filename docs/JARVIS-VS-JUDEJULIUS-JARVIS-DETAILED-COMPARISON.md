@@ -99,7 +99,7 @@ Created separately under `tools/sherpa-android-smoke/` with workflow `.github/wo
 - Targets minSdk 29 for compile compatibility and inspects native ABIs / Java API signatures.
 - Compiles and DEXes only; no APK package/install, native initialization, microphone, model weights or inference.
 - GitHub Actions run #1: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48217948131
-- At the time this report was written, the workflow was still running; result must be added only after the run is complete and logs are inspected.
+- Run #1 failed before AAR download because of a Gradle file-dependency task-wiring error (not a Sherpa failure). The harness fix is commit `30b99dca84e846f9780890d39400976801f8b4b3`. Run #2 (`48218126147`) was still in progress at the latest check; it is not yet a pass.
 
 ## Final recommendation
 
