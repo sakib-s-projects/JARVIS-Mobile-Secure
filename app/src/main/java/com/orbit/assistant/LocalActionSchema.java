@@ -404,7 +404,7 @@ public final class LocalActionSchema {
         // Bengali suffixes are common in spoken commands ("ভলিউমটা", "স্ক্রিনের").
         // Unicode letter/mark boundaries avoid matching a short word inside an unrelated word.
         String bangla = "(?<![\\p{L}\\p{N}\\p{M}_])(?:" + banglaWords
-                + ")(?:টা|টি|এর|কে|তে|ে|গুলো|গুলি)?(?![\\p{L}\\p{N}\\p{M}_])";
+                + ")(?:টা|টি|এর|ের|কে|তে|ে|গুলো|গুলি)?(?![\\p{L}\\p{N}\\p{M}_])";
         return java.util.regex.Pattern.compile("(?iu)(?:" + english + "|" + bangla + ")");
     }
 
