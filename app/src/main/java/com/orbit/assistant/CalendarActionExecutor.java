@@ -303,6 +303,11 @@ public final class CalendarActionExecutor {
             boolean requestedAllDay = item.optBoolean("allDay", false);
             boolean hasHour = item.has("hour") && !item.isNull("hour");
             boolean hasMinute = item.has("minute") && !item.isNull("minute");
+            // A minute without an hour is malformed input, not an all-day/TBA event.
+            // Do not silently discard a supplied time component.
+            if (hasMinute && !hasHour) {
+                return new Plan(null, "Event " + (i + 1) + " has a minute but no hour");
+            }
             int hour = item.optInt("hour", -1);
             int minute = hasMinute ? item.optInt("minute", 0) : 0;
 
