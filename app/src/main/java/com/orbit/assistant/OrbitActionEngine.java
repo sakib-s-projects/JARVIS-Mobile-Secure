@@ -29,12 +29,18 @@ public final class OrbitActionEngine {
             if (listener != null) listener.onFinished(true, 0, 0);
             return;
         }
-        // Fail closed before the first side effect. A mandatory-confirmation step must never
-        // become executable merely because a caller forgot to supply the confirmation UI.
+        // Preflight only steps that can actually run. A confirmation requirement inside
+        // an untaken IF/ELSE path must not block the selected path. If a condition cannot be
+        // evaluated during preflight, treat both paths as potentially reachable (fail closed).
         if (confirmationHandler == null) {
+            boolean[] skipped = RoutineBranch.skippedSteps(actions, (conditionIndex, condition) -> {
+                RoutineConditionEvaluator.Result outcome =
+                        RoutineConditionEvaluator.evaluate(context, condition);
+                return outcome.evaluable ? outcome.matched : null;
+            });
             for (int i = 0; i < actions.size(); i++) {
                 AssistantReply.Action action = actions.get(i);
-                if (action != null && action.requiresConfirmation) {
+                if (!skipped[i] && action != null && action.requiresConfirmation) {
                     if (listener != null) {
                         listener.onStep(action,
                                 DeviceActionExecutor.Result.cancelled(
@@ -83,6 +89,19 @@ public final class OrbitActionEngine {
             DeviceActionExecutor.Result skipped = DeviceActionExecutor.Result.failed("Empty action step").withContinuation(true);
             if (listener != null) listener.onStep(null, skipped, index, actions.size());
             advance(context, actions, flow, index, confirmationHandler, listener);
+            return;
+        }
+
+        // Conditions may change between preflight and execution. Re-check at the point
+        // of use so a newly selected protected step still cannot run without approval UI.
+        if (action.requiresConfirmation && confirmationHandler == null) {
+            if (listener != null) {
+                listener.onStep(action,
+                        DeviceActionExecutor.Result.cancelled(
+                                "Confirmation unavailable · action not run"),
+                        index, actions.size());
+                listener.onFinished(false, index, actions.size());
+            }
             return;
         }
 
