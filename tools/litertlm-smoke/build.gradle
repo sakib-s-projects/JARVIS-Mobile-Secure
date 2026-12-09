@@ -1,5 +1,6 @@
 plugins {
-    id 'com.android.library' version '8.10.1'
+    // Isolated harness only: AGP 9.0.0 pairs with Gradle 9.1.0.
+    id 'com.android.library' version '9.0.0'
 }
 
 android {
@@ -11,6 +12,7 @@ android {
     }
 
     compileOptions {
+        // Keep JARVIS source compatibility unchanged; JDK 25 is only the compiler runtime.
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
