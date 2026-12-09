@@ -125,7 +125,7 @@ public final class OrbitVaultBackupTest {
         JSONObject truncatedBranch = new JSONObject(exported());
         JSONObject firstRoutine = truncatedBranch.getJSONObject("data")
                 .getJSONArray("routines").getJSONObject(0);
-        firstRoutine.getJSONArray("actions).getJSONObject(0).getJSONObject("params")
+        firstRoutine.getJSONArray("actions").getJSONObject(0).getJSONObject("params")
                 .put(RoutineBranch.KEY_ELSE_STEPS, 2);
         assertRefused(truncatedBranch.toString());
 
