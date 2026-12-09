@@ -245,3 +245,18 @@ Non-action হিসেবে থাকতে হবে:
 - Job log: 10,191 tests completed, 2 failures reported; the visible failure was `CalendarFirstUseTest.bothSurfacesResolveTheTargetBeforeDrawingTheConfirmation` at line 517. Its source-contract assertion expected the old `drawActionConfirmation(action, state, yes, no)` callback signature. The implementation now correctly passes the one-shot wrappers `allowOnce` and `cancelOnce`.
 - Updated the test to assert `drawActionConfirmation(action, state, allowOnce, cancelOnce)`; no production Calendar behavior changed. Commit `9735043ff30607036103fa151f06a3d1319ce053`.
 - Run #46 ID `48253778275`, tested SHA `9735043ff30607036103fa151f06a3d1319ce053`, job `148130356174`: in progress at documentation time; no test or compile result claimed yet.
+
+
+## 17. Latest verified status — Run #46 (2026-12-09)
+
+- Run #46 ID `48253778275`, tested SHA `9735043ff30607036103fa151f06a3d1319ce053`, job `148130356174`: **SUCCESS**.
+- Workflow: `.github/workflows/jarvis-local-native-tests.yml`; branch: `feature/jarvis-local-agent-2026-12-08`.
+- Verified successful steps:
+  - `Run app and local component unit tests`
+  - `Compile app and local component (no APK)`
+  - Java 17, Android SDK, SDK packages and Gradle setup also completed successfully.
+- This closes the Run #45 stale Calendar confirmation source-contract assertion failure. The test now expects `drawActionConfirmation(action, state, allowOnce, cancelOnce)`, matching the one-shot overlay callbacks.
+- Run link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48253778275
+- Important scope: native unit tests and Java compilation only. No APK was built; no Android 10 device/runtime test, merge, or deployment was performed.
+- This result supersedes the earlier "Run #46 in progress" note in Section 16 and the older run-status snapshots above. Older sections are retained as chronological history.
+- Next: continue the remaining Android Action static review (approval bound to the same immutable action plan, preview-to-execution mutation/race checks, action validation/allowlist), add focused regression tests for any findings, then run one consolidated CI verification on the final branch HEAD. Do not claim the overall Android Action security review complete yet.
