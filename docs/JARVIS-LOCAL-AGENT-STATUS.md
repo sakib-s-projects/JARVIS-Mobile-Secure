@@ -1,0 +1,178 @@
+# JARVIS Local — কাজের রেকর্ড ও হ্যান্ডঅফ
+
+সর্বশেষ আপডেট: 2026-12-09  
+রিপোজিটরি: `sakib-s-projects/JARVIS-Mobile-Secure`  
+কাজের ব্রাঞ্চ: `feature/jarvis-local-agent-2026-12-08`
+
+> এই নথি এই ব্রাঞ্চের JARVIS Local / Android Action কাজের ধারাবাহিক রেকর্ড। নতুন কাজ শুরুর আগে এটি পড়তে হবে। কোনো পরীক্ষা বাস্তবে না চালালে তাকে Pending/Not run বলতে হবে। CI success মানে বাস্তব Android ফোনে পরীক্ষা সফল—এমন নয়।
+
+## 1. বর্তমান অবস্থা
+
+- বর্তমান অগ্রাধিকার: **Android Action routing ও execution security**।
+- Sherpa Bengali ASR কাজ আপাতত **Paused**; Android Action কাজ শেষ না হওয়া পর্যন্ত সেখানে এগোনো হবে না।
+- কাজের জন্য নির্ধারিত ব্রাঞ্চ অপরিবর্তিত: `feature/jarvis-local-agent-2026-12-08`।
+- নতুন branch/PR তৈরি, Integration-এ merge, APK build বা production deploy করা হয়নি এই কাজের ধারায়।
+- Android 10/API 29 বাস্তব ফোনে এই ধারার পরিবর্তনগুলো এখনো যাচাই করা হয়নি।
+- সর্বশেষ CI Run #30 চলছে/ফলাফল পুনরায় যাচাই করতে হবে; এই নথি লেখার সময় সফল বলে চিহ্নিত নয়।
+
+## 2. ব্যবহারকারীর অপরিবর্তনীয় শর্ত
+
+1. বিদ্যমান Reminder, To-do, Routine, Memory, Smart Vault, Accessibility, Backup/Restore ও action approval ব্যবস্থা অক্ষত রাখতে হবে।
+2. নতুন action engine, router, tool registry বা parallel execution system তৈরি করা যাবে না।
+3. Local action model-এর output কেবল প্রস্তাব; সেটি সরাসরি execute করতে পারবে না।
+4. All-or-nothing plan validation, allowlist, typed parameters এবং shared `DeviceActionExecutor` বজায় রাখতে হবে।
+5. Confirmation দরকার হলে সঠিক action ও parameters দেখিয়ে explicit user approval নিতে হবে। Handler/UI অনুপস্থিত, বাতিল বা ব্যর্থ হলে protected action execute করা যাবে না।
+6. একাধিক action-এর মধ্যে model অতিরিক্ত action প্রস্তাব করলে পুরো plan reject করতে হবে; যেমন শুধু flashlight চাওয়া হলে flashlight+volume প্রস্তাব reject।
+7. Bengali-first এবং Bengali-English mixed command routing উন্নত করতে হবে; সাধারণ কথাকে action হিসেবে ভুল শনাক্ত করা যাবে না।
+8. ব্যবহারকারীর ডেটা delete/overwrite/পরিবর্তন বা ঝুঁকিপূর্ণ action preview ও অনুমতি ছাড়া করা যাবে না।
+9. User-এর অনুমতি ছাড়া APK build, merge, deploy বা বাস্তব ডিভাইসে কোনো action চালানো যাবে না।
+
+## 3. সম্পন্ন কাজ — Android Action routing
+
+প্রাসঙ্গিক ফাইল:
+- `app/src/main/java/com/orbit/assistant/LocalActionSchema.java`
+- `app/src/main/java/com/orbit/assistant/OrbitLocalActionRouter.java`
+- `app/src/test/java/com/orbit/assistant/LocalActionSchemaTest.java`
+- `app/src/test/java/com/orbit/assistant/OrbitLocalActionRouterTest.java`
+
+### Commits
+
+| Commit | পরিবর্তন |
+|---|---|
+| `0e9d9a9d1929d89e8f3794135d10736d22124257` | Bengali suffix-সহ mixed English action verb সমর্থন: turn on/off, on/off, up/down, increase/decrease, lower/raise, dim/brighten, mute/unmute, pause/play/stop, next/previous, open/launch/start/set। English verb-এর সঙ্গে Bengali action suffix বাধ্যতামূলক রাখা হয়েছে। |
+| `3f440d6c976fb40933726e9659c390772e68d466` | FLASHLIGHT evidence terms-এ Bengali `লাইট` যোগ। |
+| `8a4573a607afc884d64b49f4222b1976a525ab78` | Mixed-language positive routing এবং negative/non-action phrase tests যোগ। |
+| `963415672b6c4eaf7fdcee2d99b109372c0ea554` | Mixed multi-action schema এবং `REJECT_UNREQUESTED` আচরণের tests যোগ। |
+
+সমর্থনযোগ্য command উদাহরণ:
+- `টর্চ জ্বালাও`
+- `ভলিউমটা কমাও`
+- `স্ক্রিনের আলো কমাও`
+- `ব্লুটুথ চালু করো`
+- `টর্চ on করো`, `volume কমাও`, `Bluetooth off করে দাও`, `ব্রাইটনেস lower করো`, `screen dim করো`
+
+Non-action হিসেবে থাকতে হবে:
+- `কেন ভলিউম কমে যাচ্ছে`
+- `কীভাবে টর্চ কাজ করে`
+- `আজ আবহাওয়া ভালো`
+- `আমাকে একটা গল্প বলো`
+- `আজ ভলিউম down`
+- `Bluetooth off আছে`
+
+পূর্ববর্তী CI evidence:
+- Run #22 ID `48237575144`, job `148076397561`: success (unit tests + Java compilation)।
+- Run #23: ব্যবহারকারী পরীক্ষাকে সফল বলেছেন; এই নথি তৈরির সময় আলাদা করে raw job result পুনরায় যাচাই করা হয়নি। তাই এটিকে user-reported success হিসেবে ধরতে হবে, independently reverified নয়।
+
+## 4. সম্পন্ন কাজ — Confirmation fail-closed security
+
+প্রাসঙ্গিক ফাইল:
+- `app/src/main/java/com/orbit/assistant/OrbitActionEngine.java`
+- `app/src/test/java/com/orbit/assistant/RoutineBranchExecutionTest.java`
+- `app/src/test/java/com/orbit/assistant/RoutineBranchHeadlessTest.java`
+
+### Security finding ও সংশোধন
+
+- Confirmation-required action-এর জন্য `ConfirmationHandler` অনুপস্থিত থাকলে action সরাসরি execute হয়ে যাওয়ার fail-open ঝুঁকি শনাক্ত হয়।
+- Commit `1bea57256cb05a6217810c62ad3b24503a7e11a3`: handler না থাকলে protected action fail-closed করার guard।
+- Commit `10cff9e770015dff7fadd5ccf5a082f25261b1b9`: missing confirmation handler regression test।
+- Run #28 ID `48242650481`: **Failed**। 10,173 tests-এর মধ্যে একই `RoutineBranchHeadlessTest.aConfirmationOnTheUntakenPathIsNeverAskedFor` test-এর 3 failure দেখা যায়। কারণ: Routine-এর untaken IF/ELSE branch-এ থাকা protected action-ও preflight-এ পরীক্ষা হচ্ছিল।
+- Commit `237706fea3fe581aebcb2005ba6132aba46a59b3`: branch-aware preflight সংশোধন। `RoutineBranch.skippedSteps(...)` এবং `RoutineConditionEvaluator.evaluate(...)` দিয়ে reachable step নির্ণয়; condition evaluate করা না গেলে fail-closed; execution-এর সময় condition বদলে গেলে point-of-use guard।
+- Run #29 ID `48244448329`, job `148099323883`: **Success**। Unit tests এবং Java compilation (no APK) সফল। ব্যবহারকারীও Run #29 সফল নিশ্চিত করেছেন।
+- Run #29 link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48244448329
+
+## 5. বর্তমানে চলমান পরীক্ষা
+
+### Run #30 — নতুন confirmation preflight regression tests
+
+- Commit: `fa8c68f1b12b2bfbe2ac0562235a9396bea429c1`
+- Job: `148106606587`
+- Run: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48246625832
+- Workflow: `.github/workflows/jarvis-local-native-tests.yml`
+- CI steps: Android SDK setup, Gradle setup, `:app:testDebugUnitTest :local:testDebugUnitTest`, তারপর `:app:compileDebugJavaWithJavac :local:compileDebugJavaWithJavac`।
+- নতুন test:
+  1. `missingConfirmationHandlerBlocksAReachableProtectedStep`: reachable protected step confirmation UI ছাড়া execute হবে না; routine থামবে এবং “Confirmation unavailable” ব্যাখ্যা দেবে।
+  2. `missingConfirmationHandlerDoesNotBlockAnUntakenProtectedBranch`: untaken protected branch selected ELSE path-কে অকারণে block করবে না।
+- এই নথি লেখার সময় Run #30 **In progress** ছিল। শেষ ফলাফল GitHub Actions-এ যাচাই করে এখানে status ও date লিখতে হবে। Success ধরে নেওয়া যাবে না।
+
+## 6. এখনো করা হয়নি / পরবর্তী কাজের তালিকা
+
+নিচের কাজগুলো completion claim করার আগে code evidence এবং প্রয়োজনীয় test evidence দিতে হবে।
+
+### P0 — Run #30 বন্ধ করা
+- [ ] Run #30-এর final conclusion ও job steps যাচাই।
+- [ ] Failure হলে exact failing test/log দেখে fix; একই branch-এ commit; CI পুনরায় চালানো।
+- [ ] Success হলে এই নথির Run #30 status update করা।
+
+### P1 — Android Action confirmation ও execution path static review
+- [ ] User request → `OrbitLocalActionRouter` → `LocalActionSchema` → `OrbitActionEngine` → shared `DeviceActionExecutor` পথ ধরে review।
+- [ ] Confirmation UI-তে exact action name, exact parameters/target/amount দেখানো হয় কি না যাচাই।
+- [ ] Approve করলে কেবল preview-তে থাকা action-ই execute হয় কি না যাচাই।
+- [ ] Cancel/reject/dismiss/back/timeout/error হলে action ও পরবর্তী plan step থামে কি না যাচাই।
+- [ ] Missing handler/UI, activity lifecycle change, duplicate callback এবং stale confirmation callback fail-closed কি না যাচাই।
+- [ ] Multi-action plan-এ এক action reject/invalid হলে কোনো partial execution হয় কি না যাচাই।
+- [ ] Routine-এর reachable/untaken/unknown condition branch behavior যাচাই; unknown condition fail-closed।
+- [ ] Existing allowlist ও typed parameter validation bypass করা যায় কি না যাচাই।
+- [ ] প্রতিটি finding-এর regression test যোগ; unrelated feature পরিবর্তন নয়।
+
+### P2 — Bengali routing regression closure
+- [ ] Bengali suffix/word-boundary matching এবং spelling/spacing variants যাচাই।
+- [ ] Bengali-English code-switching positive cases যাচাই।
+- [ ] Explanatory, past-tense, status-only এবং সাধারণ কথার negative cases যাচাই।
+- [ ] Multi-action completeness ও unrequested action rejection যাচাই।
+- [ ] Existing local routing precedence অক্ষত আছে কি না যাচাই।
+- [ ] Full targeted routing/schema tests এবং native unit tests চালানো।
+
+### P3 — Device verification (পরবর্তী অনুমোদিত ধাপ)
+- [ ] Android 10/API 29 ফোনে runtime permission এবং feature availability যাচাই।
+- [ ] Flashlight, volume, brightness, Bluetooth-এর বাস্তব execution ও unsupported-device behavior যাচাই।
+- [ ] Confirmation approve/cancel, screen rotation/lifecycle এবং interruption যাচাই।
+- [ ] বাস্তব ফোনে কোনো test action চালানোর আগে ব্যবহারকারীর explicit approval নিতে হবে।
+- [ ] CI success-কে device success হিসেবে লেখা যাবে না।
+
+### P4 — পরে: Bengali offline voice / local model (Android Action closure-এর পর)
+- [ ] Sherpa Bengali ASR smoke harness-এর compile/API check আছে; runtime JNI/model inference এখনো প্রমাণিত নয়।
+- [ ] Bengali ASR candidate archive checksum/license/API29 ARM64/runtime/RAM/latency এবং Bangla-English noisy speech accuracy যাচাই।
+- [ ] Offline text model candidate benchmark fixture প্রস্তুত; actual model inference চালানো হয়নি।
+- [ ] Function calling model থাকলেও তা শুধু structured proposal দেবে; বিদ্যমান action engine ও confirmation policy-ই authoritative।
+- [ ] TTS Bengali offline voice যাচাই।
+- [ ] Vision model ঐচ্ছিক; Smart Vault OCR/search থেকে আলাদা থাকবে।
+- [ ] Model size/RAM/heat/battery/storage acceptance gates বাস্তব ফোনে যাচাই।
+- [ ] কোনো model weight main APK-তে bundle নয়; selective download এবং user consent।
+
+## 7. পৃথক research harness-এর প্রমাণ — runtime inference নয়
+
+- Sherpa Android smoke Run #5 ID `48235351074`, job `148068945559`: compile + DEX success। Java API contract যাচাই; JNI init, model load, microphone বা ASR inference চালানো হয়নি।
+- LiteRT-LM smoke Run #16 ID `48209878618`, job `147983076805`: compile + DEX success। API callback contract যাচাই; model inference চালানো হয়নি।
+- `docs/benchmarks/README.md`: text/vision benchmark fixtures প্রস্তুত; no model inference run।
+- Candidate models এবং তাদের সীমাবদ্ধতা/সতর্কতা এই benchmark README ও external audit-এ আছে।
+
+## 8. External reference review
+
+- `docs/EXTERNAL-JARVIS-REPOSITORY-AUDIT.md`: judejulius/jarvis audit, Bengali-first fit, API29, security and adoption decision।
+- `docs/JARVIS-VS-JUDEJULIUS-JARVIS-DETAILED-COMPARISON.md`: feature-by-feature comparison।
+- সিদ্ধান্ত: reference থেকে ধারণা নেয়া যাবে; duplicate router/store/accessibility/action engine, always-on mic default বা English model wholesale import করা যাবে না।
+
+## 9. কাজের নিয়ম / handoff protocol
+
+প্রতিটি নতুন session বা task শুরুর আগে:
+1. এই ফাইল এবং সংশ্লিষ্ট source/test files পড়তে হবে।
+2. Current branch ও HEAD SHA যাচাই করতে হবে।
+3. সর্বশেষ Actions run-এর status/job/log যাচাই করতে হবে; আগের run-এর status অনুমান করা যাবে না।
+4. Completed তালিকায় কেবল merged নয়, এই branch-এ বাস্তবে commit হওয়া কাজ লিখতে হবে; test status আলাদা রাখতে হবে।
+5. প্রতিটি commit-এর SHA, file, উদ্দেশ্য, test এবং run link লিখতে হবে।
+6. Failed test মুছে/skip করে green করা যাবে না; কারণ বুঝে regression fix করতে হবে।
+7. কোনো test চালানো না হলে Not run; CI pending হলে In progress; device unavailable হলে Device test pending লিখতে হবে।
+8. পরবর্তী কাজের তালিকা থেকে কাজ শেষ হলে evidence-সহ checkbox update করতে হবে।
+9. Reminder/To-do/Routine/Memory/Smart Vault/Accessibility/Backup/Restore-এ অপ্রাসঙ্গিক পরিবর্তন করা যাবে না।
+10. User approval ছাড়া branch পরিবর্তন, merge, APK build, release বা deploy নয়।
+
+## 10. Scope exclusions — পুনরায় কাজ শুরু করে ফেলবে না
+
+- Sherpa ASR এখন paused।
+- Offline model benchmark pack তৈরি আছে; fixture প্রস্তুতিকে inference হিসেবে গণ্য করবে না।
+- External repository audit ও comparison নথিভুক্ত; পুনরায় audit না করে শুধু ওই কাজ আবার শুরু করবে না।
+- Floating Bubble সিদ্ধান্ত Issue #25 ও `docs/PRODUCT-DECISIONS.md`-এ আলাদা নথিভুক্ত; এটি বর্তমান Android Action task নয়।
+- APK size budget এবং Integration branch-এর কাজ আলাদা; এই feature branch-এ অকারণে port/merge করবে না।
+
+---
+এই নথি একটি জীবন্ত engineering log। নতুন verified কাজ ও CI ফলাফল হলে একই ফাইল আপডেট করতে হবে; নতুন duplicate status document তৈরি করা যাবে না।
