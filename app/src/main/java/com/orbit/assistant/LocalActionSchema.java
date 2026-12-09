@@ -374,7 +374,7 @@ public final class LocalActionSchema {
         java.util.Map<String, java.util.regex.Pattern> m = new java.util.HashMap<>();
         // A multi-action plan is accepted only when every step has evidence in the user's words.
         // Keep this evidence gate bilingual so Bengali requests receive the same protection.
-        m.put("FLASHLIGHT", evidence("flashlight|torch|light", "টর্চ|ফ্ল্যাশলাইট|ফ্ল্যাশ"));
+        m.put("FLASHLIGHT", evidence("flashlight|torch|light", "টর্চ|ফ্ল্যাশলাইট|ফ্ল্যাশ|লাইট"));
         m.put("SET_BRIGHTNESS", evidence("bright\\w*|dim\\w*|screen|display",
                 "ব্রাইটনেস|উজ্জ্বলতা|স্ক্রিন|ডিসপ্লে|আলো"));
         m.put("SET_VOLUME", evidence("volume|loud\\w*|quiet\\w*|sound|mute",
