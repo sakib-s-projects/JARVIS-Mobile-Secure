@@ -260,3 +260,30 @@ Non-action হিসেবে থাকতে হবে:
 - Important scope: native unit tests and Java compilation only. No APK was built; no Android 10 device/runtime test, merge, or deployment was performed.
 - This result supersedes the earlier "Run #46 in progress" note in Section 16 and the older run-status snapshots above. Older sections are retained as chronological history.
 - Next: continue the remaining Android Action static review (approval bound to the same immutable action plan, preview-to-execution mutation/race checks, action validation/allowlist), add focused regression tests for any findings, then run one consolidated CI verification on the final branch HEAD. Do not claim the overall Android Action security review complete yet.
+
+
+## 18. Action-plan snapshot hardening — Run #48 pending (2026-12-09)
+
+- Static review identified a time-of-check/time-of-use gap: `OrbitActionEngine.execute` retained the caller's mutable action list and each action's mutable `JSONObject params` while an asynchronous confirmation surface could be open. A caller or confirmation surface retaining those references could change later steps or the parameters after the preview was prepared.
+- Hardened `OrbitActionEngine.execute` to create a detached snapshot of the complete action list and every action's JSON parameters before preflight/branch calculation. The engine uses an unmodifiable list for the run. If snapshot creation fails, the chain stops before executing anything.
+- Confirmation handlers now receive a separate detached preview action. Mutating the UI-facing preview object cannot change the engine's private execution snapshot.
+- Production change commit: `e37326906cb6ec9de326da79f200d03bdf5bc181`.
+- Added regression test `pendingApprovalUsesFrozenPlanAndDetachedPreview`: while confirmation is pending, it mutates the displayed preview parameters and the caller's original action list; after approval, only the originally submitted parameters and following step may execute.
+- Test commit: `5a427a8365e09dbc12aa6b9de008e3dcb64e35cc`.
+- Current branch HEAD: `5a427a8365e09dbc12aa6b9de008e3dcb64e35cc`.
+- Run #48 ID `48266054707`: queued, then in progress; job `148171692511`. At last poll Android SDK setup was in progress; unit tests and Java compilation had not started. Do not mark this hardening verified until both pass.
+- Run link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48266054707
+- Scope remains native unit tests + Java compilation only; no APK build, merge, deployment, or Android device test.
+
+### Remaining static review after snapshot hardening
+
+- [ ] Verify immutable action-plan snapshot behavior with Run #48.
+- [ ] Review whether action type/parameters can bypass the correct schema when entering the shared engine from non-local-model sources (provider replies, saved routines, extension actions, undo/recent-action restore). Do not blindly apply the LocalActionSchema to unrelated supported actions; map each ingress to its intended validator.
+- [ ] Review central executor boundaries: range/type/required-field checks for every action type and whether any caller can reach `DeviceActionExecutor.executeDetailed` without the appropriate validator/confirmation gate.
+- [ ] Review extension-action trust boundary and asynchronous completion/callback semantics, including duplicate completion and stale callback behavior.
+- [ ] Review protected action confirmation classification for all entry paths (calendar writes, protected dial including resolved contacts, SMS/send/share/copy, settings and destructive actions); ensure classification cannot be weakened by malformed or mutated parameters.
+- [ ] Review routine persistence/restore: malformed or tampered saved action chains, branch geometry, unknown action types and stale schema versions fail closed.
+- [ ] Review cancellation, timeout and activity/overlay lifecycle across every confirmation surface, not only ChatActivity and OrbitSession.
+- [ ] Review action-result continuation flags and ensure untrusted parameters cannot set `continueOnFailure` to bypass stop-on-failure policy.
+- [ ] Add focused regression tests for any confirmed gap and run one consolidated native CI verification on the final HEAD.
+- [ ] Android 10/API 29 real-device verification remains pending and requires separate user authorization.
