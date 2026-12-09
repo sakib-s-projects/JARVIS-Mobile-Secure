@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Locale;
 import java.util.Set;
+import java.time.ZoneId;
 
 /**
  * Shared structural boundary for the general Android action system.
@@ -68,7 +69,7 @@ public final class ActionSchema {
             case "ADD_CALENDAR_EVENTS":
                 return only(p, "events") && p.opt("events") instanceof JSONArray
                         && validCalendarEvents(p.optJSONArray("events"))
-                        && CalendarActionExecutor.parse(p).error.isEmpty();
+                        && CalendarActionExecutor.parse(p, ZoneId.of("UTC")).error.isEmpty();
             case "NAVIGATE":
                 return only(p, "query", "destination") && stringIfPresent(p, "query", 300)
                         && stringIfPresent(p, "destination", 300)
