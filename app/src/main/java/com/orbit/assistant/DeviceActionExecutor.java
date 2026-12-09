@@ -129,7 +129,7 @@ public final class DeviceActionExecutor {
                                   ActionExecutionGrant approval) {
         if (action == null) return Result.failed("No action to execute");
         // Validate first so unknown action types retain their established unavailable result.
-        if (ActionSchema.isKnownType(action.type) && !ActionSchema.isValid(action)) {
+        if (ActionSchema.isKnownType(action.type) && !ActionSchema.isValidForExecution(action)) {
             return Result.failed("Action rejected · invalid parameters");
         }
         // Protected DIAL actions have their own number-bound, one-shot EmergencyDialGuard grant.
