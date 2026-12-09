@@ -85,13 +85,13 @@ public final class ActionSchemaTest {
         AssistantReply.Action sms = action("SMS",
                 new JSONObject().put("number", "+8801712345678").put("body", "Meet at site"));
         AssistantReply.Action dial = action("DIAL",
-                new JSONObject().put("number", "+8801712345678"));
+                new JSONObject().put("number", "911"));
         AssistantReply.Action share = action("SHARE", new JSONObject().put("text", "private note"));
         AssistantReply.Action calendar = action("ADD_CALENDAR_EVENTS",
                 new JSONObject().put("events", new JSONArray().put(new JSONObject()
                         .put("title", "Site visit").put("date", "2027-01-15").put("allDay", true))));
         assertTrue(sms.requiresConfirmation);
-        assertFalse("DIAL is protected by its dedicated number-bound guard", dial.requiresConfirmation);
+        assertTrue("protected DIAL must require confirmation", dial.requiresConfirmation);
         assertTrue(EmergencyDialGuard.alwaysConfirms(dial.type, dial.params));
         assertTrue(share.requiresConfirmation);
         assertTrue(calendar.requiresConfirmation);
