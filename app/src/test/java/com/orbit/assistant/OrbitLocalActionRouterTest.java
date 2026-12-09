@@ -11,6 +11,11 @@ public final class OrbitLocalActionRouterTest {
         assertTrue(OrbitLocalActionRouter.looksActionable("ভলিউমটা কমাও"));
         assertTrue(OrbitLocalActionRouter.looksActionable("স্ক্রিনের আলো কমাও"));
         assertTrue(OrbitLocalActionRouter.looksActionable("ব্লুটুথ চালু করো"));
+        assertTrue(OrbitLocalActionRouter.looksActionable("লাইট বন্ধ করো"));
+        assertTrue(OrbitLocalActionRouter.looksActionable("Bluetooth চালু করো"));
+        assertTrue(OrbitLocalActionRouter.looksActionable("ভলিউম বাড়াও"));
+        assertTrue(OrbitLocalActionRouter.looksActionable("টাইমার সেট করো"));
+        assertTrue(OrbitLocalActionRouter.looksActionable("আমাকে ১০ মিনিট দাও"));
     }
 
     @Test public void bengaliQuestionsDoNotReachTheActionModel() {
@@ -22,5 +27,10 @@ public final class OrbitLocalActionRouterTest {
     @Test public void ordinaryBengaliConversationDoesNotReachTheActionModel() {
         assertFalse(OrbitLocalActionRouter.looksActionable("আজ আবহাওয়া ভালো"));
         assertFalse(OrbitLocalActionRouter.looksActionable("আমাকে একটা গল্প বলো"));
+        assertFalse(OrbitLocalActionRouter.looksActionable("আজ আলো সুন্দর"));
+        assertFalse(OrbitLocalActionRouter.looksActionable("আমার অ্যাপটা ভালো"));
+        assertFalse(OrbitLocalActionRouter.looksActionable("অ্যাপ নিয়ে গল্প বলো"));
+        assertFalse(OrbitLocalActionRouter.looksActionable("ভলিউম খুব কম"));
+        assertFalse(OrbitLocalActionRouter.looksActionable("ব্লুটুথ ভালো কাজ করে"));
     }
 }
