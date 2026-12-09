@@ -65,6 +65,7 @@ import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class OrbitSession extends VoiceInteractionSession {
     private static final String INTERNAL_SCREEN_SELECTION_RESUME =
@@ -73,6 +74,8 @@ public class OrbitSession extends VoiceInteractionSession {
             "orbit_internal_screen_selection_status";
     private static final long EXTERNAL_SHOW_STABILIZATION_MS = 450L;
     private final Handler main = new Handler(Looper.getMainLooper());
+    /** A pending action approval is cancelled if the overlay is dismissed. */
+    private Runnable pendingActionConfirmationCancel;
     private final List<AssistantClient.History> history = new ArrayList<>();
 
     private String conversationId = ConversationStore.newId();
@@ -4399,19 +4402,48 @@ public class OrbitSession extends VoiceInteractionSession {
      * genuinely more than one writable calendar to move it to.
      */
     private void showActionConfirmation(AssistantReply.Action action, Runnable yes, Runnable no) {
+        cancelPendingActionConfirmation();
+        AtomicBoolean decided = new AtomicBoolean(false);
+        final Runnable[] cancelRef = new Runnable[1];
+        Runnable cancelOnce = () -> {
+            if (!decided.compareAndSet(false, true)) return;
+            if (pendingActionConfirmationCancel == cancelRef[0]) {
+                pendingActionConfirmationCancel = null;
+            }
+            no.run();
+        };
+        cancelRef[0] = cancelOnce;
+        Runnable allowOnce = () -> {
+            if (!decided.compareAndSet(false, true)) return;
+            if (pendingActionConfirmationCancel == cancelRef[0]) {
+                pendingActionConfirmationCancel = null;
+            }
+            yes.run();
+        };
+        pendingActionConfirmationCancel = cancelOnce;
+
         if (EmergencyDialGuard.isProtectedDialAction(action)) {
-            showProtectedDialConfirmation(action, yes, no);
+            showProtectedDialConfirmation(action, allowOnce, cancelOnce);
             return;
         }
         if (!CalendarActionExecutor.isCalendarWrite(action)) {
-            drawActionConfirmation(action, null, yes, no);
+            drawActionConfirmation(action, null, allowOnce, cancelOnce);
             return;
         }
         // Permission and calendar discovery first, exactly as in full chat. Reading the provider
         // before the grant returns an empty device, and a confirmation built from that has no
-        // destination to show and no list to choose from.
-        CalendarTargetResolver.prepare(getContext(),
-                state -> main.post(() -> drawActionConfirmation(action, state, yes, no)));
+        // destination to show and no list to choose from. If the overlay closes while this read is
+        // pending, its cancellation wins and the late callback must not draw a stale approval.
+        CalendarTargetResolver.prepare(getContext(), state -> main.post(() -> {
+            if (pendingActionConfirmationCancel != cancelRef[0]) return;
+            drawActionConfirmation(action, state, allowOnce, cancelOnce);
+        }));
+    }
+
+    private void cancelPendingActionConfirmation() {
+        Runnable cancel = pendingActionConfirmationCancel;
+        pendingActionConfirmationCancel = null;
+        if (cancel != null) cancel.run();
     }
 
     /**
@@ -4437,15 +4469,28 @@ public class OrbitSession extends VoiceInteractionSession {
         DiagnosticStore.recordProtectedDial(c, confirmation.category, "shown");
 
         final View[] card = new View[1];
+        AtomicBoolean decided = new AtomicBoolean(false);
+        final Runnable[] cancelRef = new Runnable[1];
+        Runnable cancelConfirmation = () -> {
+            if (!decided.compareAndSet(false, true)) return;
+            confirmation.cancel();
+            if (messages != null && card[0] != null) messages.removeView(card[0]);
+            if (pendingActionConfirmationCancel == cancelRef[0]) {
+                pendingActionConfirmationCancel = null;
+            }
+            DiagnosticStore.recordProtectedDial(c, confirmation.category, "cancelled");
+            no.run();
+        };
+        cancelRef[0] = cancelConfirmation;
+        pendingActionConfirmationCancel = cancelConfirmation;
         card[0] = ProtectedDialConfirmationView.build(c, confirmation.displayNumber(), true,
+                cancelConfirmation,
                 () -> {
-                    messages.removeView(card[0]);
-                    confirmation.cancel();
-                    DiagnosticStore.recordProtectedDial(c, confirmation.category, "cancelled");
-                    no.run();
-                },
-                () -> {
-                    messages.removeView(card[0]);
+                    if (!decided.compareAndSet(false, true)) return;
+                    if (pendingActionConfirmationCancel == cancelRef[0]) {
+                        pendingActionConfirmationCancel = null;
+                    }
+                    if (messages != null && card[0] != null) messages.removeView(card[0]);
                     // One grant, spent by the executor. A second tap, or a card left over from an
                     // earlier turn, returns false here and opens nothing.
                     if (confirmation.confirm()) yes.run();
@@ -4508,9 +4553,25 @@ public class OrbitSession extends VoiceInteractionSession {
         box.addView(row, rowLp);
         messages.addView(box, bubbleLp(Gravity.START, UiKit.dp(c, 330)));
         scrollBottom();
-        cancel.setOnClickListener(v -> { messages.removeView(box); no.run(); });
+        AtomicBoolean decided = new AtomicBoolean(false);
+        final Runnable[] cancelRef = new Runnable[1];
+        Runnable cancelCard = () -> {
+            if (!decided.compareAndSet(false, true)) return;
+            if (messages != null) messages.removeView(box);
+            if (pendingActionConfirmationCancel == cancelRef[0]) {
+                pendingActionConfirmationCancel = null;
+            }
+            no.run();
+        };
+        cancelRef[0] = cancelCard;
+        pendingActionConfirmationCancel = cancelCard;
+        cancel.setOnClickListener(v -> cancelCard.run());
         allow.setOnClickListener(v -> {
-            messages.removeView(box);
+            if (!decided.compareAndSet(false, true)) return;
+            if (pendingActionConfirmationCancel == cancelRef[0]) {
+                pendingActionConfirmationCancel = null;
+            }
+            if (messages != null) messages.removeView(box);
             // Approval first, then the write. Ordinary actions pass straight through; a Calendar
             // write passes the gate as a backstop even though permission is already resolved.
             CalendarActionGate.afterApproval(c, action, () -> main.post(yes));
@@ -5938,6 +5999,7 @@ public class OrbitSession extends VoiceInteractionSession {
                         .flag("attachmentOpening", attachmentOpening));
         detachFirstFrameListener();
         MessageActions.dismiss();
+        cancelPendingActionConfirmation();
         super.onHide();
         sessionVisible = false;
         freshExternalShowAtElapsedMs = 0L;
@@ -5976,6 +6038,7 @@ public class OrbitSession extends VoiceInteractionSession {
         screenSelectionCallbackToken = "";
         AttachmentBridge.cancel(attachmentCallbackToken);
         attachmentCallbackToken = "";
+        cancelPendingActionConfirmation();
         saveCurrentConversation();
         if (listeningHalo != null) listeningHalo.stop();
         super.onDestroy();
