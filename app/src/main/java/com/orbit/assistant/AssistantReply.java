@@ -152,8 +152,6 @@ public final class AssistantReply {
         private static boolean requiresExplicitActionPreview(String type) {
             if (type == null) return false;
             switch (type.trim().toUpperCase(java.util.Locale.US)) {
-                case "DIAL":
-                case "DIAL_CONTACT":
                 case "SMS":
                 case "SMS_CONTACT":
                 case "SHARE":
