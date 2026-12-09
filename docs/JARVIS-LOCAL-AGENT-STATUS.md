@@ -309,3 +309,23 @@ Non-action হিসেবে থাকতে হবে:
 - Run #51 ID `48268388203`, tested HEAD includes the P1 change; unit tests were in progress and Java compilation pending at the time of this update. **Do not mark P1 verified until both workflow steps pass.**
 - Run #51 link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48268388203
 - Scope: native unit tests + Java compilation only. No APK build, merge, deployment, or Android 10 device test.
+
+
+### P1 extension callback result
+
+- Run #51 ID `48268388203`, tested branch `feature/jarvis-local-agent-2026-12-08`: **SUCCESS**.
+- Both `Run app and local component unit tests` and `Compile app and local component (no APK)` completed successfully.
+- This verifies the one-shot extension completion guard and `extensionCompletionAcceptsOnlyTheFirstCallback` regression.
+- Run link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48268388203
+
+### P2 stop-on-failure policy hardening — CI pending
+
+- Static review confirmed `DeviceActionExecutor.executeDetailed` read `continueOnFailure` directly from action JSON and could convert an otherwise terminal failure into a continuing result. Since action parameters may originate from untrusted model/provider output or imported routine data, this let data override the engine's stop-on-failure policy.
+- Removed the action-parameter override. Continuation is now controlled by trusted execution flow/results, not by an arbitrary JSON field. Commit: `85546fa9816cbc7833caf275ee06aef4d1d20fc1`.
+- `RoutineActionCatalog.isValid` now explicitly rejects the unsupported `continueOnFailure` field so it cannot be retained in saved/imported routine steps. Commit: `596ca06bbba3c4ab8f265ea90cf43ff1351cba0a`.
+- Added regression tests:
+  - `DeviceActionExecutorContinuationTest.untrustedContinueOnFailureParameterCannotOverrideFailure`
+  - `RoutineActionCatalogSecurityTest.routineRejectsContinueOnFailureOverride`
+  - Test commits: `d154a0d0ae7ac468dcf688e17d0226e90507753a`, `77c4543e071c3fd0003e04e2c1d1b72ec226b113`.
+- CI for the P2 changes is pending; do not mark verified until unit tests and Java compilation both pass.
+- Review note: `OrbitBackupManager.validateRoutines` checks every imported routine step with `RoutineActionCatalog.isValid` and validates branch structure before restore. `RoutineStore.fromJson` also validates every step and branch structure before returning a stored routine; invalid raw entries are ignored on read.
