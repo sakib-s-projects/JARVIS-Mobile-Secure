@@ -87,14 +87,22 @@ public final class ActionSchemaTest {
         AssistantReply.Action dial = action("DIAL",
                 new JSONObject().put("number", "+8801712345678"));
         AssistantReply.Action share = action("SHARE", new JSONObject().put("text", "private note"));
+        AssistantReply.Action calendar = action("ADD_CALENDAR_EVENTS",
+                new JSONObject().put("events", new JSONArray().put(new JSONObject()
+                        .put("title", "Site visit").put("date", "2027-01-15").put("allDay", true))));
         assertTrue(sms.requiresConfirmation);
         assertTrue(dial.requiresConfirmation);
         assertTrue(share.requiresConfirmation);
+        assertTrue(calendar.requiresConfirmation);
 
         DeviceActionExecutor.Result direct = DeviceActionExecutor.executeDetailed(
                 RuntimeEnvironment.getApplication(), sms);
         assertEquals(DeviceActionExecutor.STATUS_CANCELLED, direct.status);
         assertFalse("a direct executor call must not open the SMS composer", direct.success);
+        DeviceActionExecutor.Result calendarDirect = DeviceActionExecutor.executeDetailed(
+                RuntimeEnvironment.getApplication(), calendar);
+        assertEquals(DeviceActionExecutor.STATUS_CANCELLED, calendarDirect.status);
+        assertFalse("a direct executor call must not write Calendar events", calendarDirect.success);
     }
 
     @Test public void routineActionsStillUseTheirRestrictedCatalog() throws Exception {
