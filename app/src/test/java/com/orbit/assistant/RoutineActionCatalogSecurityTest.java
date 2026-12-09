@@ -4,8 +4,13 @@ import static org.junit.Assert.assertFalse;
 
 import org.json.JSONObject;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
 /** Regression tests for untrusted fields that must not influence routine execution policy. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = {29, 35})
 public final class RoutineActionCatalogSecurityTest {
 
     @Test public void routineRejectsContinueOnFailureOverride() throws Exception {
