@@ -377,8 +377,7 @@ public final class CalendarFirstUseTest {
         grantCalendar();
         AssistantReply.Action action = scheduleAction();
 
-        DeviceActionExecutor.Result stranded =
-                DeviceActionExecutor.executeDetailed(context, action);
+        DeviceActionExecutor.Result stranded = executeConfirmed(action);
         assertEquals(DeviceActionExecutor.STATUS_UNAVAILABLE, stranded.status);
         assertEquals(0, provider.insertAttempts);
         assertTrue(CalendarActionExecutor.needsTargetChoice(action, stranded.status,
