@@ -51,6 +51,24 @@ jobs:
       - name: Build debug APK
         run: ./gradlew --no-daemon clean assembleDebug
 
+      - name: Enforce APK size budget
+        shell: bash
+        run: |
+          apk_path="app/build/outputs/apk/debug/app-debug.apk"
+          if [[ ! -f "$apk_path" ]]; then
+            echo "::error::Expected APK was not produced: $apk_path"
+            exit 1
+          fi
+          size_bytes="$(stat -c '%s' "$apk_path")"
+          size_mib="$(awk -v bytes="$size_bytes" 'BEGIN { printf "%.2f", bytes / 1048576 }')"
+          max_bytes=$((300 * 1024 * 1024))
+          echo "JARVIS APK size: $size_bytes bytes ($size_mib MiB)"
+          echo "JARVIS APK hard limit: 300 MiB ($max_bytes bytes)"
+          if (( size_bytes > max_bytes )); then
+            echo "::error::JARVIS APK exceeds the 300 MiB install-size budget. Review bundled assets, dependencies, ABIs, and optional model packaging."
+            exit 1
+          fi
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
