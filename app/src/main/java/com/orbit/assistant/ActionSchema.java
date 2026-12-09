@@ -62,6 +62,7 @@ public final class ActionSchema {
                         && (!p.has("endMillis") || p.has("beginMillis"));
             case "ADD_CALENDAR_EVENTS":
                 return only(p, "events") && p.opt("events") instanceof JSONArray
+                        && validCalendarEvents(p.optJSONArray("events"))
                         && CalendarActionExecutor.parse(p).error.isEmpty();
             case "NAVIGATE":
                 return only(p, "query", "destination") && stringIfPresent(p, "query", 300)
@@ -109,6 +110,28 @@ public final class ActionSchema {
             default:
                 return false;
         }
+    }
+
+    private static boolean validCalendarEvents(JSONArray events) {
+        if (events == null || events.length() == 0
+                || events.length() > CalendarActionExecutor.MAX_EVENTS) return false;
+        for (int i = 0; i < events.length(); i++) {
+            JSONObject event = events.optJSONObject(i);
+            if (event == null || !only(event, "title", "date", "timezone", "timeTba",
+                    "allDay", "hour", "minute", "durationMinutes", "location",
+                    "description", "sourceUrl")) return false;
+            if (!string(event, "title", 240) || !string(event, "date", 32)
+                    || !stringIfPresent(event, "timezone", 80)
+                    || !stringIfPresent(event, "location", 1000)
+                    || !stringIfPresent(event, "description", 1000)
+                    || !stringIfPresent(event, "sourceUrl", 2048)
+                    || !integerIfPresent(event, "hour", 0, 23)
+                    || !integerIfPresent(event, "minute", 0, 59)
+                    || !integerIfPresent(event, "durationMinutes", 1, 1440)
+                    || (event.has("timeTba") && !(event.opt("timeTba") instanceof Boolean))
+                    || (event.has("allDay") && !(event.opt("allDay") instanceof Boolean))) return false;
+        }
+        return true;
     }
 
     private static boolean only(JSONObject p, String... allowed) {
