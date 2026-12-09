@@ -92,6 +92,7 @@ public final class OrbitVaultBackupTest {
         OrbitVaultStore.prefs(context).edit().clear().commit();
         MemoryStore.clear(context);
         ConversationStore.clear(context);
+        RoutineStore.restoreBackupJson(context, "[]");
         File media = OrbitVaultMedia.directory(context);
         File[] files = media.listFiles();
         if (files != null) for (File file : files) file.delete();
@@ -99,6 +100,50 @@ public final class OrbitVaultBackupTest {
 
     @org.junit.After public void tearDown() {
         java.security.Security.removeProvider("AndroidKeyStore");
+    }
+
+    private void seedValidBranchedRoutine() throws Exception {
+        List<AssistantReply.Action> actions = new java.util.ArrayList<>();
+        actions.add(new AssistantReply.Action(RoutineActionCatalog.IF_CONDITION,
+                new JSONObject().put("mode", RoutineConditionEvaluator.MODE_TIME)
+                        .put("startMinute", 60).put("endMinute", 120)
+                        .put("nextSteps", 1).put("elseSteps", 1), false));
+        actions.add(new AssistantReply.Action(RoutineActionCatalog.FLASHLIGHT,
+                new JSONObject().put("on", true), false));
+        actions.add(new AssistantReply.Action(RoutineActionCatalog.SET_VOLUME,
+                new JSONObject().put("percent", 40), false));
+        assertTrue("a valid IF/ELSE routine is saved", RoutineStore.upsert(context,
+                RoutineStore.create("Backup branch", actions)));
+    }
+
+    @Test public void malformedRoutineBranchGeometryIsRefusedBeforeRestore() throws Exception {
+        seedValidBranchedRoutine();
+        MemoryStore.add(context, MemoryStore.CATEGORY_PREFERENCE, "Keep existing memory");
+        String routinesBefore = RoutineStore.backupJson(context);
+        String memoriesBefore = MemoryStore.backupJson(context);
+
+        JSONObject truncatedBranch = new JSONObject(exported());
+        JSONObject firstRoutine = truncatedBranch.getJSONObject("data")
+                .getJSONArray("routines").getJSONObject(0);
+        firstRoutine.getJSONArray("actions).getJSONObject(0).getJSONObject("params")
+                .put(RoutineBranch.KEY_ELSE_STEPS, 2);
+        assertRefused(truncatedBranch.toString());
+
+        JSONObject nestedBranch = new JSONObject(exported());
+        JSONObject nestedRoutine = nestedBranch.getJSONObject("data")
+                .getJSONArray("routines").getJSONObject(0);
+        JSONObject nestedCondition = new JSONObject()
+                .put("type", RoutineActionCatalog.IF_CONDITION)
+                .put("params", new JSONObject().put("mode", RoutineConditionEvaluator.MODE_TIME)
+                        .put("startMinute", 60).put("endMinute", 120).put("nextSteps", 1))
+                .put("requiresConfirmation", false);
+        nestedRoutine.getJSONArray("actions").put(1, nestedCondition);
+        assertRefused(nestedBranch.toString());
+
+        assertEquals("the existing routine store is untouched", routinesBefore,
+                RoutineStore.backupJson(context));
+        assertEquals("the existing memory store is untouched", memoriesBefore,
+                MemoryStore.backupJson(context));
     }
 
     // ---- what a backup carries -----------------------------------------------------------------
