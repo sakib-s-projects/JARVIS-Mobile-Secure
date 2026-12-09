@@ -50,3 +50,50 @@ tasks.register('inspectLiteRtLmAar') {
         }
     }
 }
+
+
+tasks.register('inspectLiteRtLmApi') {
+    group = 'verification'
+    description = 'Prints the AAR manifest and javap signatures for the exact Java-facing API types.'
+    doLast {
+        def aar = configurations.litertlmAarInspection.singleFile
+        def tempDir = layout.buildDirectory.dir('litertlm-api-inspection').get().asFile
+        tempDir.mkdirs()
+        def zip = new java.util.zip.ZipFile(aar)
+        try {
+            def manifestEntry = zip.getEntry('AndroidManifest.xml')
+            if (manifestEntry != null) {
+                println '--- LiteRT-LM AndroidManifest.xml (AAR payload) ---'
+                println zip.getInputStream(manifestEntry).getText('UTF-8')
+            } else {
+                println 'AAR has no AndroidManifest.xml entry'
+            }
+
+            def classesEntry = zip.getEntry('classes.jar')
+            if (classesEntry == null) {
+                throw new GradleException('Pinned LiteRT-LM AAR has no classes.jar')
+            }
+            def classesJar = new File(tempDir, 'classes.jar')
+            zip.getInputStream(classesEntry).withCloseable { input ->
+                classesJar.withOutputStream { output -> output << input }
+            }
+
+            def apiTypes = [
+                'com.google.ai.edge.litertlm.Engine',
+                'com.google.ai.edge.litertlm.EngineConfig',
+                'com.google.ai.edge.litertlm.Conversation',
+                'com.google.ai.edge.litertlm.Message',
+                'com.google.ai.edge.litertlm.MessageCallback'
+            ]
+            println '--- javap public API signatures (pinned AAR classes.jar) ---'
+            apiTypes.each { typeName ->
+                println "### ${typeName}"
+                exec {
+                    commandLine 'javap', '-classpath', classesJar.absolutePath, '-public', '-s', typeName
+                }
+            }
+        } finally {
+            zip.close()
+        }
+    }
+}
