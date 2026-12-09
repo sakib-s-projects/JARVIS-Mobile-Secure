@@ -339,10 +339,9 @@ public final class DeviceActionExecutor {
                     result = Result.unavailable("Unsupported action: " + action.type);
                     break;
             }
-            boolean continueOnFailure = p.optBoolean("continueOnFailure", false);
-            if (!result.success && !result.shouldContinue && continueOnFailure) {
-                result = result.withContinuation(true);
-            }
+            // Continuation is engine policy, not an action parameter. An untrusted model,
+            // imported routine, or extension must never turn a failed step into permission
+            // to execute later steps by supplying "continueOnFailure": true.
             return result;
         } catch (SecurityException e) {
             return Result.permission("Orbit does not currently have permission to complete that phone action.");
