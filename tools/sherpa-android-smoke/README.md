@@ -18,3 +18,10 @@ The upstream reference app pins v1.13.8 and verifies its AAR SHA-256. Matching t
 ## Next gate
 
 If the AAR passes, add a compile-only Java contract for the exact streaming recognizer construction and stream lifecycle, then run model-free Android instrumentation only if a suitable emulator is available. Bengali model weights remain out of scope until explicit approval.
+
+
+## CI attempt log
+
+- Run #1: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48217948131 — failed before downloading or inspecting the Sherpa AAR. The isolated Gradle harness incorrectly called `builtBy()` on a file dependency. This is a harness configuration error, not a Sherpa API, checksum, Android, or model failure.
+- Fix commit: `30b99dca84e846f9780890d39400976801f8b4b3` — changed the AAR fetch task dependency to run before Android `preBuild`.
+- Run #2: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48218126147 — triggered on the fix commit; at the latest check it had completed setup and was still running the AAR inspection/compile step. Do not treat it as passed until GitHub reports completion and the job log is reviewed.
