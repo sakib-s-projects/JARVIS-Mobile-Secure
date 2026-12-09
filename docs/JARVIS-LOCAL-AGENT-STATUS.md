@@ -295,3 +295,17 @@ Non-action হিসেবে থাকতে হবে:
 - Corrected the confirmation path to catch preview-snapshot `JSONException` and cancel the action chain fail-closed. Commit: `fe62c709df20e79e384d383ceed5973c3912b9fa`.
 - Run #49 ID `48266300590`, tested SHA `fe62c709df20e79e384d383ceed5973c3912b9fa`, job `148172498344`: **In progress** at this update; app/local unit-test workflow step was still running, Java compilation had not started.
 - Run #49 link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48266300590
+
+
+## 19. Snapshot verification and P1 extension callback hardening (2026-12-09)
+
+- Run #49 ID `48266300590`, tested SHA `fe62c709df20e79e384d383ceed5973c3912b9fa`, job `148172498344`: **SUCCESS**. Both `Run app and local component unit tests` and `Compile app and local component (no APK)` completed successfully. Snapshot freeze/detached-preview regression is verified by this native CI run.
+- Run #49 link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48266300590
+- P1 finding: extension actions complete asynchronously. Without a one-shot guard at the shared engine boundary, duplicate or late completion callbacks could report a step more than once and advance the routine chain more than once.
+- Hardened the `OrbitActionEngine` extension callback boundary with an `AtomicBoolean` one-shot completion wrapper. The first result wins; subsequent duplicate/late results are ignored. This also protects against the extension URL executor's error path attempting a second completion if a completion callback throws.
+- Production commit: `7fbebde9d60deda0a559e8ff4fdee54540a07fa4`.
+- Added regression test `extensionCompletionAcceptsOnlyTheFirstCallback`, covering duplicate completion and a late success after the first failure.
+- Test commit: `0f4ae5f1be04146fdfd197d2bf2c22ae1803fbc6`.
+- Run #51 ID `48268388203`, tested HEAD includes the P1 change; unit tests were in progress and Java compilation pending at the time of this update. **Do not mark P1 verified until both workflow steps pass.**
+- Run #51 link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48268388203
+- Scope: native unit tests + Java compilation only. No APK build, merge, deployment, or Android 10 device test.
