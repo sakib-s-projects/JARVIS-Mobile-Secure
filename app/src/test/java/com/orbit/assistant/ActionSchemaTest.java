@@ -91,7 +91,8 @@ public final class ActionSchemaTest {
                 new JSONObject().put("events", new JSONArray().put(new JSONObject()
                         .put("title", "Site visit").put("date", "2027-01-15").put("allDay", true))));
         assertTrue(sms.requiresConfirmation);
-        assertTrue(dial.requiresConfirmation);
+        assertFalse("DIAL is protected by its dedicated number-bound guard", dial.requiresConfirmation);
+        assertTrue(EmergencyDialGuard.alwaysConfirms(dial.type, dial.params));
         assertTrue(share.requiresConfirmation);
         assertTrue(calendar.requiresConfirmation);
 
