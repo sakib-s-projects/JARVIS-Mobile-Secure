@@ -55,8 +55,13 @@ def fetchSherpaAar = tasks.register('fetchSherpaAar') {
 }
 
 dependencies {
-    implementation files(sherpaAar).builtBy(fetchSherpaAar)
-    sherpaAarInspection(files(sherpaAar)).builtBy(fetchSherpaAar)
+    implementation files(sherpaAar)
+    sherpaAarInspection files(sherpaAar)
+}
+
+// Ensure the verified AAR exists before Android compile tasks resolve file dependencies.
+tasks.named('preBuild').configure {
+    dependsOn(fetchSherpaAar)
 }
 
 tasks.register('inspectSherpaAar') {
