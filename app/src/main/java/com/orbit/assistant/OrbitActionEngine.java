@@ -44,6 +44,20 @@ public final class OrbitActionEngine {
             return;
         }
         actions = java.util.Collections.unmodifiableList(executionPlan);
+        // Validate the complete submitted batch before any step can run. A malformed or
+        // unknown extra action rejects the whole proposal rather than allowing a valid prefix.
+        for (int i = 0; i < actions.size(); i++) {
+            AssistantReply.Action candidate = actions.get(i);
+            if (candidate == null || !ActionSchema.isValid(candidate)) {
+                if (listener != null) {
+                    listener.onStep(candidate,
+                            DeviceActionExecutor.Result.failed("Action plan rejected · unsupported or invalid action"),
+                            i, actions.size());
+                    listener.onFinished(false, 0, actions.size());
+                }
+                return;
+            }
+        }
         // Preflight only steps that can actually run. A confirmation requirement inside
         // an untaken IF/ELSE path must not block the selected path. If a condition cannot be
         // evaluated during preflight, treat both paths as potentially reachable (fail closed).
