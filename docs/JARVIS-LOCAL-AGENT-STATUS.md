@@ -13,7 +13,7 @@
 - কাজের জন্য নির্ধারিত ব্রাঞ্চ অপরিবর্তিত: `feature/jarvis-local-agent-2026-12-08`।
 - নতুন branch/PR তৈরি, Integration-এ merge, APK build বা production deploy করা হয়নি এই কাজের ধারায়।
 - Android 10/API 29 বাস্তব ফোনে এই ধারার পরিবর্তনগুলো এখনো যাচাই করা হয়নি।
-- সর্বশেষ CI Run #30 চলছে/ফলাফল পুনরায় যাচাই করতে হবে; এই নথি লেখার সময় সফল বলে চিহ্নিত নয়।
+- সর্বশেষ যাচাইকৃত CI: Run #95, commit `071854d75a77d81cd6348101c4ea6f8312aca51f`; Unit Tests ও Java Compilation দুটোই SUCCESS।
 
 ## 2. ব্যবহারকারীর অপরিবর্তনীয় শর্ত
 
@@ -344,3 +344,46 @@ Non-action হিসেবে থাকতে হবে:
 - These inspected call sites are not, by themselves, evidence of an approval bypass. Continue reviewing every ingress and protected-action classification before closing the P1 item.
 - Remaining P1 review: full protected-action classification across provider/model/local/routine/extension/undo ingress; central executor validation; persistence/restore integrity; ensure all confirmation-required action types are previewed and cannot be downgraded by malformed input.
 - No APK build, device test, merge, or deployment was performed.
+
+
+## 21. Authoritative Security Review tracker — verified against GitHub Actions (2026-12-09)
+
+এই Section 21 হলো বর্তমান অগ্রগতির authoritative summary। Sections 1 ও 6-এর পুরোনো snapshot/checkbox-এ কোনো পুরোনো Pending লেখা থাকলে এই Section 21-এর পরবর্তী যাচাইকৃত status প্রাধান্য পাবে। পুরোনো sections chronological engineering history হিসেবে রাখা হয়েছে; সেগুলোকে বর্তমান status হিসেবে পড়া যাবে না।
+
+### P0/P1/P2 — CI evidence অনুযায়ী সম্পন্ন
+
+| Priority | Review item | Verified evidence | Current status |
+|---|---|---|---|
+| P0 | Action-plan snapshot / detached preview (TOCTOU) | Run #49, ID `48266300590`, SHA `fe62c709df20e79e384d383ceed5973c3912b9fa`; unit tests + Java compilation SUCCESS | DONE |
+| P1 | Extension Action duplicate/late completion callback guard | Run #51, ID `48268388203`, SHA `0f4ae5f1be04146fdfd197d2bf2c22ae1803fbc6`; unit tests + Java compilation SUCCESS | DONE |
+| P1 | `continueOnFailure` untrusted parameter cannot override stop-on-failure policy | Run #57, ID `48276617001`, SHA `c638a18b107930f321178f78bd9c8ef2997df8a1`; unit tests + Java compilation SUCCESS | DONE |
+| P2 | Routine Backup/Restore tampered/malformed action and branch validation | Run #60, ID `48279545786`, SHA `67f6d495550c5030029e27dadcedf3addb617778`; unit tests + Java compilation SUCCESS | DONE |
+
+### P1 — এখনও পূর্ণাঙ্গভাবে বাকি
+
+- [ ] সব supported Android Action type-এর schema, required/optional parameter, type, range এবং unknown/extra-key validation-এর পূর্ণাঙ্গ source-to-test coverage। Shared `ActionSchema` implementation এবং ingress validation আংশিক যুক্ত হয়েছে; Run #74 (ID `48300775738`) ও Run #76 (ID `48302801752`) SUCCESS হলেও comprehensive action-by-action audit এখনো সম্পন্ন নয়।
+- [ ] `DeviceActionExecutor`-এ সরাসরি/বিকল্প ingress দিয়ে approval bypass করা যায় কি না—সব caller, UI recovery, provider, routine, extension, undo/recent-action path-সহ পূর্ণাঙ্গ যাচাই।
+- [ ] Calendar, protected Dial (including resolved contacts), SMS এবং অন্যান্য protected/destructive/data-changing action-এর confirmation classification, exact preview-to-execution binding, one-shot grant এবং bypass resistance-এর পূর্ণাঙ্গ coverage।
+
+### P2 — এখনও পূর্ণাঙ্গভাবে বাকি
+
+- [ ] Extension asynchronous execution lifecycle ও stale callback-এর পূর্ণাঙ্গ path review/test। P1-এর Run #51-এ duplicate/late completion one-shot guard সম্পন্ন; এটি এই বৃহত্তর asynchronous lifecycle review-কে স্বয়ংক্রিয়ভাবে সম্পন্ন করে না।
+- [ ] Multi-action failure, cancel/reject এবং partial execution behavior-এর পূর্ণাঙ্গ যাচাই।
+
+### Latest CI — Run #95
+
+- Run #95 ID `48318936166`, tested SHA `071854d75a77d81cd6348101c4ea6f8312aca51f`: SUCCESS।
+- Job `148355837268`: `Run app and local component unit tests` SUCCESS; `Compile app and local component (no APK)` SUCCESS।
+- Run link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48318936166
+- Run #95 validates the current incremental code/tests only. It does NOT close the three remaining P1 review items above.
+- Current branch HEAD at this update: `071854d75a77d81cd6348101c4ea6f8312aca51f`.
+- No APK build, Android 10 device test, merge, or deployment was performed.
+
+### Handoff rule — বাধ্যতামূলক
+
+1. প্রতিটি নতুন chat/task-এর শুরুতে এই document পড়তে হবে এবং GitHub branch HEAD + latest workflow run যাচাই করতে হবে।
+2. নতুন কাজ শুরুর আগে এই tracker-এর DONE আইটেম আবার করা যাবে না; কেবল নতুন evidence-এ regression/defect দেখা গেলে আলাদা finding লিখে কাজ করা যাবে।
+3. প্রতিটি CI run-এর ID, tested SHA, Unit Tests result এবং Java Compilation result একই document-এ লিখতে হবে।
+4. কোনো item কেবল implementation আছে বলে DONE হবে না; নির্দিষ্ট code path review + regression test + successful CI evidence লাগবে।
+5. P1-এর তিনটি বাকি item বন্ধ না হওয়া পর্যন্ত P2 execution work-এ অগ্রসর হওয়া যাবে না (আগে থেকে সম্পন্ন P2 Backup/Restore item পুনরায় খোলা হবে না, যদি না নতুন defect প্রমাণিত হয়)।
+6. এই section update করতে হবে; duplicate status document তৈরি করা যাবে না।
