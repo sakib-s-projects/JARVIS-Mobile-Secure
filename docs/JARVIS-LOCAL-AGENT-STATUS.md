@@ -287,3 +287,11 @@ Non-action হিসেবে থাকতে হবে:
 - [ ] Review action-result continuation flags and ensure untrusted parameters cannot set `continueOnFailure` to bypass stop-on-failure policy.
 - [ ] Add focused regression tests for any confirmed gap and run one consolidated native CI verification on the final HEAD.
 - [ ] Android 10/API 29 real-device verification remains pending and requires separate user authorization.
+
+
+### Run #48 compile failure and correction
+
+- Run #48 ID `48266054707`, tested SHA `5a427a8365e09dbc12aa6b9de008e3dcb64e35cc`: **FAILED**. The new snapshot regression reached Java compilation, which found that the detached preview snapshot call could throw checked `JSONException` outside the catch list. The compile step was not successful; do not treat the regression as verified.
+- Corrected the confirmation path to catch preview-snapshot `JSONException` and cancel the action chain fail-closed. Commit: `fe62c709df20e79e384d383ceed5973c3912b9fa`.
+- Run #49 ID `48266300590`, tested SHA `fe62c709df20e79e384d383ceed5973c3912b9fa`, job `148172498344`: **In progress** at this update; app/local unit-test workflow step was still running, Java compilation had not started.
+- Run #49 link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48266300590
