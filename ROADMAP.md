@@ -1,5 +1,8 @@
 # Orbit roadmap
 
+> **JARVIS Local / Android Action active work:** the canonical progress log, completed commits, CI evidence, pending checks and next-step checklist for branch `feature/jarvis-local-agent-2026-12-08` are maintained in [docs/JARVIS-LOCAL-AGENT-STATUS.md](docs/JARVIS-LOCAL-AGENT-STATUS.md). Read that file before continuing this work. Update the same file after each verified change; do not create duplicate handoff logs.
+
+
 This file has two halves and they are not the same thing. **The plan is at the top.** Everything
 below `Development history` is the record of how Orbit got here, kept because the reasoning in it is
 often still useful, and it is not a statement about what happens next. `CHANGELOG.md` remains the
