@@ -1964,7 +1964,7 @@ public class ChatActivity extends Activity {
         }
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Let Orbit do this?")
-                .setMessage(action == null ? "Device action" : action.type.replace('_', ' '))
+                .setMessage(ActionConfirmationPreview.describe(action))
                 .setNegativeButton("Cancel", (d, w) -> onCancel.run())
                 .setPositiveButton("Continue", (d, w) -> onAllow.run())
                 .create();
