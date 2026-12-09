@@ -216,3 +216,12 @@ Non-action হিসেবে থাকতে হবে:
 - Three `ProtectedDialPresentationTest.cancellingProducesNoExecutionWording` parameterized failures were caused by changing the established result string from `Cancelled`. Restored the compatible message while keeping the new stop-chain behavior. Updated the new routine regression test to assert the preserved wording; the important safety assertion remains that no later action executes and the run finishes incomplete.
 - Fix commits: engine `7217ca88e561c2999841fbf7e69da8e7afac9e7e`; routine regression `01afa1e7a855fe84f5319c8f929c8332721562f9`; Robolectric preview tests `ffbf3caddce210e68b150cf65949c96ee88f08d2`.
 - Run #39 ID `48249175094` was queued on SHA `01afa1e7a855fe84f5319c8f929c8332721562f9`, before the final Robolectric test commit; it is not the final verification run. A new run for the latest HEAD is required.
+
+
+## 15. Final native CI verification for confirmation changes (2026-12-09)
+
+- Run #40 ID `48249181665`, SHA `ffbf3caddce210e68b150cf65949c96ee88f08d2`, failed at Java compilation of `ActionConfirmationPreviewTest.java`: escaped literal newline sequences had been committed in the imports/annotations, producing syntax errors. The unit-test step failed before the compile step.
+- Corrected the test file formatting on the same feature branch. Final correction commit: `f37e6616ed3aed957d3a40fbd2f5bbe5dde9dc33`.
+- Run #41 ID `48249987185`, tested SHA `f37e6616ed3aed957d3a40fbd2f5bbe5dde9dc33`, job `148117709928`: SUCCESS.
+- Verified steps: Android SDK setup, SDK package installation, Gradle setup, `:app:testDebugUnitTest :local:testDebugUnitTest`, and `:app:compileDebugJavaWithJavac :local:compileDebugJavaWithJavac` all completed successfully.
+- This verifies native unit tests and Java compilation on the feature branch only. It is not an APK build, device/runtime verification, merge, or production deployment.
