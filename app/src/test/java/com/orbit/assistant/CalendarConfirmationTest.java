@@ -275,4 +275,32 @@ public final class CalendarConfirmationTest {
         CalendarActionGate.afterApproval(context, scheduleAction(), continued::incrementAndGet);
         assertEquals(2, continued.get());
     }
+    @Test public void aRequiredConfirmationWithNoHandlerBlocksTheEntireBatch() {
+        List<AssistantReply.Action> actions = new ArrayList<>();
+        actions.add(scheduleAction());
+        final DeviceActionExecutor.Result[] reported = new DeviceActionExecutor.Result[1];
+        final boolean[] finished = new boolean[1];
+
+        OrbitActionEngine.execute(context, actions, null,
+                new OrbitActionEngine.Listener() {
+                    @Override public void onStep(AssistantReply.Action action,
+                                                 DeviceActionExecutor.Result result,
+                                                 int index, int total) {
+                        reported[0] = result;
+                    }
+                    @Override public void onFinished(boolean all, int done, int total) {
+                        finished[0] = true;
+                        assertFalse("a blocked action is not a completed batch", all);
+                        assertEquals(0, done);
+                    }
+                });
+
+        assertTrue(finished[0]);
+        assertEquals(DeviceActionExecutor.STATUS_CANCELLED, reported[0].status);
+        assertFalse(reported[0].success);
+        assertEquals("a missing confirmation UI must not reach the calendar provider",
+                0, provider.insertAttempts);
+        assertTrue(provider.events.isEmpty());
+    }
+
 }
