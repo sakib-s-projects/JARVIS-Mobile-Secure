@@ -322,6 +322,88 @@ public final class RoutineBranchExecutionTest {
         assertEquals("Cancelled", messageAt(1));
     }
 
+    @Test public void duplicateConfirmationApprovalExecutesTheStepOnlyOnce() {
+        AssistantReply.Action protectedTimer = new AssistantReply.Action(
+                RoutineActionCatalog.SET_TIMER, timer(11).params, true);
+        List<AssistantReply.Action> actions = chain(protectedTimer, timer(90));
+
+        OrbitActionEngine.execute(context, actions,
+                (action, onAllow, onCancel) -> {
+                    onAllow.run();
+                    onAllow.run();
+                },
+                new OrbitActionEngine.Listener() {
+                    @Override public void onStep(AssistantReply.Action action,
+                                                 DeviceActionExecutor.Result result, int index, int total) {
+                        messages.add(index + ":" + (result == null ? "" : result.message));
+                    }
+                    @Override public void onFinished(boolean all, int completed, int total) {
+                        completedAll = all;
+                        finished = true;
+                        completedSteps = completed;
+                    }
+                });
+
+        assertEquals("a duplicated approval must not execute the same step twice",
+                java.util.Arrays.asList(11, 90), drainStartedActivities());
+        assertTrue(completedAll);
+        assertTrue(finished);
+    }
+
+    @Test public void lateApprovalAfterCancellationCannotExecute() {
+        AssistantReply.Action protectedTimer = new AssistantReply.Action(
+                RoutineActionCatalog.SET_TIMER, timer(11).params, true);
+
+        OrbitActionEngine.execute(context, chain(protectedTimer, timer(90)),
+                (action, onAllow, onCancel) -> {
+                    onCancel.run();
+                    onAllow.run();
+                },
+                new OrbitActionEngine.Listener() {
+                    @Override public void onStep(AssistantReply.Action action,
+                                                 DeviceActionExecutor.Result result, int index, int total) {
+                        messages.add(index + ":" + (result == null ? "" : result.message));
+                    }
+                    @Override public void onFinished(boolean all, int completed, int total) {
+                        completedAll = all;
+                        finished = true;
+                        completedSteps = completed;
+                    }
+                });
+
+        assertTrue("cancellation must win over any late approval", drainStartedActivities().isEmpty());
+        assertFalse(completedAll);
+        assertTrue(finished);
+        assertEquals("Cancelled", messageAt(0));
+    }
+
+    @Test public void confirmationHandlerFailureFailsClosed() {
+        AssistantReply.Action protectedTimer = new AssistantReply.Action(
+                RoutineActionCatalog.SET_TIMER, timer(11).params, true);
+
+        OrbitActionEngine.execute(context, chain(protectedTimer, timer(90)),
+                (action, onAllow, onCancel) -> {
+                    throw new IllegalStateException("confirmation surface unavailable");
+                },
+                new OrbitActionEngine.Listener() {
+                    @Override public void onStep(AssistantReply.Action action,
+                                                 DeviceActionExecutor.Result result, int index, int total) {
+                        messages.add(index + ":" + (result == null ? "" : result.message));
+                    }
+                    @Override public void onFinished(boolean all, int completed, int total) {
+                        completedAll = all;
+                        finished = true;
+                        completedSteps = completed;
+                    }
+                });
+
+        assertTrue("a broken confirmation UI must never run a protected action",
+                drainStartedActivities().isEmpty());
+        assertFalse(completedAll);
+        assertTrue(finished);
+        assertTrue(messageAt(0).contains("Cancelled"));
+    }
+
     // ---- degenerate shapes -----------------------------------------------------------------------
 
     @Test public void anEmptyChainStillFinishesCleanly() {
