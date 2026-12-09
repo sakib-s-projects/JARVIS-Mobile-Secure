@@ -125,3 +125,51 @@ A further isolated CI-only inspection has now been added:
 - Corrected the inspection task to launch `javap` using JDK `ProcessBuilder`, capture its output, and fail on a non-zero exit code. This avoids the unsupported task-level `exec()` call.
 - Fix commit: `4e32cafebe79a1e8b3d7c485a492be0447fa6e8a`.
 - The post-fix workflow result is pending; no API-signature inspection success is claimed yet.
+
+
+## Post-fix verified API inspection — Run #15 — 2026-12-09
+
+This section supersedes the pending status in the earlier harness and CI notes above.
+
+- Run #15: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48209304609
+- Job `147981154271`: `completed / success`; all job steps completed successfully.
+- The log confirms `:compileDebugJavaWithJavac`, `:dexBuilderDebug`, AAR inspection, manifest inspection, and `inspectLiteRtLmApi`; final Gradle output: `BUILD SUCCESSFUL in 36s`.
+- Pinned artifact: `com.google.ai.edge.litertlm:litertlm-android:0.20.1`; AAR size 10,069,733 bytes.
+- Packaged AAR manifest explicitly declares `minSdkVersion=24`; JARVIS minSdk 29 is above this library floor.
+- Native payload contains `jni/arm64-v8a/liblitertlm_jni.so` and `jni/x86_64/liblitertlm_jni.so`.
+
+### Public Java/JVM API evidence from the exact AAR
+
+The JDK 25 `javap -public -s` output confirms these public signatures in the pinned artifact:
+
+- `Engine(EngineConfig)`, `initialize()`, `isInitialized()`, `createConversation(ConversationConfig)`, and `close()`.
+- `EngineConfig` has public Java-visible constructors, including shorter overloads ending with `String`, `Backend`, and nullable boxed parameters.
+- `Conversation` exposes synchronous `sendMessage(String)` and overloads, plus callback-based `sendMessageAsync(String, MessageCallback)` and overloads.
+- The callback interface is Java-visible with `onMessage(Message)`, `onDone()`, and `onError(Throwable)`.
+- Conversation exposes `close()` and `cancelProcess()`.
+- Flow-returning overloads also exist, but a Java adapter can avoid those and use the callback overload.
+
+**Interpretation:** a Java source file can compile against the pinned AAR, and the inspected public surface contains a callback-based Java-callable route. This resolves the earlier uncertainty about whether a Java-first adapter is feasible at the compile/API-surface level. It does not establish a complete production adapter or runtime success.
+
+### Updated decision
+
+| Check | Result |
+|---|---|
+| Exact AAR dependency resolution | PASS in isolated harness |
+| AAR manifest minSdk inspection | PASS — 24 |
+| ARM64 JNI presence | PASS |
+| Java compile against pinned AAR | PASS |
+| Android DEX build task for isolated harness | PASS |
+| Public Engine / Conversation / callback signatures | PASS |
+| Engine initialization without model weights | NOT TESTED |
+| Model inference / streaming behavior on device | NOT TESTED |
+| Android 10 physical handset compatibility | NOT TESTED |
+| RAM, latency, thermal, lifecycle and unload behavior | NOT TESTED |
+
+### Next safe step
+
+Keep the dependency isolated. The next increment may be a compile-only Java adapter contract test that exercises the public type signatures and callback wiring without initializing Engine, loading weights, packaging an APK, or changing the main app. Any runtime test must remain separately gated and must not add the dependency to `:app` or `:local` without a new review and explicit approval.
+
+### Explicit non-actions
+
+No model weights were downloaded; no Engine was initialized; no inference was run; no APK was assembled, packaged, installed, or released; no physical device or emulator test was performed. No root app, `:local`, Reminder, To-do, Routine, Memory, Smart Vault, Accessibility, or existing MediaPipe component was changed. No merge or production deployment was performed.
