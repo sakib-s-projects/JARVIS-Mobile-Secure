@@ -4,9 +4,14 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import org.json.JSONObject;
-import org.junit.Test;\nimport org.junit.runner.RunWith;\nimport org.robolectric.RobolectricTestRunner;\nimport org.robolectric.annotation.Config;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
-@RunWith(RobolectricTestRunner.class)\n@Config(sdk = 29)\npublic final class ActionConfirmationPreviewTest {
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 29)
+public final class ActionConfirmationPreviewTest {
     @Test public void showsEveryParameterIncludingMessageBodyAndTarget() throws Exception {
         AssistantReply.Action action = new AssistantReply.Action("SMS",
                 new JSONObject().put("body", "Site update: pour complete")
