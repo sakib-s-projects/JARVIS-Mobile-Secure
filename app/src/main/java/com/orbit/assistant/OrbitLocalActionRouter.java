@@ -78,19 +78,19 @@ public final class OrbitLocalActionRouter {
 
     /** Bengali question/discussion openings must not be mistaken for phone commands. */
     private static final Pattern BENGALI_NOT_AN_INSTRUCTION = Pattern.compile(
-            "^(?:কেন|কিভাবে|কীভাবে|কী|কি|কোন|কখন|কার|কাকে|কোথায়|কোথায়)(?:\\\\s|$)");
+            "^(?:কেন|কিভাবে|কীভাবে|কী|কি|কোন|কখন|কার|কাকে|কোথায়|কোথায়)(?:\\s|$)");
 
     /** Bengali device-action subjects for the same optional local action model. */
     private static final Pattern BENGALI_ACTIONABLE_SUBJECT = Pattern.compile(
-            "(?<![\\\\p{L}\\\\p{N}\\\\p{M}_])(?:টর্চ|ফ্ল্যাশলাইট|ফ্ল্যাশ|"
+            "(?<![\\p{L}\\p{N}\\p{M}_])(?:টর্চ|ফ্ল্যাশলাইট|ফ্ল্যাশ|"
                     + "ব্রাইটনেস|উজ্জ্বলতা|স্ক্রিন|ডিসপ্লে|আলো|ভলিউম|শব্দ|আওয়াজ|আওয়াজ|সাউন্ড|"
-                    + "বিরক্ত\\\\s+করো\\\\s+না|ডু\\\\s+নট\\\\s+ডিস্টার্ব|ডিএনডি|"
+                    + "বিরক্ত\\s+করো\\s+না|ডু\\s+নট\\s+ডিস্টার্ব|ডিএনডি|"
                     + "নোটিফিকেশন|ফোকাস|রিংটোন|রিং|সাইলেন্ট|নীরব|ভাইব্রেট|গান|মিউজিক|প্লে|পজ|"
                     + "পডকাস্ট|টাইমার|সেকেন্ড|মিনিট|ঘণ্টা|ঘন্টা|অ্যালার্ম|এলার্ম|জাগাও|"
-                    + "সেটিংস|খোলো|চালু\\\\s+করো|ওপেন\\\\s+করো|অ্যাপ|"
-                    + "ওয়াই-?ফাই|ওয়াই-?ফাই|ইন্টারনেট|মোবাইল\\\\s+ডাটা|মোবাইল\\\\s+ডেটা|ব্লুটুথ)"
+                    + "সেটিংস|খোলো|চালু\\s+করো|ওপেন\\s+করো|অ্যাপ|"
+                    + "ওয়াই-?ফাই|ওয়াই-?ফাই|ইন্টারনেট|মোবাইল\\s+ডাটা|মোবাইল\\s+ডেটা|ব্লুটুথ)"
                     + "(?:টা|টি|এর|কে|তে|ে|গুলো|গুলি)?"
-                    + "(?![\\\\p{L}\\\\p{N}\\\\p{M}_])");
+                    + "(?![\\p{L}\\p{N}\\p{M}_])");
 
     /** Day words {@code SET_ALARM} cannot represent, so an alarm naming one is refused. */
     private static final Pattern ALARM_NAMES_A_DAY = Pattern.compile(
