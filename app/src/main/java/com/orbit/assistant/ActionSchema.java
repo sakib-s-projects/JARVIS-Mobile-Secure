@@ -110,6 +110,23 @@ public final class ActionSchema {
         }
     }
 
+    /** True only for action types this schema deliberately covers. */
+    public static boolean isKnownType(String rawType) {
+        if (rawType == null) return false;
+        switch (rawType.trim().toUpperCase(Locale.US)) {
+            case "OPEN_SETTINGS": case "OPEN_INTERNET_PANEL": case "OPEN_BLUETOOTH_SETTINGS":
+            case "OPEN_APP": case "SET_TIMER": case "SET_ALARM": case "SET_REMINDER":
+            case "CREATE_EVENT": case "ADD_CALENDAR_EVENTS": case "NAVIGATE":
+            case "DIAL": case "DIAL_CONTACT": case "SMS": case "SMS_CONTACT":
+            case "SET_VOLUME": case "SET_BRIGHTNESS": case "SET_DND":
+            case "MEDIA_CONTROL": case "SET_RINGER_MODE": case "WEB_SEARCH":
+            case "OPEN_URL": case "SHARE": case "COPY": case "FLASHLIGHT":
+            case RoutineActionCatalog.IF_CONDITION: case RoutineActionCatalog.EXTENSION_ACTION:
+                return true;
+            default: return false;
+        }
+    }
+
     private static boolean validCalendarEvents(JSONArray events) {
         if (events == null || events.length() == 0
                 || events.length() > CalendarActionExecutor.MAX_EVENTS) return false;
