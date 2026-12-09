@@ -145,7 +145,22 @@ public final class AssistantReply {
             // produce one that skips the question.
             this.requiresConfirmation = confirm
                     || CalendarActionExecutor.alwaysConfirms(this.type)
-                    || EmergencyDialGuard.alwaysConfirms(this.type, this.params);
+                    || EmergencyDialGuard.alwaysConfirms(this.type, this.params)
+                    || requiresExplicitActionPreview(this.type);
+        }
+
+        private static boolean requiresExplicitActionPreview(String type) {
+            if (type == null) return false;
+            switch (type.trim().toUpperCase(java.util.Locale.US)) {
+                case "DIAL":
+                case "DIAL_CONTACT":
+                case "SMS":
+                case "SMS_CONTACT":
+                case "SHARE":
+                    return true;
+                default:
+                    return false;
+            }
         }
     }
 }
