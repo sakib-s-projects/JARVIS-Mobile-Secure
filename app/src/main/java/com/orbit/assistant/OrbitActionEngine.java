@@ -3,6 +3,7 @@ package com.orbit.assistant;
 import android.content.Context;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Foundation for 0.6 chained actions.
@@ -160,7 +161,15 @@ public final class OrbitActionEngine {
         };
 
         if (action.requiresConfirmation && confirmationHandler != null) {
-            confirmationHandler.request(action, executeNow, () -> {
+            // A UI callback may arrive late, be delivered twice, or race with dismissal.
+            // Exactly one decision is allowed to settle this step; in particular, a stale
+            // approval after cancellation must never execute the action.
+            AtomicBoolean decisionMade = new AtomicBoolean(false);
+            Runnable allowOnce = () -> {
+                if (decisionMade.compareAndSet(false, true)) executeNow.run();
+            };
+            Runnable cancelOnce = () -> {
+                if (!decisionMade.compareAndSet(false, true)) return;
                 // Declining approval stops the complete chain. Continuing would allow later
                 // actions from the same untrusted proposal to run after the user rejected it.
                 DeviceActionExecutor.Result cancelled = DeviceActionExecutor.Result.cancelled("Cancelled");
@@ -168,7 +177,13 @@ public final class OrbitActionEngine {
                     listener.onStep(action, cancelled, index, actions.size());
                     listener.onFinished(false, index, actions.size());
                 }
-            });
+            };
+            try {
+                confirmationHandler.request(action, allowOnce, cancelOnce);
+            } catch (RuntimeException confirmationFailure) {
+                // A broken confirmation surface is never permission to execute.
+                cancelOnce.run();
+            }
         } else {
             executeNow.run();
         }
