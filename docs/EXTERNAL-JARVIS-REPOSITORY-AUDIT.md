@@ -108,3 +108,40 @@ The upstream repository's English ASR model should not be copied. A better indep
 ## Explicit non-actions
 
 No external repository source was copied. No sherpa dependency or voice model was added to JARVIS. No model was downloaded. No APK was built or installed. No physical-device test was performed. No existing JARVIS feature was modified. No merge or deployment was made.
+
+
+## Verified comparison against our current experimental JARVIS source
+
+The following source files were fetched from our feature branch during this review. This is a static source comparison, not a new build or device test.
+
+| Capability | Existing JARVIS source evidence | Result |
+|---|---|---|
+| Flashlight / torch | `LocalCommandRouter.java`, `OrbitLocalActionRouter.java`, `LocalActionSchema.java` | Already implemented |
+| Volume | Same local routers and `RoutineActionCatalog.java` | Already implemented |
+| Media play/pause/next/previous | Same local routers and action schema | Already implemented |
+| Timer / alarm | `LocalCommandRouter.java`, `LocalReminderTodoRouter.java`, `RoutineActionCatalog.java` | Already implemented; preserve current reminder/todo integration |
+| Open app / YouTube-style app launch | `LocalCommandRouter.java`, `OrbitLocalActionRouter.java` | Already implemented |
+| Follow-up commands | `LocalCommandRouter.java`, `VoiceInputController.java`, `OrbitActionEngine.java` | Existing recent-action and voice-follow-up paths |
+| User memory / preferences | `MemoryStore.java`, `MemoryCommandRouter.java` | Already implemented |
+| Accessibility app control | `AccessibilityCommandRouter.java`, `JarvisAccessibilityService.java`, `OrbitActionEngine.java` | Existing implementation; no second service |
+| Typed action schema / routine actions | `LocalActionSchema.java`, `RoutineActionCatalog.java`, `OrbitLocalActionRouter.java` | Existing authoritative action catalog |
+| Voice interruption | `VoiceInputController.java` | Stop-speaking and voice follow-up behavior exist |
+| Offline ASR / offline TTS | `VoiceInputController.java` uses Android `SpeechRecognizer` and `TextToSpeech` | Does not prove a guaranteed offline recognizer or an installed offline Bengali voice |
+| Always-on wake word | No sherpa wake-word engine found in the inspected JARVIS voice controller | Not currently adopted; manual mic remains preferred |
+| Dedicated Dynamic Island / task overlay | No direct equivalent was verified in this source comparison | Possible future UI-only enhancement; do not add a duplicate agent/service |
+
+### What this means
+
+The external project's instant-command router, memory model, accessibility agent and follow-up concepts are largely already represented in our source. The genuine gap is not a missing flashlight or timer feature; it is a **reliable Bengali offline voice pipeline** and potentially a clearer task-progress overlay.
+
+Do not copy its FastCommandRouter or MemoryStore into our app. Doing so would create duplicate command and memory systems. Do not replace the current Java/Android voice controller with its Kotlin sherpa stack without a separate compatibility review.
+
+### Candidate Bengali ASR: next isolated benchmark, not integration
+
+The sherpa Bengali streaming Zipformer model is more relevant than the external project's English Kroko model. The upstream model card reports Apache-2.0 and self-reported dataset WER values; the full sherpa model directory is approximately 203 MB extracted. Before it can be recommended for the phone, the isolated benchmark must answer:
+- Does the pinned sherpa Android AAR expose the required Java API and ARM64 JNI for Android API 29?
+- Can the Bengali streaming recognizer load and stay resident within a conservative memory budget on a 4 GB handset?
+- How does it perform on Bengali commands, Bangla-English code-switching, local place/person names, construction-site noise and short commands?
+- Can model delivery be resumable, cancellable, checksum-verified and safely uninstalled without affecting existing JARVIS data?
+
+No model transfer or native runtime execution is part of this documentation update.
