@@ -211,7 +211,15 @@ public final class RoutineActionCatalog {
         String type = action.type.toUpperCase(Locale.US);
         switch (type) {
             case IF_CONDITION: {
-                String mode = RoutineConditionEvaluator.mode(action);
+                String rawMode = p.optString("mode", RoutineConditionEvaluator.MODE_TIME)
+                        .trim().toLowerCase(Locale.US);
+                if (!RoutineConditionEvaluator.MODE_TIME.equals(rawMode) &&
+                        !RoutineConditionEvaluator.MODE_LOCATION.equals(rawMode) &&
+                        !RoutineConditionEvaluator.MODE_TIME_AND_LOCATION.equals(rawMode)) return false;
+                String mode = rawMode;
+                if (p.has("nextSteps") && !isInteger(p.opt("nextSteps"))) return false;
+                if (p.has(RoutineBranch.KEY_ELSE_STEPS) &&
+                        !isInteger(p.opt(RoutineBranch.KEY_ELSE_STEPS))) return false;
                 int next = p.optInt("nextSteps", 1);
                 if (next < 1 || next > 5) return false;
                 // Absent means no ELSE path, which is every condition written before v0.7.5.0.
@@ -219,12 +227,15 @@ public final class RoutineActionCatalog {
                 if (otherwise < 0 || otherwise > RoutineBranch.MAX_BRANCH_STEPS) return false;
                 if (RoutineConditionEvaluator.MODE_TIME.equals(mode) ||
                         RoutineConditionEvaluator.MODE_TIME_AND_LOCATION.equals(mode)) {
+                    if (!isInteger(p.opt("startMinute")) || !isInteger(p.opt("endMinute"))) return false;
                     int start = p.optInt("startMinute", -1);
                     int end = p.optInt("endMinute", -1);
                     if (start < 0 || start > 1439 || end < 0 || end > 1439) return false;
                 }
                 if (RoutineConditionEvaluator.MODE_LOCATION.equals(mode) ||
                         RoutineConditionEvaluator.MODE_TIME_AND_LOCATION.equals(mode)) {
+                    if (!isFiniteNumber(p.opt("latitude")) || !isFiniteNumber(p.opt("longitude")) ||
+                            !isFiniteNumber(p.opt("radiusMeters"))) return false;
                     double lat = p.optDouble("latitude", Double.NaN);
                     double lon = p.optDouble("longitude", Double.NaN);
                     double radius = p.optDouble("radiusMeters", -1d);
@@ -239,11 +250,13 @@ public final class RoutineActionCatalog {
                 return !clean(p.optString("app", p.optString("package", ""))).isEmpty();
             case SET_BRIGHTNESS:
             case SET_VOLUME:
-                return p.has("percent") && p.optInt("percent", -1) >= 0 && p.optInt("percent", 101) <= 100;
+                return isInteger(p.opt("percent")) && p.optInt("percent", -1) >= 0 &&
+                        p.optInt("percent", 101) <= 100;
             case SET_TIMER:
-                return p.optInt("seconds", 0) > 0;
+                return isInteger(p.opt("seconds")) && p.optInt("seconds", 0) > 0;
             case SET_ALARM:
-                return p.optInt("hour", -1) >= 0 && p.optInt("hour", 24) <= 23 &&
+                return isInteger(p.opt("hour")) && isInteger(p.opt("minute")) &&
+                        p.optInt("hour", -1) >= 0 && p.optInt("hour", 24) <= 23 &&
                         p.optInt("minute", -1) >= 0 && p.optInt("minute", 60) <= 59;
             case EXTENSION_ACTION:
                 return hasOnlyExtensionKeys(p) &&
@@ -255,6 +268,20 @@ public final class RoutineActionCatalog {
             default:
                 return true;
         }
+    }
+
+    private static boolean isInteger(Object value) {
+        if (!(value instanceof Number)) return false;
+        double number = ((Number) value).doubleValue();
+        return !Double.isNaN(number) && !Double.isInfinite(number) &&
+                number == Math.rint(number) && number >= Integer.MIN_VALUE &&
+                number <= Integer.MAX_VALUE;
+    }
+
+    private static boolean isFiniteNumber(Object value) {
+        if (!(value instanceof Number)) return false;
+        double number = ((Number) value).doubleValue();
+        return !Double.isNaN(number) && !Double.isInfinite(number);
     }
 
     public static AssistantReply.Action extensionAction(OrbitExtension extension,
