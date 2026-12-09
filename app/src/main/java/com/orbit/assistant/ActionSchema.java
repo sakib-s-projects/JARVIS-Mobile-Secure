@@ -4,6 +4,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.Arrays;
+import java.util.Calendar;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Locale;
@@ -23,7 +24,7 @@ public final class ActionSchema {
         if (action == null || action.type == null || action.params == null) return false;
         String type = action.type.trim().toUpperCase(Locale.US);
         JSONObject p = action.params;
-        if (type.isEmpty() || p.has("continueOnFailure")) return false;
+        if (type.isEmpty() || !action.type.equals(type) || p.has("continueOnFailure")) return false;
         switch (type) {
             case "OPEN_SETTINGS":
             case "OPEN_INTERNET_PANEL":
@@ -41,25 +42,30 @@ public final class ActionSchema {
                         && integer(p, "minute", 0, 59) && stringIfPresent(p, "label", 80);
             case "SET_REMINDER":
                 return only(p, "message", "label", "repeat", "triggerAtMillis",
-                        "year", "month", "day", "hour", "minute", "destination", "reminderId")
+                        "year", "month", "day", "hour", "minute", "destination")
                         && stringIfPresent(p, "message", 500) && stringIfPresent(p, "label", 500)
                         && stringIfPresent(p, "repeat", 20)
-                        && stringIfPresent(p, "destination", 20)
-                        && stringIfPresent(p, "reminderId", 160)
+                        && (!p.has("destination") || "orbit".equals(p.optString("destination"))
+                        || "samsung".equals(p.optString("destination")))
                         && integerIfPresent(p, "triggerAtMillis", 1, Long.MAX_VALUE)
                         && integerIfPresent(p, "year", 2000, 9999)
                         && integerIfPresent(p, "month", 1, 12)
                         && integerIfPresent(p, "day", 1, 31)
                         && integerIfPresent(p, "hour", 0, 23)
                         && integerIfPresent(p, "minute", 0, 59)
-                        && (p.has("triggerAtMillis") || (p.has("year") && p.has("month")
-                        && p.has("day") && p.has("hour") && p.has("minute")));
+                        && ((p.has("triggerAtMillis") && !p.has("year") && !p.has("month")
+                        && !p.has("day") && !p.has("hour") && !p.has("minute"))
+                        || (p.has("year") && p.has("month") && p.has("day")
+                        && p.has("hour") && p.has("minute")
+                        && validDate(p.optInt("year"), p.optInt("month"), p.optInt("day"),
+                        p.optInt("hour"), p.optInt("minute"))));
             case "CREATE_EVENT":
                 return only(p, "title", "description", "beginMillis", "endMillis")
                         && stringIfPresent(p, "title", 240) && stringIfPresent(p, "description", 1000)
                         && integerIfPresent(p, "beginMillis", 0, Long.MAX_VALUE)
                         && integerIfPresent(p, "endMillis", 0, Long.MAX_VALUE)
-                        && (!p.has("endMillis") || p.has("beginMillis"));
+                        && (!p.has("endMillis") || (p.has("beginMillis")
+                        && p.optLong("endMillis") > p.optLong("beginMillis")));
             case "ADD_CALENDAR_EVENTS":
                 return only(p, "events") && p.opt("events") instanceof JSONArray
                         && validCalendarEvents(p.optJSONArray("events"))
@@ -155,7 +161,20 @@ public final class ActionSchema {
      * by isValid(), which remains the untrusted-ingress schema.
      */
     public static boolean isValidForExecution(AssistantReply.Action action) {
-        if (action == null || !RoutineConditionEvaluator.isCondition(action)) return isValid(action);
+        if (action == null) return false;
+        if ("SET_REMINDER".equalsIgnoreCase(action.type) && action.params != null
+                && action.params.has("reminderId")) {
+            try {
+                JSONObject persisted = new JSONObject(action.params.toString());
+                persisted.remove("reminderId");
+                AssistantReply.Action clean = new AssistantReply.Action(
+                        action.type, persisted, action.requiresConfirmation);
+                return isValid(clean) && string(action.params, "reminderId", 160);
+            } catch (Exception invalid) {
+                return false;
+            }
+        }
+        if (!RoutineConditionEvaluator.isCondition(action)) return isValid(action);
         JSONObject p = action.params;
         if (p == null || !p.has("_orbitLockedMatch") || !p.has("_orbitLockedMessage")) {
             return isValid(action);
@@ -169,6 +188,20 @@ public final class ActionSchema {
             persisted.remove("_orbitLockedMessage");
             return RoutineActionCatalog.isValid(
                     new AssistantReply.Action(action.type, persisted, action.requiresConfirmation));
+        } catch (Exception invalid) {
+            return false;
+        }
+    }
+
+    private static boolean validDate(int year, int month, int day, int hour, int minute) {
+        try {
+            Calendar c = Calendar.getInstance();
+            c.setLenient(false);
+            c.clear();
+            c.set(year, month - 1, day, hour, minute, 0);
+            c.set(Calendar.MILLISECOND, 0);
+            c.getTimeInMillis();
+            return true;
         } catch (Exception invalid) {
             return false;
         }
