@@ -1,5 +1,6 @@
 package com.orbit.assistant;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -9,6 +10,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.RuntimeEnvironment;
 
 /** Shared main-action schema regressions; restricted Local and Routine catalogs stay independent. */
 @RunWith(RobolectricTestRunner.class)
@@ -77,6 +79,22 @@ public final class ActionSchemaTest {
         JSONObject malformed = new JSONObject().put("text", "Plan")
                 .put("actions", new JSONArray().put(valid).put("not-an-action"));
         assertTrue(AssistantReply.fromJson(malformed).actions.isEmpty());
+    }
+
+    @Test public void sensitiveActionsAlwaysRequireConfirmationAndDirectExecutorCannotBypass() throws Exception {
+        AssistantReply.Action sms = action("SMS",
+                new JSONObject().put("number", "+8801712345678").put("body", "Meet at site"));
+        AssistantReply.Action dial = action("DIAL",
+                new JSONObject().put("number", "+8801712345678"));
+        AssistantReply.Action share = action("SHARE", new JSONObject().put("text", "private note"));
+        assertTrue(sms.requiresConfirmation);
+        assertTrue(dial.requiresConfirmation);
+        assertTrue(share.requiresConfirmation);
+
+        DeviceActionExecutor.Result direct = DeviceActionExecutor.executeDetailed(
+                RuntimeEnvironment.getApplication(), sms);
+        assertEquals(DeviceActionExecutor.STATUS_CANCELLED, direct.status);
+        assertFalse("a direct executor call must not open the SMS composer", direct.success);
     }
 
     @Test public void routineActionsStillUseTheirRestrictedCatalog() throws Exception {
