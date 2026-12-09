@@ -1307,6 +1307,31 @@ public class ChatActivity extends Activity {
         animateNewestOnRender = true;
         render();
 
+        // Explicit, unambiguous reminder commands are handled locally before any provider call.
+        // Attachments and quoted-message turns remain ordinary AI requests.
+        if (!hasAttachment && user.quote == null && requestContext.trim().isEmpty()) {
+            ReminderCommandParser.Parsed reminder =
+                    ReminderCommandParser.parse(q, System.currentTimeMillis());
+            if (reminder != null) {
+                ReminderStore.Item item = ReminderStore.create(reminder.message, reminder.triggerAt);
+                ReminderScheduler.ScheduleResult scheduled = ReminderScheduler.schedule(this, item);
+                String when = java.text.DateFormat.getDateTimeInstance(
+                        java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+                        .format(new java.util.Date(reminder.triggerAt));
+                String answer = scheduled.scheduled
+                        ? "রিমাইন্ডার সেট করা হয়েছে: " + reminder.message + " — " + when
+                                + (scheduled.exact ? " (নির্দিষ্ট সময়ে)" : " (আনুমানিক সময়ে)")
+                        : "রিমাইন্ডার সেট করা যায়নি: " + scheduled.message;
+                history.add(new AssistantClient.History("assistant", answer));
+                ConversationStore.save(this, conversationId, history);
+                animateNewestOnRender = true;
+                render();
+                updateComposerAction();
+                scrollBottom();
+                return;
+            }
+        }
+
         OrbitRequestManager.Listener listener = createRequestListener(voiceRequest);
         String requestId = OrbitRequestManager.enqueue(this, conversationId, q,
                 requestContext, requestImages, voiceRequest, false, selection,

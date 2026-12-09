@@ -224,6 +224,20 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
         introLp.setMargins(UiKit.dp(this, 2), UiKit.dp(this, 18), UiKit.dp(this, 2), UiKit.dp(this, 10));
         page.addView(intro, introLp);
 
+        // This status is shown only when a signed, allowlisted config explicitly enables it.
+        if (MobileRemoteConfig.getBoolean(this, "remoteConfigStatusVisible", false)) {
+            TextView remoteConfigStatus = UiKit.text(this,
+                    MobileRemoteConfig.getStatusSummary(this), 12, UiKit.MUTED, false);
+            remoteConfigStatus.setPadding(UiKit.dp(this, 12), UiKit.dp(this, 10),
+                    UiKit.dp(this, 12), UiKit.dp(this, 10));
+            remoteConfigStatus.setBackground(UiKit.outlined(UiKit.SURFACE_2,
+                    UiKit.withAlpha(UiKit.accent(this), 42), 12, this));
+            LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            statusLp.setMargins(0, 0, 0, UiKit.dp(this, 12));
+            page.addView(remoteConfigStatus, statusLp);
+        }
+
         page.addView(buildSearchField(), searchFieldLp());
         searchResults = new LinearLayout(this);
         searchResults.setOrientation(LinearLayout.VERTICAL);
@@ -769,6 +783,13 @@ public class SettingsActivity extends Activity implements UiKit.AppearanceListen
                 ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 48));
         manageMemoryLp.setMargins(0, UiKit.dp(this, 9), 0, 0);
         personalDataCard.addView(target(SettingsSearchIndex.KEY_MEMORY, manageMemory), manageMemoryLp);
+
+        Button manageTasks = secondaryButton("Manage To-do tasks");
+        manageTasks.setOnClickListener(v -> startActivity(new Intent(this, TodoActivity.class)));
+        LinearLayout.LayoutParams manageTasksLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 48));
+        manageTasksLp.setMargins(0, UiKit.dp(this, 9), 0, 0);
+        personalDataCard.addView(manageTasks, manageTasksLp);
 
         Button manageApps = secondaryButton("Manage app profiles");
         manageApps.setOnClickListener(v -> startActivity(new Intent(this, AppsActivity.class)));
