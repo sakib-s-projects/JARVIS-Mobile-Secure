@@ -10,3 +10,5 @@ This standalone Android application build is intentionally outside the root Grad
 - No APK assemble/package/install task is invoked.
 
 A successful compile/DEX task would prove build-time compatibility only. It would not prove runtime initialization, model execution, Android 10 device compatibility, Bengali quality, memory, thermal behavior, or safety.
+
+- `LiteRtLmJavaCallbackContract.java` is a compile-only contract for the exact Java lifecycle/callback path: construct an Engine from supplied config, create a Conversation, call `sendMessageAsync(String, MessageCallback)`, type-check all three callback methods, and close/cancel resources. The method is never invoked by CI; no native initialization, model load, or inference occurs.
