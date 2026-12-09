@@ -211,6 +211,10 @@ public final class RoutineActionCatalog {
         String type = action.type.toUpperCase(Locale.US);
         switch (type) {
             case IF_CONDITION: {
+                if (!hasOnlyKeys(p, "mode", "startMinute", "endMinute", "latitude",
+                        "longitude", "radiusMeters", "locationName", "nextSteps",
+                        RoutineBranch.KEY_ELSE_STEPS)) return false;
+                if (p.has("locationName") && !boundedString(p.opt("locationName"), 80)) return false;
                 String rawMode = p.optString("mode", RoutineConditionEvaluator.MODE_TIME)
                         .trim().toLowerCase(Locale.US);
                 if (!RoutineConditionEvaluator.MODE_TIME.equals(rawMode) &&
@@ -246,8 +250,20 @@ public final class RoutineActionCatalog {
                 }
                 return true;
             }
-            case OPEN_APP:
-                return !clean(p.optString("app", p.optString("package", ""))).isEmpty();
+            case OPEN_APP: {
+                if (!hasOnlyKeys(p, "app", "package")) return false;
+                Object app = p.has("app") ? p.opt("app") : p.opt("package");
+                return boundedString(app, 100) && !clean((String) app).isEmpty();
+            }
+            case SET_DND:
+                return hasOnlyKeys(p, "enabled") && p.has("enabled") &&
+                        p.opt("enabled") instanceof Boolean;
+            case FLASHLIGHT:
+                return hasOnlyKeys(p, "on") && p.has("on") && p.opt("on") instanceof Boolean;
+            case OPEN_SETTINGS:
+            case OPEN_INTERNET_PANEL:
+            case OPEN_BLUETOOTH_SETTINGS:
+                return p.length() == 0;
             case SET_BRIGHTNESS:
             case SET_VOLUME:
                 return isInteger(p.opt("percent")) && p.optInt("percent", -1) >= 0 &&
@@ -266,8 +282,23 @@ public final class RoutineActionCatalog {
                         clean(p.optString("actionName", "")).length() <= 60 &&
                         validStoredActionParameters(p.optJSONObject("actionParameters"));
             default:
-                return true;
+                return false;
         }
+    }
+
+    private static boolean hasOnlyKeys(JSONObject params, String... allowed) {
+        java.util.Set<String> keys = new java.util.HashSet<>(java.util.Arrays.asList(allowed));
+        Iterator<String> iterator = params.keys();
+        while (iterator.hasNext()) {
+            String key = iterator.next();
+            if (key == null || !keys.contains(key)) return false;
+        }
+        return true;
+    }
+
+    private static boolean boundedString(Object value, int maxLength) {
+        return value instanceof String && !((String) value).trim().isEmpty() &&
+                ((String) value).length() <= maxLength;
     }
 
     private static boolean isInteger(Object value) {
