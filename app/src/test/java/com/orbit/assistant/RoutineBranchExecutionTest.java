@@ -350,6 +350,42 @@ public final class RoutineBranchExecutionTest {
         assertTrue(finished);
     }
 
+    @Test public void pendingApprovalUsesFrozenPlanAndDetachedPreview() {
+        AssistantReply.Action protectedTimer = new AssistantReply.Action(
+                RoutineActionCatalog.SET_TIMER, timer(11).params, true);
+        List<AssistantReply.Action> submitted = chain(protectedTimer, timer(90));
+
+        OrbitActionEngine.execute(context, submitted,
+                (preview, onAllow, onCancel) -> {
+                    try {
+                        // The confirmation surface only owns a display copy. Mutating it must not
+                        // alter the action that the user is approving.
+                        preview.params.put("seconds", 999);
+                    } catch (Exception e) {
+                        throw new AssertionError(e);
+                    }
+                    // The caller may still hold its original list while approval is pending.
+                    submitted.set(1, timer(888));
+                    onAllow.run();
+                },
+                new OrbitActionEngine.Listener() {
+                    @Override public void onStep(AssistantReply.Action action,
+                                                 DeviceActionExecutor.Result result, int index, int total) {
+                        messages.add(index + ":" + (result == null ? "" : result.message));
+                    }
+                    @Override public void onFinished(boolean all, int completed, int total) {
+                        completedAll = all;
+                        finished = true;
+                        completedSteps = completed;
+                    }
+                });
+
+        assertEquals("approval must execute the exact frozen parameters and following step",
+                java.util.Arrays.asList(11, 90), drainStartedActivities());
+        assertTrue(completedAll);
+        assertTrue(finished);
+    }
+
     @Test public void lateApprovalAfterCancellationCannotExecute() {
         AssistantReply.Action protectedTimer = new AssistantReply.Action(
                 RoutineActionCatalog.SET_TIMER, timer(11).params, true);
