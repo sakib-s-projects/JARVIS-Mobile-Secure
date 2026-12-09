@@ -6,8 +6,13 @@ import static org.junit.Assert.assertTrue;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
 /** Regression coverage for Calendar time fields that the parser must not silently discard. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = {29, 35})
 public final class ActionSchemaCalendarTimePairTest {
     private AssistantReply.Action calendar(JSONObject event) throws Exception {
         return new AssistantReply.Action("ADD_CALENDAR_EVENTS",
