@@ -141,6 +141,30 @@ public final class RoutineBranchExecutionTest {
         assertTrue(completedAll);
     }
 
+    @Test public void missingConfirmationHandlerBlocksAReachableProtectedStep() {
+        AssistantReply.Action protectedTimer = new AssistantReply.Action(
+                RoutineActionCatalog.SET_TIMER, timer(11).params, true);
+        List<Integer> ran = run(chain(
+                lockedCondition(true, 1, 0), protectedTimer, timer(90)));
+
+        assertTrue("a protected action must not run without a confirmation UI", ran.isEmpty());
+        assertTrue(finished);
+        assertFalse(completedAll);
+        assertTrue("the blocked step must explain why it did not run",
+                messageAt(1).contains("Confirmation unavailable"));
+    }
+
+    @Test public void missingConfirmationHandlerDoesNotBlockAnUntakenProtectedBranch() {
+        AssistantReply.Action protectedTimer = new AssistantReply.Action(
+                RoutineActionCatalog.SET_TIMER, timer(11).params, true);
+        List<Integer> ran = run(chain(
+                lockedCondition(false, 1, 1), protectedTimer, timer(22), timer(90)));
+
+        assertEquals("only the selected ELSE path and following steps may run",
+                java.util.Arrays.asList(22, 90), ran);
+        assertTrue(completedAll);
+    }
+
     @Test public void aFalseConditionRunsOnlyTheElsePath() {
         List<Integer> ran = run(chain(
                 lockedCondition(false, 2, 1), timer(11), timer(12), timer(21)));
