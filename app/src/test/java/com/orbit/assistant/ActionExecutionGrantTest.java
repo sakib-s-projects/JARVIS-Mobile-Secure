@@ -6,7 +6,12 @@ import static org.junit.Assert.assertTrue;
 
 import org.json.JSONObject;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = {29, 35})
 public final class ActionExecutionGrantTest {
     @Test public void grantIsOneShotAndBoundToExactActionParameters() throws Exception {
         AssistantReply.Action approved = new AssistantReply.Action("SMS",
