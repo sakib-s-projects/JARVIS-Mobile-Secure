@@ -12,3 +12,10 @@ This standalone Android application build is intentionally outside the root Grad
 A successful compile/DEX task would prove build-time compatibility only. It would not prove runtime initialization, model execution, Android 10 device compatibility, Bengali quality, memory, thermal behavior, or safety.
 
 - `LiteRtLmJavaCallbackContract.java` is a compile-only contract for the exact Java lifecycle/callback path: construct an Engine from supplied config, create a Conversation, call `sendMessageAsync(String, MessageCallback)`, type-check all three callback methods, and close/cancel resources. The method is never invoked by CI; no native initialization, model load, or inference occurs.
+
+
+## Verified callback compile-contract run
+
+- GitHub Actions Run #16: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48209878618 (job `147983076805`), successful on commit `d7c4d1d41f5c6b6b8280027562d6090e3b8ced88`.
+- The Java callback contract compiled and the isolated Android DEX task completed; Gradle reported `BUILD SUCCESSFUL in 37s`.
+- Compile/DEX only: the method was not invoked, and no Engine initialization, model loading, inference, APK packaging, installation, or device test occurred.
