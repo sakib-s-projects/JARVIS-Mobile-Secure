@@ -122,6 +122,11 @@ public final class DeviceActionExecutor {
 
     public static Result executeDetailed(Context c, AssistantReply.Action action) {
         if (action == null) return Result.failed("No action to execute");
+        // The executor is also called by a few explicit recovery controls outside the engine.
+        // Keep the same structural boundary there; never rely on the caller to have validated.
+        if (!ActionSchema.isValid(action)) {
+            return Result.failed("Action rejected · invalid or unsupported parameters");
+        }
         try {
             JSONObject p = action.params == null ? new JSONObject() : action.params;
             Result result;
