@@ -406,7 +406,7 @@ public final class CalendarFirstUseTest {
         CalendarTargetResolver.choose(context,
                 CalendarTargetResolver.state(context).writable.get(0));
 
-        DeviceActionExecutor.executeDetailed(context, action);
+        executeConfirmed(action);
         DeviceActionExecutor.Result again = executeConfirmed(action);
 
         assertEquals(12, provider.eventsIn(1L).size());
@@ -423,7 +423,7 @@ public final class CalendarFirstUseTest {
 
         CalendarTargetResolver.choose(context,
                 CalendarTargetResolver.state(context).writable.get(0));
-        DeviceActionExecutor.executeDetailed(context, action);
+        executeConfirmed(action);
         assertEquals(12, provider.eventsIn(1L).size());
 
         CalendarTargetResolver.choose(context,
