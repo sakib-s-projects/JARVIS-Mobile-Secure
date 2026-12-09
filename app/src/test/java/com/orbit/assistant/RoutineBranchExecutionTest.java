@@ -319,7 +319,7 @@ public final class RoutineBranchExecutionTest {
         assertFalse("a declined chain is not a completed chain", completedAll);
         assertTrue(finished);
         assertEquals(1, completedSteps);
-        assertTrue(messageAt(1).contains("remaining actions not run"));
+        assertEquals("Cancelled", messageAt(1));
     }
 
     // ---- degenerate shapes -----------------------------------------------------------------------
