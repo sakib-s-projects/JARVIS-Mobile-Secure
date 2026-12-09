@@ -43,7 +43,7 @@ jobs:
 
       - name: Resolve dependencies, inspect AAR, compile and DEX only
         run: |
-          gradle -p tools/litertlm-smoke --no-daemon clean compileDebugJavaWithJavac dexBuilderDebug inspectLiteRtLmAar dependencies --configuration debugCompileClasspath
+          gradle -p tools/litertlm-smoke --no-daemon clean compileDebugJavaWithJavac dexBuilderDebug inspectLiteRtLmAar inspectLiteRtLmApi dependencies --configuration debugCompileClasspath
 
       - name: Upload Gradle dependency report
         if: always()
