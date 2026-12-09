@@ -4346,11 +4346,23 @@ public class OrbitSession extends VoiceInteractionSession {
     private void retryCalendarCard(LinearLayout card, AssistantReply.Action action,
                                    ActionResultStore.Entry entry) {
         Context c = getContext();
-        DeviceActionExecutor.Result result = DeviceActionExecutor.executeDetailed(c, action);
-        ActionResultStore.Entry updated = entry == null ? null
-                : ActionResultStore.replace(c, conversationId, entry.id, action, result);
-        renderActionCard(card, action, result, updated == null ? entry : updated);
-        scrollBottom();
+        // A persisted result card is not reusable approval. Reconfirm the exact batch and route
+        // the retry through the shared engine so the executor receives a fresh one-shot grant.
+        OrbitActionEngine.execute(c, java.util.Collections.singletonList(action),
+                (candidate, onAllow, onCancel) -> showActionConfirmation(candidate, onAllow, onCancel),
+                new OrbitActionEngine.Listener() {
+                    @Override public void onStep(AssistantReply.Action completed,
+                                                 DeviceActionExecutor.Result result,
+                                                 int index, int total) {
+                        ActionResultStore.Entry updated = entry == null ? null
+                                : ActionResultStore.replace(c, conversationId, entry.id,
+                                        completed, result);
+                        renderActionCard(card, completed, result, updated == null ? entry : updated);
+                    }
+                    @Override public void onFinished(boolean all, int completed, int total) {
+                        scrollBottom();
+                    }
+                });
     }
 
     private static boolean isFlashlightAction(AssistantReply.Action action) {
