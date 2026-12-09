@@ -94,3 +94,23 @@ The harness and pinned dependency declaration have been added only under tools/l
 - Workflow corrected in commit `98f77cc20119e64d54af9664f4bd852884cecf59` to use the runner's preinstalled SDK, accept licenses, and install only Android 36 platform/build-tools.
 - Harness README added in `tools/litertlm-smoke/README.md`.
 - The failure was CI environment setup only. Dependency resolution, AAR manifest/transitive/ABI inspection, and Java compilation remain unverified. A corrected run has not yet appeared; no PASS is claimed.
+
+
+## Verified CI update — 2026-12-09
+
+The earlier statements above that the smoke run was pending are superseded by the verified result below.
+
+- Successful run #10: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48208407652
+- The job log contains `compileDebugJavaWithJavac`, `dexBuilderDebug`, and `BUILD SUCCESSFUL`.
+- Resolved AAR: `litertlm-android-0.20.1.aar`, 10,069,733 bytes.
+- Native libraries present: `jni/arm64-v8a/liblitertlm_jni.so` and `jni/x86_64/liblitertlm_jni.so`.
+- This proves the isolated harness's Java compile and Android DEX build tasks completed. It does not prove Engine initialization, inference, Android 10 runtime behavior, or target-phone resource use.
+- No APK assemble/package/install task or physical-device test was performed.
+
+## Next inspection increment
+
+A further isolated CI-only inspection has now been added:
+- `inspectLiteRtLmApi` prints the AAR's packaged Android manifest and uses JDK 25 `javap` to inspect public signatures for Engine, EngineConfig, Conversation, Message, and MessageCallback directly from the pinned AAR's `classes.jar`.
+- The smoke workflow now invokes that task in addition to the existing compile/DEX/AAR checks.
+- These new checks are **PENDING** until a new GitHub Actions run completes and its logs are inspected.
+- This remains outside the root Gradle project; no JARVIS app or Local module dependency has been changed.
