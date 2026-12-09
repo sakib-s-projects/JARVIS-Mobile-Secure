@@ -135,8 +135,8 @@ public final class DeviceActionExecutor {
         // Protected DIAL actions have their own number-bound, one-shot EmergencyDialGuard grant.
         // Do not replace that narrower guard with the generic action grant.
         boolean protectedDial = EmergencyDialGuard.isProtectedDialAction(action);
-        if (action.requiresConfirmation && !protectedDial
-                && (approval == null || !approval.consumeFor(action))) {
+        if (ActionSchema.isKnownType(action.type) && action.requiresConfirmation
+                && !protectedDial && (approval == null || !approval.consumeFor(action))) {
             return Result.cancelled("Confirmation required · action not run").withContinuation(false);
         }
         try {
