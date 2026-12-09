@@ -188,3 +188,14 @@ Non-action হিসেবে থাকতে হবে:
 - Run #30 (`48246625832`, SHA `fa8c68f1b12b2bfbe2ac0562235a9396bea429c1`) was still in progress at last check; its unit-test step had not completed. It does not include the cancellation fix.
 - Run #31 (`48247280164`, SHA `83b56e6016921e7540928331f1ea3e367faaecae`) was cancelled after the follow-up test commit superseded it; it is not test evidence.
 - Current branch HEAD: `bed97612f2fb65611416595249feb4bc51cf543f`. A complete native test + compile run for this HEAD is still required. No APK build, merge, deployment, or device test was performed.
+
+
+## 12. Confirmation preview completeness (2026-12-09)
+
+- Static review found the main ChatActivity confirmation dialog showed only the action type, hiding target values and message bodies. The VoiceInteractionSession dialog showed a short action title but could also omit parameters.
+- Added display-only `ActionConfirmationPreview`: renders every action parameter in stable key order without silently clipping values. It does not mutate or authorize actions.
+- Both ChatActivity and OrbitSession now show parameter details in their confirmation UI; Calendar's existing specialized preview remains unchanged.
+- Added `ActionConfirmationPreviewTest`: checks SMS target + body, deterministic ordering, full long value display, and explicit empty-parameter text.
+- Commits: helper `4563701bfe2993557be73b0f768cc75582e80b52`; tests `9533d24bea192b4a984256bcae5e5a0e8fe84d73`; ChatActivity `0f1aa5538b45b8c4832776ab975820c046d568e4`; OrbitSession `3da0dc6df0aed39b0f9bf8e2e6a7349f0c5df182`.
+- CI runs #32 (`48247284781`), #33 (`48247516147`), #34 (`48247522874`), and #35 (`48247542986`) are not yet evidence for the final branch HEAD; #33 and #34 were cancelled as newer commits superseded them, #32 remained in progress at last poll, and #35 was pending on an earlier SHA.
+- Current branch HEAD is `3da0dc6df0aed39b0f9bf8e2e6a7349f0c5df182`. A complete CI run against this exact HEAD is required before these changes can be marked verified.
