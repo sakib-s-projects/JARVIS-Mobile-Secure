@@ -90,7 +90,7 @@ public final class OrbitLocalActionRouter {
                     + "সেটিংস|খোলো|চালু\\\\s+করো|ওপেন\\\\s+করো|অ্যাপ|"
                     + "ওয়াই-?ফাই|ওয়াই-?ফাই|ইন্টারনেট|মোবাইল\\\\s+ডাটা|মোবাইল\\\\s+ডেটা|ব্লুটুথ)"
                     + "(?:টা|টি|এর|কে|তে|ে|গুলো|গুলি)?"
-                    + "(?![\\\\p{L}\\\\p{N}\\\\p{M}_)");
+                    + "(?![\\\\p{L}\\\\p{N}\\\\p{M}_])");
 
     /** Day words {@code SET_ALARM} cannot represent, so an alarm naming one is refused. */
     private static final Pattern ALARM_NAMES_A_DAY = Pattern.compile(
