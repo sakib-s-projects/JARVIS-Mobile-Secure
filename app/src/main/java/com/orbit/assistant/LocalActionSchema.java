@@ -372,23 +372,39 @@ public final class LocalActionSchema {
     private static final java.util.Map<String, java.util.regex.Pattern> EVIDENCE;
     static {
         java.util.Map<String, java.util.regex.Pattern> m = new java.util.HashMap<>();
-        m.put("FLASHLIGHT", evidence("flashlight|torch|light"));
-        m.put("SET_BRIGHTNESS", evidence("bright\\w*|dim\\w*|screen|display"));
-        m.put("SET_VOLUME", evidence("volume|loud\\w*|quiet\\w*|sound|mute"));
-        m.put("SET_DND", evidence("do not disturb|dnd|disturb|focus|notifications?"));
-        m.put("SET_RINGER_MODE", evidence("ringer|ring|silent|silence|vibrat\\w*"));
-        m.put("MEDIA_CONTROL", evidence("music|song|track|play\\w*|pause|resume|skip|podcast|next|previous"));
-        m.put("SET_TIMER", evidence("timer|countdown|seconds?|minutes?|hours?"));
-        m.put("SET_ALARM", evidence("alarm|wake"));
-        m.put("OPEN_APP", evidence("open|launch|start|pull up|bring up|fire up|go to"));
-        m.put("OPEN_SETTINGS", evidence("settings?"));
-        m.put("OPEN_INTERNET_PANEL", evidence("wi-?fi|internet|mobile data|network"));
-        m.put("OPEN_BLUETOOTH_SETTINGS", evidence("bluetooth"));
+        // A multi-action plan is accepted only when every step has evidence in the user's words.
+        // Keep this evidence gate bilingual so Bengali requests receive the same protection.
+        m.put("FLASHLIGHT", evidence("flashlight|torch|light", "টর্চ|ফ্ল্যাশলাইট|ফ্ল্যাশ"));
+        m.put("SET_BRIGHTNESS", evidence("bright\\w*|dim\\w*|screen|display",
+                "ব্রাইটনেস|উজ্জ্বলতা|স্ক্রিন|ডিসপ্লে|আলো"));
+        m.put("SET_VOLUME", evidence("volume|loud\\w*|quiet\\w*|sound|mute",
+                "ভলিউম|শব্দ|আওয়াজ|আওয়াজ|সাউন্ড"));
+        m.put("SET_DND", evidence("do not disturb|dnd|disturb|focus|notifications?",
+                "বিরক্ত\\s+করো\\s+না|ডু\\s+নট\\s+ডিস্টার্ব|ডিএনডি|নোটিফিকেশন|ফোকাস"));
+        m.put("SET_RINGER_MODE", evidence("ringer|ring|silent|silence|vibrat\\w*",
+                "রিংটোন|রিং|সাইলেন্ট|নীরব|ভাইব্রেট"));
+        m.put("MEDIA_CONTROL", evidence("music|song|track|play\\w*|pause|resume|skip|podcast|next|previous",
+                "গান|মিউজিক|প্লে|পজ|পডকাস্ট|পরের\\s+গান|আগের\\s+গান"));
+        m.put("SET_TIMER", evidence("timer|countdown|seconds?|minutes?|hours?",
+                "টাইমার|সেকেন্ড|মিনিট|ঘণ্টা|ঘন্টা"));
+        m.put("SET_ALARM", evidence("alarm|wake",
+                "অ্যালার্ম|এলার্ম|জাগাও|ঘুম\\s+থেকে\\s+ওঠাও"));
+        m.put("OPEN_APP", evidence("open|launch|start|pull up|bring up|fire up|go to",
+                "খোলো|চালু\\s+করো|ওপেন\\s+করো|অ্যাপ"));
+        m.put("OPEN_SETTINGS", evidence("settings?", "সেটিংস"));
+        m.put("OPEN_INTERNET_PANEL", evidence("wi-?fi|internet|mobile data|network",
+                "ওয়াই-?ফাই|ওয়াই-?ফাই|ইন্টারনেট|মোবাইল\\s+ডাটা|মোবাইল\\s+ডেটা"));
+        m.put("OPEN_BLUETOOTH_SETTINGS", evidence("bluetooth", "ব্লুটুথ"));
         EVIDENCE = Collections.unmodifiableMap(m);
     }
 
-    private static java.util.regex.Pattern evidence(String words) {
-        return java.util.regex.Pattern.compile("\\b(?:" + words + ")\\b");
+    private static java.util.regex.Pattern evidence(String englishWords, String banglaWords) {
+        String english = "(?<![\\p{L}\\p{N}_])(?:" + englishWords
+                + ")(?![\\p{L}\\p{N}_])";
+        // Bengali suffixes are common in spoken commands ("ভলিউমটা", "স্ক্রিনের").
+        String bangla = "(?<![\\p{L}\\p{N}\\p{M}_])(?:" + banglaWords
+                + ")(?:টা|টি|এর|ে|কে|তে|গুলো|গুলি)?(?![\\p{L}\\p{N}\\p{M}_])";
+        return java.util.regex.Pattern.compile("(?iu)(?:" + english + "|" + bangla + ")");
     }
 
     static boolean mentions(String userText, String type) {
