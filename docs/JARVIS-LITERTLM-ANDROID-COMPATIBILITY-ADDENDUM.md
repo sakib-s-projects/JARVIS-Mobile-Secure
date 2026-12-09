@@ -180,4 +180,7 @@ No model weights were downloaded; no Engine was initialized; no inference was ru
 - Added `tools/litertlm-smoke/src/main/java/com/jarvis/smoke/litertlm/LiteRtLmJavaCallbackContract.java`.
 - The compile-only method type-checks the Java-facing Engine constructor, Conversation creation, `sendMessageAsync(String, MessageCallback)`, callback methods `onMessage` / `onDone` / `onError`, cancellation, and resource close calls.
 - The method is not called by CI. The smoke workflow still runs compile and DEX tasks only; it does not initialize native Engine code, load weights, run inference, assemble/package an APK, or install anything.
-- This contract's GitHub Actions result is pending at the time of this documentation update; no PASS is claimed until the run completes and logs are checked.
+- Verified GitHub Actions Run #16: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48209878618 (job `147983076805`), completed successfully on commit `d7c4d1d41f5c6b6b8280027562d6090e3b8ced88`.
+- The job log confirms the callback contract was included in `:compileDebugJavaWithJavac`, the isolated app DEX task `:dexBuilderDebug` completed, and Gradle ended with `BUILD SUCCESSFUL in 37s`.
+- This is compile/DEX evidence only. The contract method was not invoked: no Engine initialization, native runtime execution, model load, inference, APK packaging, installation, emulator, or physical-device test occurred.
+- No main app or `:local` source was changed; no merge or deployment occurred.
