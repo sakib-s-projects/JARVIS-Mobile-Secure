@@ -399,12 +399,12 @@ public final class LocalActionSchema {
     }
 
     private static java.util.regex.Pattern evidence(String englishWords, String banglaWords) {
-        String english = "(?<![\\\\p{L}\\\\p{N}_])(?:" + englishWords
-                + ")(?![\\\\p{L}\\\\p{N}_])";
+        String english = "(?<![\\p{L}\\p{N}_])(?:" + englishWords
+                + ")(?![\\p{L}\\p{N}_])";
         // Bengali suffixes are common in spoken commands ("ভলিউমটা", "স্ক্রিনের").
         // Unicode letter/mark boundaries avoid matching a short word inside an unrelated word.
-        String bangla = "(?<![\\\\p{L}\\\\p{N}\\\\p{M}_])(?:" + banglaWords
-                + ")(?:টা|টি|এর|কে|তে|ে|গুলো|গুলি)?(?![\\\\p{L}\\\\p{N}\\\\p{M}_])";
+        String bangla = "(?<![\\p{L}\\p{N}\\p{M}_])(?:" + banglaWords
+                + ")(?:টা|টি|এর|কে|তে|ে|গুলো|গুলি)?(?![\\p{L}\\p{N}\\p{M}_])";
         return java.util.regex.Pattern.compile("(?iu)(?:" + english + "|" + bangla + ")");
     }
 
