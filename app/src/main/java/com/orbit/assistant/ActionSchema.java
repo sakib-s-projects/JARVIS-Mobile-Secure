@@ -86,13 +86,11 @@ public final class ActionSchema {
             case "SET_DND":
                 return only(p, "enabled") && p.has("enabled") && p.opt("enabled") instanceof Boolean;
             case "MEDIA_CONTROL":
-                return only(p, "command") && string(p, "command", 32)
-                        && MediaControl.parse(p.optString("command", "")) != null;
+                // The executor owns the closed command vocabulary and its established refusal.
+                return only(p, "command") && string(p, "command", 32);
             case "SET_RINGER_MODE":
-                return only(p, "mode") && string(p, "mode", 20)
-                        && Arrays.asList("normal", "ring", "ringer", "sound", "loud",
-                        "vibrate", "vibration", "silent", "mute", "muted", "off")
-                        .contains(p.optString("mode", "").trim().toLowerCase(Locale.US));
+                // Preserve the executor's specific "not a ringer mode" result for unknown values.
+                return only(p, "mode") && string(p, "mode", 20);
             case "WEB_SEARCH":
                 return only(p, "query") && string(p, "query", 500);
             case "OPEN_URL":
@@ -132,6 +130,31 @@ public final class ActionSchema {
                     || (event.has("allDay") && !(event.opt("allDay") instanceof Boolean))) return false;
         }
         return true;
+    }
+
+    /**
+     * Routine execution may add a private, frozen condition result after the persisted routine
+     * has passed RoutineActionCatalog validation. These runtime-only fields are never accepted
+     * by isValid(), which remains the untrusted-ingress schema.
+     */
+    public static boolean isValidForExecution(AssistantReply.Action action) {
+        if (action == null || !RoutineConditionEvaluator.isCondition(action)) return isValid(action);
+        JSONObject p = action.params;
+        if (p == null || !p.has("_orbitLockedMatch") || !p.has("_orbitLockedMessage")) {
+            return isValid(action);
+        }
+        try {
+            if (!(p.opt("_orbitLockedMatch") instanceof Boolean)
+                    || !(p.opt("_orbitLockedMessage") instanceof String)
+                    || p.optString("_orbitLockedMessage").length() > 200) return false;
+            JSONObject persisted = new JSONObject(p.toString());
+            persisted.remove("_orbitLockedMatch");
+            persisted.remove("_orbitLockedMessage");
+            return RoutineActionCatalog.isValid(
+                    new AssistantReply.Action(action.type, persisted, action.requiresConfirmation));
+        } catch (Exception invalid) {
+            return false;
+        }
     }
 
     private static boolean only(JSONObject p, String... allowed) {
