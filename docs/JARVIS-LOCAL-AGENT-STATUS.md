@@ -404,3 +404,14 @@ Non-action হিসেবে থাকতে হবে:
 - Important limitation: the 24-type assertion confirms catalog presence, not exhaustive semantic equivalence for every parameter or every alternate ingress. This item remains OPEN until these tests run successfully and a deeper parameter-by-parameter audit is completed.
 - Current branch HEAD at this note: `9882539e77a0e507c61c40db6e8d97a0fa59c34d`.
 - Latest successful CI remains Run #100 on SHA `3c00e26933ffdfde080422512d767de4086b7604`; it does NOT include commit `9882539`. No Actions run for the new test commit was visible at the time of this update.
+
+
+### Latest schema-validation verification — Run #101 and Calendar time-pair correction (2026-12-09)
+
+- Run #101 ID `48346932445`, tested SHA `9882539e77a0e507c61c40db6e8d97a0fa59c34d`: **SUCCESS**. Native unit tests and Java compilation (no APK) both passed. This verifies the expanded negative-parameter and Calendar malformed-field tests added in that commit; it does not by itself close the full P1 schema audit.
+- Further source-to-parser review found that a Calendar event containing `minute` without `hour` passed schema validation, while `CalendarActionExecutor.parse` silently normalized it to an all-day event. The schema now rejects this partial time tuple; added `ActionSchemaCalendarTimePairTest` to verify rejection while preserving valid all-day and complete timed events.
+- Production fix commit: `53a9cac1bc139dc94705f892a39f33baa67fe59c`.
+- Regression test commit: `62e62b5e9a18c521b4be0d8300ee6136217f1eb2`.
+- Run #102 ID `48349115646` was superseded/cancelled during checkout by the newer push. Run #103 ID `48349134242`, testing SHA `62e62b5e9a18c521b4be0d8300ee6136217f1eb2`, is pending at this update; no result is claimed yet.
+- Current branch HEAD: `62e62b5e9a18c521b4be0d8300ee6136217f1eb2`.
+- P1 full action-by-action schema validation remains OPEN until the complete parameter mapping and alternate ingress audit are finished and final CI passes. No APK, device test, merge, or deployment was performed.
