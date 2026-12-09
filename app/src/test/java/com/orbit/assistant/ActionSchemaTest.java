@@ -1,0 +1,67 @@
+package com.orbit.assistant;
+
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import org.json.JSONObject;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+/** Shared main-action schema regressions; restricted Local and Routine catalogs stay independent. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = {29, 35})
+public final class ActionSchemaTest {
+    private static AssistantReply.Action action(String type, JSONObject params) {
+        return new AssistantReply.Action(type, params, false);
+    }
+
+    @Test public void acceptsRepresentativeExistingMainActions() throws Exception {
+        assertTrue(ActionSchema.isValid(action("FLASHLIGHT", new JSONObject().put("on", true))));
+        assertTrue(ActionSchema.isValid(action("SET_VOLUME", new JSONObject().put("percent", 35))));
+        assertTrue(ActionSchema.isValid(action("SET_VOLUME", new JSONObject().put("delta", -10))));
+        assertTrue(ActionSchema.isValid(action("SET_TIMER",
+                new JSONObject().put("seconds", 90).put("label", "Tea"))));
+        assertTrue(ActionSchema.isValid(action("OPEN_SETTINGS", new JSONObject())));
+        assertTrue(ActionSchema.isValid(action("SMS",
+                new JSONObject().put("number", "+8801712345678").put("body", "Hello"))));
+        assertTrue(ActionSchema.isValid(action("DIAL",
+                new JSONObject().put("number", "+8801712345678"))));
+        assertTrue(ActionSchema.isValid(action("CREATE_EVENT",
+                new JSONObject().put("title", "Site visit").put("beginMillis", 1800000000000L))));
+        assertTrue(ActionSchema.isValid(action("SET_REMINDER",
+                new JSONObject().put("message", "Check site").put("triggerAtMillis", 1800000000000L))));
+    }
+
+    @Test public void rejectsUnknownTypesAndEnginePolicyFields() throws Exception {
+        assertFalse(ActionSchema.isValid(action("DELETE_ALL_DATA", new JSONObject())));
+        assertFalse(ActionSchema.isValid(action("FLASHLIGHT",
+                new JSONObject().put("on", true).put("continueOnFailure", true))));
+        assertFalse(ActionSchema.isValid(action("SMS",
+                new JSONObject().put("number", "123").put("body", "Hi")
+                        .put("intent", "android.intent.action.CALL"))));
+    }
+
+    @Test public void rejectsWrongTypesAndOutOfRangeValues() throws Exception {
+        assertFalse(ActionSchema.isValid(action("SET_VOLUME",
+                new JSONObject().put("percent", "90"))));
+        assertFalse(ActionSchema.isValid(action("SET_VOLUME",
+                new JSONObject().put("percent", 90).put("delta", 5))));
+        assertFalse(ActionSchema.isValid(action("SET_ALARM",
+                new JSONObject().put("hour", 24).put("minute", 0))));
+        assertFalse(ActionSchema.isValid(action("FLASHLIGHT",
+                new JSONObject().put("on", "true"))));
+        assertFalse(ActionSchema.isValid(action("OPEN_URL",
+                new JSONObject().put("url", "javascript:alert(1)"))));
+    }
+
+    @Test public void routineActionsStillUseTheirRestrictedCatalog() throws Exception {
+        assertTrue(ActionSchema.isValid(action(RoutineActionCatalog.SET_VOLUME,
+                new JSONObject().put("percent", 50))));
+        assertFalse(ActionSchema.isValid(action(RoutineActionCatalog.SET_VOLUME,
+                new JSONObject().put("percent", 50).put("unexpected", "field"))));
+        assertFalse(ActionSchema.isValid(action(RoutineActionCatalog.IF_CONDITION,
+                new JSONObject().put("mode", "arbitrary"))));
+    }
+}
