@@ -387,3 +387,9 @@ Non-action হিসেবে থাকতে হবে:
 4. কোনো item কেবল implementation আছে বলে DONE হবে না; নির্দিষ্ট code path review + regression test + successful CI evidence লাগবে।
 5. P1-এর তিনটি বাকি item বন্ধ না হওয়া পর্যন্ত P2 execution work-এ অগ্রসর হওয়া যাবে না (আগে থেকে সম্পন্ন P2 Backup/Restore item পুনরায় খোলা হবে না, যদি না নতুন defect প্রমাণিত হয়)।
 6. এই section update করতে হবে; duplicate status document তৈরি করা যাবে না।
+
+
+### Run #98 failure and correction note (2026-12-09)
+- Run #98 ID `48340206499`, tested commit `073ed13`: Unit Tests failed (10,233 tests, 2 failures, 42 skipped); Java Compilation workflow step skipped.
+- Both failures were `ReminderDestinationTest.anExplicitSamsungRequestBeatsAnOrbitDefault` on parameterized variants. The new schema accepted only canonical `samsung`/`orbit`, while the established resolver explicitly accepts human-readable labels such as `Samsung Reminder` and `Orbit Reminders`.
+- This was a production schema regression, not a test-fixture error. Corrected schema to preserve the resolver's supported human-readable destination labels, bounded to 80 characters, and added explicit schema regression tests. P1 Action schema review remains OPEN until the correction passes CI and the full action-by-action audit is complete.
