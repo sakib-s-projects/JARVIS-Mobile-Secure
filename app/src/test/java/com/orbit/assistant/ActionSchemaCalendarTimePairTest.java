@@ -11,6 +11,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 /** Regression coverage for Calendar time fields that the parser must not silently discard. */
+// Robolectric supplies the Android-compatible org.json implementation used by these local JVM tests.
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {29, 35})
 public final class ActionSchemaCalendarTimePairTest {
