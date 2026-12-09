@@ -2280,9 +2280,22 @@ public class ChatActivity extends Activity {
      * anything that did get written.
      */
     private void retryCalendarCard(ActionResultStore.Entry entry, AssistantReply.Action action) {
-        DeviceActionExecutor.Result result = DeviceActionExecutor.executeDetailed(this, action);
-        ActionResultStore.replace(this, conversationId, entry.id, action, result);
-        render();
+        // A retry is a new write attempt. The persisted card is not itself an approval token:
+        // show the exact batch and destination again, then let the engine issue a one-shot grant.
+        OrbitActionEngine.execute(this, java.util.Collections.singletonList(action),
+                (candidate, onAllow, onCancel) -> confirmAction(candidate, onAllow, onCancel),
+                new OrbitActionEngine.Listener() {
+                    @Override public void onStep(AssistantReply.Action completed,
+                                                 DeviceActionExecutor.Result result,
+                                                 int index, int total) {
+                        ActionResultStore.replace(ChatActivity.this, conversationId,
+                                entry.id, completed, result);
+                        render();
+                    }
+                    @Override public void onFinished(boolean all, int completed, int total) {
+                        if (!all) render();
+                    }
+                });
     }
 
     private Button actionCardControlButton(String text, int color) {
