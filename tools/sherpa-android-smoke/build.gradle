@@ -1,0 +1,121 @@
+plugins {
+    id 'com.android.application' version '8.7.3'
+}
+
+android {
+    namespace 'com.jarvis.smoke.sherpa'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.jarvis.smoke.sherpa'
+        minSdk 29
+        targetSdk 35
+        versionCode 1
+        versionName '0.1'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+def sherpaVersion = '1.13.8'
+def sherpaAar = file('libs/sherpa-onnx-' + sherpaVersion + '.aar')
+def sherpaSha256 = '633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96'
+
+configurations {
+    sherpaAarInspection
+}
+
+def fetchSherpaAar = tasks.register('fetchSherpaAar') {
+    description = 'Downloads the exact Sherpa AAR used by the audited reference app and verifies SHA-256.'
+    outputs.file(sherpaAar)
+    onlyIf { !sherpaAar.exists() }
+    doLast {
+        def url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/v${sherpaVersion}/sherpa-onnx-${sherpaVersion}.aar"
+        logger.lifecycle("Downloading pinned Sherpa AAR: ${url}")
+        sherpaAar.parentFile.mkdirs()
+        def part = file(sherpaAar.path + '.part')
+        new URI(url).toURL().openStream().withCloseable { input ->
+            part.withOutputStream { output -> output << input }
+        }
+        def digest = java.security.MessageDigest.getInstance('SHA-256')
+            .digest(part.bytes).collect { String.format('%02x', it) }.join()
+        if (digest != sherpaSha256) {
+            part.delete()
+            throw new GradleException("Sherpa AAR SHA-256 mismatch: ${digest}")
+        }
+        if (!part.renameTo(sherpaAar)) {
+            part.delete()
+            throw new GradleException('Could not move verified Sherpa AAR into libs/')
+        }
+        logger.lifecycle("Verified Sherpa AAR SHA-256: ${digest}")
+    }
+}
+
+dependencies {
+    implementation files(sherpaAar).builtBy(fetchSherpaAar)
+    sherpaAarInspection(files(sherpaAar)).builtBy(fetchSherpaAar)
+}
+
+tasks.register('inspectSherpaAar') {
+    group = 'verification'
+    description = 'Reports exact AAR size, native ABIs and packaged Java classes.'
+    dependsOn(fetchSherpaAar)
+    doLast {
+        println "Sherpa AAR: ${sherpaAar.name}"
+        println "AAR bytes: ${sherpaAar.length()}"
+        def zip = new java.util.zip.ZipFile(sherpaAar)
+        try {
+            def entries = zip.entries().toList().collect { it.name }.sort()
+            println 'Native library entries:'
+            entries.findAll { it.startsWith('jni/') && it.endsWith('.so') }.each { println "  ${it}" }
+            println 'Packaged Java payload:'
+            println "  classes.jar present: ${entries.contains('classes.jar')}"
+            println "  AndroidManifest.xml present: ${entries.contains('AndroidManifest.xml')}"
+        } finally {
+            zip.close()
+        }
+    }
+}
+
+tasks.register('inspectSherpaApi') {
+    group = 'verification'
+    description = 'Prints javap signatures for the Sherpa streaming ASR Java API.'
+    dependsOn(fetchSherpaAar)
+    doLast {
+        def tempDir = layout.buildDirectory.dir('sherpa-api-inspection').get().asFile
+        tempDir.mkdirs()
+        def zip = new java.util.zip.ZipFile(sherpaAar)
+        try {
+            def entry = zip.getEntry('classes.jar')
+            if (entry == null) throw new GradleException('Pinned Sherpa AAR has no classes.jar')
+            def classesJar = new File(tempDir, 'classes.jar')
+            zip.getInputStream(entry).withCloseable { input ->
+                classesJar.withOutputStream { output -> output << input }
+            }
+            def apiTypes = [
+                'com.k2fsa.sherpa.onnx.OnlineRecognizer',
+                'com.k2fsa.sherpa.onnx.OnlineRecognizerConfig',
+                'com.k2fsa.sherpa.onnx.OnlineModelConfig',
+                'com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig',
+                'com.k2fsa.sherpa.onnx.OnlineStream',
+                'com.k2fsa.sherpa.onnx.FeatureConfig',
+                'com.k2fsa.sherpa.onnx.EndpointConfig',
+                'com.k2fsa.sherpa.onnx.EndpointRule'
+            ]
+            apiTypes.each { typeName ->
+                println "--- ${typeName} ---"
+                def process = new ProcessBuilder('javap', '-classpath', classesJar.absolutePath, '-public', '-s', typeName)
+                    .redirectErrorStream(true).start()
+                def output = process.inputStream.getText('UTF-8')
+                def exitCode = process.waitFor()
+                print output
+                if (exitCode != 0) throw new GradleException("javap failed for ${typeName}: ${exitCode}")
+            }
+        } finally {
+            zip.close()
+        }
+    }
+}
