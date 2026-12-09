@@ -114,3 +114,14 @@ A further isolated CI-only inspection has now been added:
 - The smoke workflow now invokes that task in addition to the existing compile/DEX/AAR checks.
 - These new checks are **PENDING** until a new GitHub Actions run completes and its logs are inspected.
 - This remains outside the root Gradle project; no JARVIS app or Local module dependency has been changed.
+
+
+## CI failure diagnosis and correction — 2026-12-09
+
+- Run #12 completed successfully on commit `f87fd644055144c90af03a0c1059f8e940330c35`; it validated the preceding isolated harness changes.
+- Runs #13 (`0298d0b03796d2d61b21c5246002810741ac7d43`) and #14 (`e927921af7cb395c20622fc8510b2f50632964ac`) both failed in the new `inspectLiteRtLmApi` task, not during dependency resolution, Java compilation, AAR inspection, or Android DEX.
+- Exact failure: Gradle 9.1 task closure could not resolve the legacy `exec()` method used to launch `javap`.
+- Useful evidence was still emitted before failure: the pinned AAR manifest declares `minSdkVersion=24`; the AAR contains `arm64-v8a` and `x86_64` JNI libraries; Java compile completed.
+- Corrected the inspection task to launch `javap` using JDK `ProcessBuilder`, capture its output, and fail on a non-zero exit code. This avoids the unsupported task-level `exec()` call.
+- Fix commit: `4e32cafebe79a1e8b3d7c485a492be0447fa6e8a`.
+- The post-fix workflow result is pending; no API-signature inspection success is claimed yet.
