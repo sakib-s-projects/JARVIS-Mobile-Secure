@@ -9,6 +9,7 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Looper;
 
 import org.json.JSONObject;
 import org.junit.Test;
@@ -23,6 +24,7 @@ import org.robolectric.annotation.Config;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /** Regression coverage for chain cancellation and asynchronous extension lifecycle edges. */
@@ -91,6 +93,42 @@ public final class OrbitActionEngineTest {
         guarded.finish(DeviceActionExecutor.Result.success("late network response"));
         guarded.finish(DeviceActionExecutor.Result.failed("duplicate callback"));
         assertEquals("timeout/cancel must win over any late result", 1, calls.get());
+    }
+
+    @Test public void extensionHardDeadlineWinsOverLateNetworkCompletion() {
+        AtomicInteger calls = new AtomicInteger();
+        final DeviceActionExecutor.Result[] delivered = {null};
+        OrbitExtensionActionExecutor.Completion bounded =
+                OrbitExtensionActionExecutor.completionWithTimeout(result -> {
+                    calls.incrementAndGet();
+                    delivered[0] = result;
+                }, 25L);
+
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(26L, TimeUnit.MILLISECONDS);
+        bounded.finish(DeviceActionExecutor.Result.success("late response"));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+        assertEquals("the deadline must settle the operation once", 1, calls.get());
+        assertEquals(DeviceActionExecutor.STATUS_FAILED, delivered[0].status);
+        assertEquals("Extension action timed out.", delivered[0].message);
+    }
+
+    @Test public void earlyExtensionCompletionCancelsItsDeadline() {
+        AtomicInteger calls = new AtomicInteger();
+        final DeviceActionExecutor.Result[] delivered = {null};
+        OrbitExtensionActionExecutor.Completion bounded =
+                OrbitExtensionActionExecutor.completionWithTimeout(result -> {
+                    calls.incrementAndGet();
+                    delivered[0] = result;
+                }, 25L);
+
+        bounded.finish(DeviceActionExecutor.Result.success("completed"));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(30L, TimeUnit.MILLISECONDS);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+        assertEquals("a completed request must not later time out", 1, calls.get());
+        assertEquals(DeviceActionExecutor.STATUS_SUCCESS, delivered[0].status);
     }
 
     @Test public void destroyedActivityCannotLaunchAnExtensionUrlLater() {
