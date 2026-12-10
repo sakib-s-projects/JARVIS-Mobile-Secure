@@ -211,4 +211,54 @@ public final class ActionSchemaTest {
         assertFalse(ActionSchema.isValid(action(RoutineActionCatalog.IF_CONDITION,
                 new JSONObject().put("mode", "arbitrary"))));
     }
+
+    @Test public void executorFallbackParametersCannotBeMaskedByEmptyPreferredKeys() throws Exception {
+        assertFalse("empty app must not mask package fallback", ActionSchema.isValid(action(
+                "OPEN_APP", new JSONObject().put("app", "").put("package", "Clock"))));
+        assertTrue(ActionSchema.isValid(action("OPEN_APP", new JSONObject().put("package", "Clock"))));
+        assertFalse("empty query must not mask destination fallback", ActionSchema.isValid(action(
+                "NAVIGATE", new JSONObject().put("query", "").put("destination", "Dhaka"))));
+        assertTrue(ActionSchema.isValid(action("NAVIGATE", new JSONObject().put("destination", "Dhaka"))));
+    }
+
+    @Test public void closedExecutorVocabulariesAreValidatedAtSchemaBoundary() throws Exception {
+        for (String command : new String[]{"PLAY", "RESUME", "PAUSE", "PLAY_PAUSE", "TOGGLE",
+                "NEXT", "NEXT_TRACK", "SKIP", "PREVIOUS", "PREVIOUS_TRACK", "BACK"}) {
+            assertTrue("supported media command: " + command, ActionSchema.isValid(action(
+                    "MEDIA_CONTROL", new JSONObject().put("command", command))));
+        }
+        assertFalse("unknown media command", ActionSchema.isValid(action(
+                "MEDIA_CONTROL", new JSONObject().put("command", "SEEK_30_SECONDS"))));
+        for (String mode : new String[]{"normal", "ring", "ringer", "sound", "loud",
+                "vibrate", "vibration", "silent", "mute", "muted", "off"}) {
+            assertTrue("supported ringer mode: " + mode, ActionSchema.isValid(action(
+                    "SET_RINGER_MODE", new JSONObject().put("mode", mode))));
+        }
+        assertFalse("unknown ringer mode", ActionSchema.isValid(action(
+                "SET_RINGER_MODE", new JSONObject().put("mode", "airplane"))));
+    }
+
+    @Test public void reminderRepeatAndCalendarSourceUrlUseExecutorSupportedValues() throws Exception {
+        JSONObject base = new JSONObject().put("message", "Site check")
+                .put("triggerAtMillis", 1800000000000L);
+        for (String repeat : new String[]{"", "none", "once", "daily", "weekly"}) {
+            JSONObject p = new JSONObject(base.toString()).put("repeat", repeat);
+            assertTrue("supported reminder repeat: " + repeat,
+                    ActionSchema.isValid(action("SET_REMINDER", p)));
+        }
+        assertFalse("unsupported repeat must reject instead of failing after dispatch",
+                ActionSchema.isValid(action("SET_REMINDER",
+                        new JSONObject(base.toString()).put("repeat", "monthly"))));
+
+        JSONObject safeEvent = new JSONObject().put("title", "Site inspection")
+                .put("date", "2027-02-28").put("allDay", true)
+                .put("sourceUrl", "https://example.com/event");
+        assertTrue(ActionSchema.isValid(action("ADD_CALENDAR_EVENTS",
+                new JSONObject().put("events", new JSONArray().put(safeEvent)))));
+        JSONObject unsafeEvent = new JSONObject(safeEvent.toString()).put("sourceUrl", "http://example.com");
+        assertFalse("non-HTTPS source links must not be silently discarded",
+                ActionSchema.isValid(action("ADD_CALENDAR_EVENTS",
+                        new JSONObject().put("events", new JSONArray().put(unsafeEvent)))));
+    }
+
 }
