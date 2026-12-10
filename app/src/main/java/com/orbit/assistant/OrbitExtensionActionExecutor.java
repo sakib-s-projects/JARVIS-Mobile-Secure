@@ -227,7 +227,7 @@ public final class OrbitExtensionActionExecutor {
     }
 
     private static void openReviewedUrl(Context context, OrbitExtension.Action action,
-                                        Completion completion) {
+                                        Completion completion, NetworkCancellation cancellation) {
         try {
             OrbitExtension.validateResolvedPublicHost(action.url);
             MAIN.post(() -> {
