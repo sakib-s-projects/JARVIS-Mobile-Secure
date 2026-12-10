@@ -20,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Executes only validated declarative URL and HTTPS capabilities from Extensions v1/v2. */
 public final class OrbitExtensionActionExecutor {
@@ -32,6 +33,9 @@ public final class OrbitExtensionActionExecutor {
 
     public static void execute(Context context, AssistantReply.Action routineAction,
                                Completion completion) {
+        // Guard at the executor boundary as well as at the Action Engine boundary. This keeps
+        // every caller safe if a future transport reports timeout and a late network result.
+        completion = oneShotCompletion(completion);
         if (context == null || routineAction == null || routineAction.params == null) {
             finish(completion, unavailable());
             return;
@@ -241,6 +245,13 @@ public final class OrbitExtensionActionExecutor {
         Activity activity = (Activity) context;
         return !activity.isFinishing()
                 && (android.os.Build.VERSION.SDK_INT < 17 || !activity.isDestroyed());
+    }
+
+    static Completion oneShotCompletion(Completion delegate) {
+        AtomicBoolean delivered = new AtomicBoolean(false);
+        return result -> {
+            if (delivered.compareAndSet(false, true) && delegate != null) delegate.finish(result);
+        };
     }
 
     private static DeviceActionExecutor.Result unavailable() {
