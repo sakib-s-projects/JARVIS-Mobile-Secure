@@ -506,3 +506,15 @@ Regression coverage added to `ActionSchemaTest` for direct executor calls: SMS, 
 - Run #139: `48508916748`, SHA `99934940daad366ef2a4a2a6aa7acb49c19b5f0a`, currently **pending** at last check. Required job: Native unit tests and Java compilation (no APK). Link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48508916748
 - Do not mark P1/P2 complete until Run #139's unit-test and compile steps both pass and the remaining source/test coverage review is closed.
 - No APK build, merge, production deployment, or Android device test was performed.
+
+
+### 23.1. Hard timeout and cancellation follow-up
+
+- Added a hard wall-clock deadline based on the installed extension action's validated `timeoutSeconds` (clamped defensively to 1–60 seconds). This closes the gap where a peer could trickle response bytes and repeatedly reset the socket idle timeout.
+- When the deadline wins, the operation is settled once, the active `HttpURLConnection` is disconnected, queued work sees the cancellation flag before connecting, and a delayed reviewed-URL launch checks cancellation before starting an external Activity. Any later network result is ignored by the one-shot completion guard.
+- A normal completion removes the deadline; duplicate, late, and timeout results cannot finish or advance the Action Engine more than once.
+- Added deterministic tests for timeout-vs-late-result, early-completion-vs-timeout, active/late-attached connection cancellation, executor-level one-shot delivery, and destroyed Activity rejection.
+- Follow-up code commits: `dd2ba566bc336ed845531f7e3688b87849042564`, `716b3e4dc1520d799fc5d2b8699a1321a6933fb1`, `37388976b02cd3ec59e921c53c3c71db0835daab`, `2fe01bd23aa0677c524aa5b0eb2fcf8d343efa2e`; lifecycle tests: `b7eb2d0b88e935cdfe41561fc1e892b748d610a2`, `283ec5e26021060ae99f0f253db59a9d9d6dfb50`.
+- Run #144 (`48510140528`, SHA `283ec5e26021060ae99f0f253db59a9d9d6dfb50`) failed at Java compilation because the new cancellation parameter had not yet been added to the URL-launch method signature. Fixed in `2fe01bd23aa0677c524aa5b0eb2fcf8d343efa2e`.
+- Run #145 (`48510493093`, SHA `2fe01bd23aa0677c524aa5b0eb2fcf8d343efa2e`) failed at test compilation because a SHARE test action was declared twice in one method. Fixed by reusing the existing action in `2f51d74784d2ff33b955be541e10c7713958bf2b`.
+- Run #146: `48510736346`, exact SHA `2f51d74784d2ff33b955be541e10c7713958bf2b`; full native test job currently **in progress** at last check. Link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48510736346
