@@ -8,8 +8,10 @@
 
 ## 1. বর্তমান অবস্থা
 
-- বর্তমান অগ্রাধিকার: **Android Action routing ও execution security**।
-- Sherpa Bengali ASR কাজ আপাতত **Paused**; Android Action কাজ শেষ না হওয়া পর্যন্ত সেখানে এগোনো হবে না।
+- বর্তমান অগ্রাধিকার: **Local Brain — Chat/Text ভিত্তিক source audit ও implementation**।
+- Android Action System-এর non-device source/CI scope 9/9 phase সম্পন্ন; Android 10 বাস্তব-ফোন যাচাই আলাদা deferred gate।
+- Voice Input (Sherpa Bengali ASR) এবং Voice Output (TTS) **Local Brain আনুষ্ঠানিকভাবে সম্পন্ন না হওয়া পর্যন্ত স্থগিত**; parallel-এ শুরু করা হবে না।
+- Local Brain-এর পূর্ণ ধাপ ও acceptance criteria: [JARVIS-LOCAL-BRAIN-ROADMAP.md](JARVIS-LOCAL-BRAIN-ROADMAP.md)।
 - কাজের জন্য নির্ধারিত ব্রাঞ্চ অপরিবর্তিত: `feature/jarvis-local-agent-2026-12-08`।
 - নতুন branch/PR তৈরি, Integration-এ merge, APK build বা production deploy করা হয়নি এই কাজের ধারায়।
 - Android 10/API 29 বাস্তব ফোনে এই ধারার পরিবর্তনগুলো এখনো যাচাই করা হয়নি।
@@ -655,3 +657,14 @@ Coverage:
 - Authoritative non-device checklist: **9/9 phases DONE**. P3 Android 10/API 29 real-device verification remains **NOT STARTED / deferred**, and is not represented as CI-tested.
 - No APK build, Android device test, merge, release, or production deployment was performed.
 - Run link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48525848555
+
+
+## 30. Local Brain phase plan recorded — 2026-12-10
+
+- Added [JARVIS-LOCAL-BRAIN-ROADMAP.md](JARVIS-LOCAL-BRAIN-ROADMAP.md) as the single detailed phase plan for Local Brain.
+- Ten phases are defined: (1) existing source audit, (2) runtime/model feasibility benchmark, (3) local inference adapter and Chat engine, (4) Bengali-first quality, (5) conversation context, (6) existing Memory integration, (7) structured Function Calling, (8) existing Action System integration, (9) offline/reliability/privacy/resource hardening, and (10) final acceptance/handover.
+- The roadmap explicitly preserves the completed Action System and existing Reminder, To-do, Routine, Memory, Smart Vault, Accessibility and Backup/Restore implementations. It prohibits a parallel action engine, direct model-to-executor calls, silent cloud fallback, automatic model downloads and model weights in the APK.
+- Model/runtime candidates remain research/benchmark-only; the existing MediaPipe Local component remains the baseline pending evidence. No model/runtime/dependency or app source was changed by this planning update.
+- Voice Input/Sherpa ASR and Voice Output/TTS are explicitly deferred until Local Brain is formally complete; no parallel voice work.
+- At plan creation: Local Brain is NOT STARTED; source audit is next. This is a planning/documentation update, not implementation or inference evidence.
+- No tests were run for this documentation-only update. No APK build, device test, merge, PR, release or deployment was performed.
