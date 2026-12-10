@@ -564,3 +564,69 @@ This section supersedes earlier checklist snapshots for the current status. Coun
 - The added tests now cover representative accepted shapes, wrong types, numeric bounds, cross-field contracts, invalid Calendar event fields, unsafe URL schemes, and unknown/extra keys for each main executor action type. Mandatory confirmation classification tests cover SMS, SMS_CONTACT, SHARE, ADD_CALENDAR_EVENTS, and protected literal DIAL numbers; exact-action one-shot grant binding remains covered.
 - **P1 is not yet closed solely by this run.** The remaining audit still requires a source-to-test map for all required/optional parameters and confirmation-sensitive variants, especially resolved-contact DIAL preview/approval and the full set of data-changing paths. Keep the two P1 phases PARTIAL until that review and its regression coverage are complete.
 - No APK build, Android device test, merge, release, or production deployment was performed.
+
+## 27. P1 source-to-test map and confirmation gap closure — 2026-12-10
+
+### ActionSchema source-to-test map
+
+Source of truth: `app/src/main/java/com/orbit/assistant/ActionSchema.java`. The required/optional contract below reflects the executor's actual fallback/default behavior, not a new capability.
+
+| Action | Required parameters | Optional parameters / contract | Regression coverage |
+|---|---|---|---|
+| OPEN_SETTINGS, OPEN_INTERNET_PANEL, OPEN_BLUETOOTH_SETTINGS | none | no extra keys | `everyMainActionRejectsUnknownParameterKeys`, `validatesEveryMainActionShapeAndRejectsRuntimeOnlyReminderFields` |
+| OPEN_APP | app or package (at least one) | app preferred when present; package fallback | `executorFallbackParametersCannotBeMaskedByEmptyPreferredKeys`, `rejectsInvalidMainActionParametersAcrossExecutorRoutes` |
+| SET_TIMER | none (executor default 60 seconds) | seconds 1..604800; label | `acceptsRepresentativeExistingMainActions`, `validatesExecutorParameterTypesRangesAndCrossFieldContracts` |
+| SET_ALARM | hour 0..23, minute 0..59 | label | `validatesEveryMainActionShapeAndRejectsRuntimeOnlyReminderFields`, `validatesExecutorParameterTypesRangesAndCrossFieldContracts` |
+| SET_REMINDER | exactly one schedule form: triggerAtMillis OR full year/month/day/hour/minute tuple | message/label, repeat, destination; date tuple must be valid; reminderId is execution-only | `validatesEveryMainActionShapeAndRejectsRuntimeOnlyReminderFields`, `acceptsSupportedHumanReadableReminderDestinationLabels`, `reminderRepeatAndCalendarSourceUrlUseExecutorSupportedValues`, `validatesExecutorParameterTypesRangesAndCrossFieldContracts` |
+| CREATE_EVENT | none (Android composer defaults title) | title, description, beginMillis, endMillis; end requires later begin | `validatesEveryMainActionShapeAndRejectsRuntimeOnlyReminderFields`, `validatesExecutorParameterTypesRangesAndCrossFieldContracts` |
+| ADD_CALENDAR_EVENTS | events array (1..MAX_EVENTS) | event fields individually bounded; valid date/time/timezone and HTTPS sourceUrl | `calendarEventSchemaRejectsMalformedEventFieldsAndOversizedBatch`, `reminderRepeatAndCalendarSourceUrlUseExecutorSupportedValues` |
+| NAVIGATE | query or destination | both accepted; query preferred | `executorFallbackParametersCannotBeMaskedByEmptyPreferredKeys`, `rejectsInvalidMainActionParametersAcrossExecutorRoutes` |
+| DIAL | number | none | `validatesExecutorParameterTypesRangesAndCrossFieldContracts`, `EmergencyDialGuardTest` protected/ordinary number cases |
+| DIAL_CONTACT | name | none; resolved to an execution-only DIAL before preview | `resolvedContactDialUsesExactNumberAndProtectedNumberConfirmation` |
+| SMS | number | body | `sensitiveActionsAlwaysRequireConfirmationAndDirectExecutorCannotBypass`, `mandatoryConfirmationClassificationCannotBeDisabledByIngressFlag` |
+| SMS_CONTACT | name | body | same direct-executor and mandatory-confirmation tests above |
+| SET_VOLUME, SET_BRIGHTNESS | exactly one of percent 0..100 or delta -100..100 | mutually exclusive | `validatesExecutorParameterTypesRangesAndCrossFieldContracts`, `rejectsInvalidMainActionParametersAcrossExecutorRoutes` |
+| SET_DND | enabled boolean | none | `validatesExecutorParameterTypesRangesAndCrossFieldContracts` |
+| MEDIA_CONTROL | supported command enum | none | `closedExecutorVocabulariesAreValidatedAtSchemaBoundary` |
+| SET_RINGER_MODE | supported mode enum | none | `closedExecutorVocabulariesAreValidatedAtSchemaBoundary` |
+| WEB_SEARCH | query | none | `rejectsInvalidMainActionParametersAcrossExecutorRoutes` |
+| OPEN_URL | valid openable HTTP(S) URL | none | `rejectsWrongTypesAndOutOfRangeValues`, `validatesExecutorParameterTypesRangesAndCrossFieldContracts` |
+| SHARE, COPY | text | none | `everyMainActionRejectsUnknownParameterKeys`, `rejectsInvalidMainActionParametersAcrossExecutorRoutes`; confirmation/direct-executor tests below |
+
+Common schema tests:
+- `everyMainActionRejectsUnknownParameterKeys` supplies a valid baseline for every main executor action and proves an added unknown key rejects it.
+- `validatesExecutorParameterTypesRangesAndCrossFieldContracts` covers wrong JSON types, integer/range boundaries and cross-field requirements.
+- `providerJsonRejectsWholeBatchWhenAnyActionIsInvalid` and `providerJsonAcceptsFullyValidBatchAndRejectsMalformedEntry` cover provider envelope and all-or-nothing batch ingress.
+- Routine IF/extension actions remain under the restricted `RoutineActionCatalog`; they are not widened by this main action matrix.
+
+### Confirmation classification after source review
+
+Mandatory regardless of provider's `requiresConfirmation=false` flag:
+- `SET_REMINDER`: local ReminderStore record is created immediately.
+- `COPY`: replaces the current clipboard contents.
+- `SMS`, `SMS_CONTACT`, `SHARE`: external communication/share surface.
+- `ADD_CALENDAR_EVENTS`: writes Calendar provider records.
+- `DIAL` / resolved `DIAL_CONTACT` only when the resolved number is in EmergencyDialGuard's protected set.
+
+Intentionally not mandatory at this layer:
+- `CREATE_EVENT` opens Android's Calendar event composer; the user still reviews and taps Save. It does not write directly to Calendar.
+- Ordinary `DIAL` opens Android's dialer only (ACTION_DIAL); the user decides whether to place the call.
+- Timer/alarm and device-setting actions remain direct execution of the user's explicit device command; they do not write private app records or silently send communications.
+
+Coverage:
+- `mandatoryConfirmationClassificationCannotBeDisabledByIngressFlag` covers mandatory types and confirms CREATE_EVENT remains a user-save handoff.
+- `sensitiveActionsAlwaysRequireConfirmationAndDirectExecutorCannotBypass` proves direct executor calls cannot bypass SMS, SMS_CONTACT, SHARE, Calendar, Reminder, clipboard or protected Dial gates.
+- `resolvedContactDialUsesExactNumberAndProtectedNumberConfirmation` proves the resolved-contact execution snapshot carries the exact number into the preview and that a protected number forces confirmation.
+- `ActionExecutionGrantTest` / `confirmationGrantIsBoundToExactActionSnapshotAndIsOneShot` and `OrbitActionEngineTest.approvedActionUsesFrozenSnapshotAndOnlyOneDecision` cover preview-to-execution binding and one-shot approval.
+- `OrbitActionEngineTest.decliningAProtectedActionStopsEveryLaterStep` covers cancel stopping the remaining chain.
+- Contact-provider lookup itself is not simulated as a real phone contact database; the unit test covers the deterministic resolved-number-to-preview boundary. Android 10 real-device contacts/runtime behavior remains in the explicitly deferred device phase.
+
+### Code changes and CI
+
+- Commit `0d09a9856a80b93a618f7cb8663f36a65549f9c1`: make SET_REMINDER and COPY mandatory preview/confirmation actions.
+- Commit `8b98acd9724e0740c4ac9f2fa122fc1e81f168e5`: direct-executor and mandatory-classification regression tests for Reminder and clipboard writes.
+- Commit `e3433be0569c9a68ff8edb6b336e7ff75fe855f3`: isolate execution-only resolved contact DIAL snapshot construction for testability.
+- Commit `89843bedecd2bcf9d55826e8f914e2d5b4e257ad`: test exact resolved contact number, protected-number classification and preview text.
+- Runs #152, #153 and #154 were superseded/cancelled while these closely related commits were pushed; they are not test evidence.
+- Run #155 ID `48524069872`, exact final source/test SHA `89843bedecd2bcf9d55826e8f914e2d5b4e257ad`: **IN PROGRESS** at the time of this update. Await its native unit tests and Java compilation (no APK) before changing the two P1 rows to DONE.
+- No APK build, Android device test, merge, release or production deployment.
