@@ -464,3 +464,45 @@ Non-action হিসেবে থাকতে হবে:
   2. Broader multi-action failure/cancel/reject/partial-execution review beyond the newly verified targeted regressions.
 - Next engineering steps: continue the source-to-test schema audit, enumerate and inspect all alternate ingress/direct executor callers, then finish protected-action confirmation mapping. Do not mark P1/P2 complete solely because Run #133 is green.
 - Verification scope: Run #133 is native unit tests + Java compilation only. No APK build, real Android 10/API 29 device test, merge, release or production deployment was performed.
+
+
+## 23. Alternate execution ingress + asynchronous extension lifecycle review (2026-12-10)
+
+**Status: IN PROGRESS — source review and regression tests committed; final CI Run #139 pending. Do not mark either requested review complete until the run succeeds and remaining lifecycle evidence is recorded.**
+
+### Alternate ingress / direct executor review
+
+Reviewed the primary ingress and action-execution surfaces on `feature/jarvis-local-agent-2026-12-08`:
+
+- Main chat and voice overlay submit provider/routine action batches through `OrbitActionEngine.execute(...)`.
+- Scheduled Routine execution, Routine widget execution, Quick Settings Routine tile, and Deck Routine tiles converge on the shared engine / Routine runner.
+- `OrbitWidgetExecutor.toggleFlashlight` is the only separate direct `DeviceActionExecutor.executeDetailed` call found in the reviewed widget/tile path; it constructs only the non-confirmation `FLASHLIGHT` toggle after the camera torch callback.
+- Chat and Voice Overlay action cards contain direct calls for Samsung Reminder → Orbit Reminder fallback and the explicit “Turn off” reversal control. The fallback constructs a fresh `SET_REMINDER` action; reversal helper only constructs `FLASHLIGHT off` or `SET_DND off`. These are intentionally non-confirmation action types. Any action with `requiresConfirmation` still fails closed in `DeviceActionExecutor.executeDetailed(...)` without an exact one-shot grant.
+- Protected literal DIAL has its own number-bound EmergencyDialGuard grant; DIAL_CONTACT is checked again after contact resolution. SMS/SMS_CONTACT/SHARE and Calendar writes are action-level confirmation-required.
+- `OrbitLocalActionRouter` produces/validates proposals; it does not call the device executor. Accessibility screen actions use their separate explicit confirmation contract, not a hidden DeviceActionExecutor route.
+- Calendar retry from both Chat and Overlay re-enters `OrbitActionEngine` and requests a fresh confirmation; persisted action-card state is not treated as an approval token.
+
+Regression coverage added to `ActionSchemaTest` for direct executor calls: SMS, SMS_CONTACT, SHARE, Calendar write, and protected DIAL. It asserts protected calls do not open an external activity without the relevant grant.
+
+### Asynchronous extension lifecycle review
+
+- Extension actions are dispatched asynchronously: HTTPS work uses the bounded connect/read timeout configuration and background executor; reviewed URL launch returns to the main thread and re-checks whether the originating Activity is finishing/destroyed before starting an Intent.
+- The Action Engine already accepts only the first extension completion, preventing duplicate/late callbacks from reporting a step or advancing a Routine twice.
+- Added a second one-shot completion guard at the extension executor boundary. This protects direct/future callers too, and makes a first timeout/cancel terminal result win over a later network result.
+- Added tests for executor-level first-terminal-result behavior and for a destroyed Activity being ineligible for a delayed URL launch. Existing tests continue to cover duplicate engine callback delivery and finished Activity rejection.
+- Scope limitation still to verify: CI tests exercise lifecycle guards deterministically; they do not constitute a real-device network outage/TLS timeout test or prove Android process-death behavior. Those remain explicit runtime/device checks, not inferred from Robolectric.
+
+### Commits and CI
+
+| Commit | Change |
+|---|---|
+| `9a848ebcf3f8108080db8017e5709cfb8062dcf8` | Add executor-boundary one-shot extension completion guard. |
+| `c77a426faa898432e52f1bd1ab9a6570e51f6520` | Add extension completion and destroyed-Activity lifecycle tests. |
+| `12a1aa7adda342c4a8350b4d6bc9414139a9c7d2` | Add direct-executor approval-bypass regression coverage. |
+| `1151389cbc7672613a6f745884969c323eb60b6e` | Keep guarded completion reference effectively final for Java lambda capture. |
+| `99934940daad366ef2a4a2a6aa7acb49c19b5f0a` | Assert no external Activity is launched by direct protected-action ingress. |
+
+- Run #137 (SHA `93439fb61af6cdcd6a019f1e5f2c344aae4b92e0`) and Run #138 (SHA `1151389cbc7672613a6f745884969c323eb60b6e`) were automatically cancelled by the workflow's same-branch concurrency policy when newer commits superseded them; they are not test failures and not test evidence.
+- Run #139: `48508916748`, SHA `99934940daad366ef2a4a2a6aa7acb49c19b5f0a`, currently **pending** at last check. Required job: Native unit tests and Java compilation (no APK). Link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48508916748
+- Do not mark P1/P2 complete until Run #139's unit-test and compile steps both pass and the remaining source/test coverage review is closed.
+- No APK build, merge, production deployment, or Android device test was performed.
