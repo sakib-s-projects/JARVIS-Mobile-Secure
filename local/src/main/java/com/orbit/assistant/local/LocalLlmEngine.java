@@ -107,6 +107,7 @@ final class LocalLlmEngine {
         cancelRequested.set(false);
         EXEC.execute(() -> {
             LlmInferenceSession session = null;
+            GenerationCompletion completion = new GenerationCompletion();
             try {
                 LlmInference llm = ensureLoaded(context, spec);
                 session = LlmInferenceSession.createFromOptions(llm,
@@ -121,47 +122,52 @@ final class LocalLlmEngine {
                 session.addQueryChunk(fullPrompt);
 
                 StringBuilder text = new StringBuilder();
-                AtomicBoolean finished = new AtomicBoolean(false);
                 AtomicBoolean cancelSent = new AtomicBoolean(false);
                 final LlmInferenceSession activeSession = session;
                 final Object doneSignal = new Object();
 
                 activeSession.generateResponseAsync((partial, done) -> {
-                    if (finished.get()) return;
                     if (partial != null && !partial.isEmpty()) {
                         text.append(partial);
-                        if (!cancelSent.get()) callback.onPartial(text.toString());
+                        completion.publishPartial(callback, text.toString());
                     }
                     if (cancelRequested.get() && cancelSent.compareAndSet(false, true)) {
                         try { activeSession.cancelGenerateResponseAsync(); } catch (Throwable ignored) {}
                     }
                     if (done) {
                         synchronized (doneSignal) {
-                            finished.set(true);
+                            completion.markNativeDone();
                             doneSignal.notifyAll();
                         }
                     }
                 });
 
+                long deadline = System.currentTimeMillis() + 10 * 60_000L;
                 synchronized (doneSignal) {
-                    long deadline = System.currentTimeMillis() + 10 * 60_000L;
-                    while (!finished.get() && System.currentTimeMillis() < deadline) {
+                    while (!completion.isNativeDone()
+                            && System.currentTimeMillis() < deadline) {
                         doneSignal.wait(1000L);
-                        if (!finished.get() && cancelRequested.get()
+                        if (!completion.isNativeDone() && cancelRequested.get()
                                 && cancelSent.compareAndSet(false, true)) {
                             try { activeSession.cancelGenerateResponseAsync(); } catch (Throwable ignored) {}
                         }
                     }
-                    finished.set(true);
                 }
-                callback.onDone(text.toString());
+
+                boolean timedOut = !completion.isNativeDone();
+                if (timedOut) {
+                    if (cancelSent.compareAndSet(false, true)) {
+                        try { activeSession.cancelGenerateResponseAsync(); } catch (Throwable ignored) {}
+                    }
+                }
+                completion.finish(callback, text.toString(), cancelRequested.get(), timedOut);
             } catch (Throwable t) {
                 // OutOfMemory and native failures both land here. Every engine is dropped rather
                 // than only this one: running out of memory is a statement about the process, and
                 // the next attempt should start from an empty one.
                 unload();
                 String message = t.getMessage();
-                callback.onError(message == null || message.trim().isEmpty()
+                completion.fail(callback, message == null || message.trim().isEmpty()
                         ? t.getClass().getSimpleName() : message);
             } finally {
                 cancelRequested.set(false);
@@ -170,6 +176,44 @@ final class LocalLlmEngine {
                 }
             }
         });
+    }
+
+    /**
+     * Serializes streaming and terminal callbacks. A deadline or user cancellation is a failure,
+     * not a successful answer containing whatever tokens happened to arrive before it.
+     */
+    static final class GenerationCompletion {
+        private volatile boolean nativeDone;
+        private boolean terminal;
+
+        void markNativeDone() { nativeDone = true; }
+        boolean isNativeDone() { return nativeDone; }
+
+        synchronized void publishPartial(StreamCallback callback, String text) {
+            if (!terminal) callback.onPartial(text);
+        }
+
+        synchronized void finish(StreamCallback callback, String text,
+                                 boolean cancelled, boolean timedOut) {
+            if (terminal) return;
+            terminal = true;
+            if (timedOut) {
+                callback.onError("Generation timed out");
+            } else if (cancelled) {
+                callback.onError("Generation cancelled");
+            } else {
+                callback.onDone(text);
+            }
+        }
+
+        synchronized void fail(StreamCallback callback, String message) {
+            if (terminal) return;
+            terminal = true;
+            callback.onError(message == null || message.trim().isEmpty()
+                    ? "Generation failed" : message);
+        }
+
+        synchronized boolean isTerminal() { return terminal; }
     }
 
     private static LlmInference ensureLoaded(Context context, ComponentModelSpec spec) {
