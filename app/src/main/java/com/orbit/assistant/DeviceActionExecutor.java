@@ -704,6 +704,11 @@ public final class DeviceActionExecutor {
             start(c, direct);
             return Result.success("Opened app");
         }
+        // A dotted identifier is a package name, not an app label. Never fuzzy-match it
+        // against unrelated installed apps: a typo or unavailable package must fail closed.
+        if (w.matches("[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+")) {
+            return Result.unavailable("Could not find app package " + wanted);
+        }
         Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
         List<ResolveInfo> infos = pm.queryIntentActivities(launcher, 0);
         ResolveInfo best = null;
