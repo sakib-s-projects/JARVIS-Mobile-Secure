@@ -127,7 +127,6 @@ public final class ActionSchemaTest {
 
         AssistantReply.Action smsContact = action("SMS_CONTACT",
                 new JSONObject().put("name", "Missing contact").put("body", "Do not send"));
-        AssistantReply.Action share = action("SHARE", new JSONObject().put("text", "private note"));
         DeviceActionExecutor.Result smsContactDirect = DeviceActionExecutor.executeDetailed(
                 RuntimeEnvironment.getApplication(), smsContact);
         DeviceActionExecutor.Result shareDirect = DeviceActionExecutor.executeDetailed(
