@@ -97,9 +97,8 @@ final class LocalLlmEngine {
     /**
      * Runs one streaming generation on the named model.
      *
-     * <p>The callback is invoked on the engine thread; cancellation is polled between tokens and
-     * stops the underlying generation, returning whatever text had already been produced through
-     * {@link StreamCallback#onDone}.
+     * <p>The callback is invoked on the engine thread. A completed generation calls onDone;
+     * explicit cancellation and the hard deadline call onError, never onDone with partial text.
      */
     static void generate(Context context, ComponentModelSpec spec, String fullPrompt,
                          StreamCallback callback) {
@@ -149,10 +148,13 @@ final class LocalLlmEngine {
                             && System.currentTimeMillis() < deadline
                             && System.currentTimeMillis() < cancellationDeadline) {
                         doneSignal.wait(1000L);
-                        if (!completion.isNativeDone() && cancelRequested.get()
-                                && cancelSent.compareAndSet(false, true)) {
-                            cancellationDeadline = System.currentTimeMillis() + 5_000L;
-                            try { activeSession.cancelGenerateResponseAsync(); } catch (Throwable ignored) {}
+                        if (!completion.isNativeDone() && cancelRequested.get()) {
+                            if (cancellationDeadline == Long.MAX_VALUE) {
+                                cancellationDeadline = System.currentTimeMillis() + 5_000L;
+                            }
+                            if (cancelSent.compareAndSet(false, true)) {
+                                try { activeSession.cancelGenerateResponseAsync(); } catch (Throwable ignored) {}
+                            }
                         }
                     }
                 }
