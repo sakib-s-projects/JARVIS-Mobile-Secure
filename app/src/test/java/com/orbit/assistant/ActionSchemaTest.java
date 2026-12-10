@@ -407,6 +407,22 @@ public final class ActionSchemaTest {
         assertFalse(ActionSchema.isValid(action("FLASHLIGHT", new JSONObject().put("on", "true"))));
     }
 
+    @Test public void resolvedContactDialUsesExactNumberAndProtectedNumberConfirmation() throws Exception {
+        AssistantReply.Action resolved = DeviceActionExecutor.resolvedContactDialAction("9-1-1");
+        assertEquals("DIAL", resolved.type);
+        assertEquals("9-1-1", resolved.params.optString("number"));
+        assertTrue("a resolved protected contact number must become a protected DIAL",
+                EmergencyDialGuard.isProtectedDialAction(resolved));
+        assertTrue("resolved protected contact dial must require confirmation",
+                resolved.requiresConfirmation);
+        assertTrue("the confirmation preview must show the exact resolved number",
+                ActionConfirmationPreview.describe(resolved).contains("number: 9-1-1"));
+
+        AssistantReply.Action ordinary = DeviceActionExecutor.resolvedContactDialAction("+8801712345678");
+        assertFalse("ordinary contact numbers do not need the emergency-number gate",
+                ordinary.requiresConfirmation);
+    }
+
     @Test public void mandatoryConfirmationClassificationCannotBeDisabledByIngressFlag() throws Exception {
         AssistantReply.Action[] protectedActions = {
                 action("SMS", new JSONObject().put("number", "+8801712345678").put("body", "Confirm")),
