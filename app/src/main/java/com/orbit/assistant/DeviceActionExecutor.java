@@ -61,7 +61,7 @@ public final class DeviceActionExecutor {
         }
 
         public static Result cancelled(String message) {
-            return new Result(STATUS_CANCELLED, message, false, true);
+            return new Result(STATUS_CANCELLED, message, false, false);
         }
 
         public static Result permission(String message) {
