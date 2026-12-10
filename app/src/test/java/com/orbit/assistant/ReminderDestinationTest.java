@@ -78,7 +78,7 @@ public class ReminderDestinationTest {
     /** These executor-focused tests model the user approving the mandatory reminder preview. */
     private DeviceActionExecutor.Result executeApproved(AssistantReply.Action action) {
         ActionExecutionGrant approval = ActionExecutionGrant.issueAfterConfirmation(action);
-        return executeApproved(action, approval);
+        return DeviceActionExecutor.executeDetailed(context, action, approval);
     }
 
     // ---- the default ---------------------------------------------------------------------------
