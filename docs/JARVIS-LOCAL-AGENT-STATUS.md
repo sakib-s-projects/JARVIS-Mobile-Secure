@@ -530,3 +530,23 @@ Regression coverage added to `ActionSchemaTest` for direct executor calls: SMS, 
 - Run #148 (`48515704535`, SHA `2ef1ca7520c8b58b45d0f6adf18acbafa7855ec4`) was superseded/cancelled by the Calendar policy correction; not test evidence.
 - Run #149: `48516205758`, exact SHA `7b632e9a16db85b9b07aac4fc658efc6728c18c8` — **SUCCESS**. Native unit tests and Java compilation (no APK) both passed. Link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48516205758
 - Run #149 verifies the newly added regression tests. Do not treat the entire schema/protected-action audit as complete until the remaining exhaustive source-to-test mapping is closed. Multi-action failure/cancel/partial-execution test coverage is marked verified by Run #146. No APK, merge, deployment, or Android device test.
+
+
+## 25. Current Local Action System checklist — authoritative summary (2026-12-10)
+
+This section supersedes earlier checklist snapshots for the current status. Count only the nine listed source/CI phases below as completed/pending; P3 device testing is intentionally excluded from the non-device completion count.
+
+| Priority | Phase | Current status | Evidence |
+|---|---|---|---|
+| P0 | Action-plan snapshot / detached preview fix | DONE | Run #49 SUCCESS |
+| P1 | Extension duplicate/late completion callback guard | DONE | Run #51 SUCCESS |
+| P1 | Action schema and parameter validation | PARTIAL — remaining exhaustive required/optional/type/range mapping across all actions and provider ingress | Run #149 SUCCESS for added table-driven unknown/extra-key rejection tests |
+| P1 | Direct Executor / alternate ingress approval-bypass review | DONE at source/CI level | Run #146 SUCCESS |
+| P1 | Untrusted continueOnFailure cannot override stop-on-failure | DONE | Run #57 SUCCESS |
+| P1 | Calendar, Dial, SMS and other protected-action confirmation coverage | PARTIAL — remaining exhaustive classification for resolved-contact and all destructive/data-changing ingress variants | Run #149 SUCCESS for exact-action one-shot grant and direct-executor regression tests |
+| P2 | Routine Backup/Restore tampered Action/branch validation | DONE | Run #60 SUCCESS |
+| P2 | Extension asynchronous lifecycle and stale callback review | DONE at source/CI level | Run #146 SUCCESS |
+| P2 | Multi-action failure and partial execution | DONE for current regression scope | Run #146 SUCCESS |
+| P3 | Android 10/API 29 real-device verification | NOT STARTED — intentionally deferred | Requires separate device test |
+
+**Summary:** Of the 9 non-device CI/source phases above, 7 are fully DONE and 2 P1 phases remain PARTIAL. If counting only the 9 non-device phases as completed vs pending, 7 are fully done, 2 remain; the P0 snapshot phase is included in that count. Do not say all non-device work is finished until both remaining P1 audits are closed. P3 device verification remains separate and is not counted.
