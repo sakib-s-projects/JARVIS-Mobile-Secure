@@ -207,6 +207,11 @@ public final class OrbitExtensionActionExecutor {
         try {
             OrbitExtension.validateResolvedPublicHost(action.url);
             MAIN.post(() -> {
+                if (!canLaunchFrom(context)) {
+                    if (completion != null) completion.finish(DeviceActionExecutor.Result.cancelled(
+                            "Extension launch cancelled · the requesting screen is no longer active"));
+                    return;
+                }
                 try {
                     Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(action.url))
                             .addCategory(Intent.CATEGORY_BROWSABLE);
@@ -228,6 +233,14 @@ public final class OrbitExtensionActionExecutor {
             finish(completion, DeviceActionExecutor.Result.failed(
                     "Extension URL is not a public web address."));
         }
+    }
+
+    /** A URL opened from a screen must not outlive that screen and launch from stale UI. */
+    static boolean canLaunchFrom(Context context) {
+        if (!(context instanceof Activity)) return true;
+        Activity activity = (Activity) context;
+        return !activity.isFinishing()
+                && (android.os.Build.VERSION.SDK_INT < 17 || !activity.isDestroyed());
     }
 
     private static DeviceActionExecutor.Result unavailable() {
