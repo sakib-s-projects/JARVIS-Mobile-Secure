@@ -13,6 +13,13 @@ import org.robolectric.annotation.Config;
 @Config(sdk = {29, 35})
 public final class DeviceActionExecutorContinuationTest {
 
+    @Test public void cancelledExecutionStopsTheRemainingChain() {
+        DeviceActionExecutor.Result cancelled =
+                DeviceActionExecutor.Result.cancelled("User cancelled");
+        assertFalse("a cancelled step must never authorize later actions",
+                cancelled.shouldContinue);
+    }
+
     @Test public void untrustedContinueOnFailureParameterCannotOverrideFailure() throws Exception {
         JSONObject params = new JSONObject();
         params.put("continueOnFailure", true);
