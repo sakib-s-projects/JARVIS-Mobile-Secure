@@ -719,6 +719,50 @@ public final class DeviceActionExecutor {
         return Result.success("Opened " + best.loadLabel(pm));
     }
 
+    /** Result of resolving a contact before the confirmation preview is shown. */
+    static final class ContactDialResolution {
+        final AssistantReply.Action action;
+        final Result failure;
+
+        ContactDialResolution(AssistantReply.Action action, Result failure) {
+            this.action = action;
+            this.failure = failure;
+        }
+    }
+
+    /**
+     * Resolve DIAL_CONTACT before confirmation so a protected number is shown exactly as dialed.
+     * The returned DIAL action is execution-only; callers should retain the original contact action
+     * for history and result presentation so a phone number is not persisted as a contact lookup.
+     */
+    static ContactDialResolution resolveContactDial(Context context,
+                                                     AssistantReply.Action contactAction) {
+        if (context == null || contactAction == null
+                || !"DIAL_CONTACT".equalsIgnoreCase(contactAction.type)) {
+            return new ContactDialResolution(contactAction, null);
+        }
+        String name = contactAction.params == null ? ""
+                : contactAction.params.optString("name", "");
+        if (context.checkSelfPermission(android.Manifest.permission.READ_CONTACTS)
+                != PackageManager.PERMISSION_GRANTED) {
+            return new ContactDialResolution(null,
+                    Result.permission("Grant Contacts permission or use a phone number"));
+        }
+        String number = findPhoneNumber(context, name);
+        if (number == null) {
+            return new ContactDialResolution(null, Result.unavailable(
+                    "Could not find that contact"));
+        }
+        try {
+            AssistantReply.Action resolved = new AssistantReply.Action("DIAL",
+                    new JSONObject().put("number", number), false);
+            return new ContactDialResolution(resolved, null);
+        } catch (org.json.JSONException invalidContactNumber) {
+            return new ContactDialResolution(null,
+                    Result.failed("Contact phone number could not be prepared"));
+        }
+    }
+
     private static String findPhoneNumber(Context c, String name) {
         if (name == null || name.trim().isEmpty()) return null;
         if (c.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return null;
