@@ -142,4 +142,85 @@ public final class OrbitActionEngineTest {
                 "first-step-completed",
                 clipboard.getPrimaryClip().getItemAt(0).coerceToText(context).toString());
     }
+
+    @Test public void invalidTailRejectsWholePlanBeforeValidPrefixRuns() throws Exception {
+        Context context = RuntimeEnvironment.getApplication();
+        List<AssistantReply.Action> actions = Arrays.asList(
+                new AssistantReply.Action("COPY", new JSONObject().put("text", "must-not-run"), false),
+                new AssistantReply.Action("UNKNOWN_ACTION", new JSONObject(), false));
+        AtomicInteger stepCalls = new AtomicInteger();
+        AtomicInteger finishedCalls = new AtomicInteger();
+        final boolean[] completedAll = {true};
+
+        OrbitActionEngine.execute(context, actions, null, new OrbitActionEngine.Listener() {
+            @Override public void onStep(AssistantReply.Action action,
+                                         DeviceActionExecutor.Result result, int index, int total) {
+                stepCalls.incrementAndGet();
+                assertEquals(1, index);
+                assertFalse(result.success);
+            }
+
+            @Override public void onFinished(boolean all, int done, int total) {
+                finishedCalls.incrementAndGet();
+                completedAll[0] = all;
+                assertEquals(0, done);
+                assertEquals(2, total);
+            }
+        });
+
+        assertEquals(1, stepCalls.get());
+        assertEquals(1, finishedCalls.get());
+        assertFalse(completedAll[0]);
+        android.content.ClipboardManager clipboard =
+                (android.content.ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+        assertTrue("the valid prefix must not execute when a later step is invalid",
+                clipboard == null || clipboard.getPrimaryClip() == null);
+    }
+
+    @Test public void approvedActionUsesFrozenSnapshotAndOnlyOneDecision() throws Exception {
+        Context context = RuntimeEnvironment.getApplication();
+        JSONObject originalParams = new JSONObject()
+                .put("number", "+8801712345678").put("body", "Original message");
+        AssistantReply.Action original = new AssistantReply.Action("SMS", originalParams, false);
+        final AssistantReply.Action[] preview = {null};
+        final Runnable[] allow = {null};
+        final Runnable[] cancel = {null};
+        AtomicInteger finishedCalls = new AtomicInteger();
+
+        OrbitActionEngine.execute(context, Arrays.asList(original),
+                (shown, onAllow, onCancel) -> {
+                    preview[0] = shown;
+                    allow[0] = onAllow;
+                    cancel[0] = onCancel;
+                }, new OrbitActionEngine.Listener() {
+                    @Override public void onStep(AssistantReply.Action action,
+                                                 DeviceActionExecutor.Result result,
+                                                 int index, int total) {}
+                    @Override public void onFinished(boolean all, int done, int total) {
+                        finishedCalls.incrementAndGet();
+                        assertTrue(all);
+                        assertEquals(1, done);
+                    }
+                });
+
+        assertTrue(preview[0] != null && allow[0] != null && cancel[0] != null);
+        originalParams.put("number", "+8801999999999");
+        originalParams.put("body", "Mutated after submission");
+        preview[0].params.put("number", "+8801888888888");
+        preview[0].params.put("body", "Mutated in preview");
+
+        allow[0].run();
+        cancel[0].run();
+        allow[0].run();
+
+        assertEquals("the approved decision settles the chain once", 1, finishedCalls.get());
+        Intent started = Shadows.shadowOf((Application) context).getNextStartedActivity();
+        assertTrue(started != null);
+        assertEquals(Intent.ACTION_SENDTO, started.getAction());
+        assertEquals("smsto:%2B8801712345678", started.getData().toString());
+        assertEquals("Original message", started.getStringExtra("sms_body"));
+        assertNull("duplicate approval must not launch a second composer",
+                Shadows.shadowOf((Application) context).getNextStartedActivity());
+    }
+
 }
