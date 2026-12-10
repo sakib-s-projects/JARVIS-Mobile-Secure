@@ -35,9 +35,9 @@ public final class OrbitExtensionActionExecutor {
                                Completion completion) {
         // Guard at the executor boundary as well as at the Action Engine boundary. This keeps
         // every caller safe if a future transport reports timeout and a late network result.
-        completion = oneShotCompletion(completion);
+        final Completion callback = oneShotCompletion(completion);
         if (context == null || routineAction == null || routineAction.params == null) {
-            finish(completion, unavailable());
+            finish(callback, unavailable());
             return;
         }
         String extensionId = routineAction.params.optString("extensionId", "");
@@ -46,26 +46,26 @@ public final class OrbitExtensionActionExecutor {
         OrbitExtension.Action action = installed == null || !installed.enabled
                 ? null : installed.extension.findAction(actionId);
         if (action == null) {
-            finish(completion, unavailable());
+            finish(callback, unavailable());
             return;
         }
         if (!OrbitExtensionStore.isConfigured(context, installed)) {
-            finish(completion, DeviceActionExecutor.Result.unavailable(
+            finish(callback, DeviceActionExecutor.Result.unavailable(
                     installed.extension.name + " needs setup"));
             return;
         }
 
         if (OrbitExtension.TYPE_OPEN_URL.equals(action.type)) {
-            NETWORK.execute(() -> openReviewedUrl(context, action, completion));
+            NETWORK.execute(() -> openReviewedUrl(context, action, callback));
             return;
         }
 
         if (!OrbitExtension.TYPE_HTTPS_REQUEST.equals(action.type)) {
-            finish(completion, unavailable());
+            finish(callback, unavailable());
             return;
         }
         Context app = context.getApplicationContext();
-        NETWORK.execute(() -> finish(completion,
+        NETWORK.execute(() -> finish(callback,
                 executeHttps(app, installed, action, routineAction)));
     }
 
