@@ -13,7 +13,7 @@
 - কাজের জন্য নির্ধারিত ব্রাঞ্চ অপরিবর্তিত: `feature/jarvis-local-agent-2026-12-08`।
 - নতুন branch/PR তৈরি, Integration-এ merge, APK build বা production deploy করা হয়নি এই কাজের ধারায়।
 - Android 10/API 29 বাস্তব ফোনে এই ধারার পরিবর্তনগুলো এখনো যাচাই করা হয়নি।
-- সর্বশেষ যাচাইকৃত CI: Run #95, commit `071854d75a77d81cd6348101c4ea6f8312aca51f`; Unit Tests ও Java Compilation দুটোই SUCCESS।
+- সর্বশেষ যাচাইকৃত CI: Run #158, commit `4588032117f0f5242d0bb1170ef77ff54f6a37de`; Native Unit Tests ও Java Compilation (no APK) দুটোই SUCCESS।
 
 ## 2. ব্যবহারকারীর অপরিবর্তনীয় শর্ত
 
@@ -540,16 +540,16 @@ This section supersedes earlier checklist snapshots for the current status. Coun
 |---|---|---|---|
 | P0 | Action-plan snapshot / detached preview fix | DONE | Run #49 SUCCESS |
 | P1 | Extension duplicate/late completion callback guard | DONE | Run #51 SUCCESS |
-| P1 | Action schema and parameter validation | PARTIAL — remaining exhaustive required/optional/type/range mapping across all actions and provider ingress | Run #149 SUCCESS for added table-driven unknown/extra-key rejection tests |
+| P1 | Action schema and parameter validation | DONE — source-to-test matrix, parameter types/ranges/cross-field contracts, provider batch validation, unknown/extra-key rejection | Runs #151 and #158 SUCCESS |
 | P1 | Direct Executor / alternate ingress approval-bypass review | DONE at source/CI level | Run #146 SUCCESS |
 | P1 | Untrusted continueOnFailure cannot override stop-on-failure | DONE | Run #57 SUCCESS |
-| P1 | Calendar, Dial, SMS and other protected-action confirmation coverage | PARTIAL — remaining exhaustive classification for resolved-contact and all destructive/data-changing ingress variants | Run #149 SUCCESS for exact-action one-shot grant and direct-executor regression tests |
+| P1 | Calendar, Dial, SMS and other protected-action confirmation coverage | DONE — mandatory classification, resolved-contact Dial preview, direct-executor rejection, exact-action one-shot approval and cancel-stop coverage | Runs #151 and #158 SUCCESS |
 | P2 | Routine Backup/Restore tampered Action/branch validation | DONE | Run #60 SUCCESS |
 | P2 | Extension asynchronous lifecycle and stale callback review | DONE at source/CI level | Run #146 SUCCESS |
 | P2 | Multi-action failure and partial execution | DONE for current regression scope | Run #146 SUCCESS |
 | P3 | Android 10/API 29 real-device verification | NOT STARTED — intentionally deferred | Requires separate device test |
 
-**Summary:** Of the 9 non-device CI/source phases above, 7 are fully DONE and 2 P1 phases remain PARTIAL. If counting only the 9 non-device phases as completed vs pending, 7 are fully done, 2 remain; the P0 snapshot phase is included in that count. Do not say all non-device work is finished until both remaining P1 audits are closed. P3 device verification remains separate and is not counted.
+**Summary:** 9/9 non-device CI/source phases are DONE. P3 Android 10/API 29 real-device verification remains NOT STARTED and is tracked separately; it was explicitly excluded from the non-device completion count.
 
 
 ## 26. Schema parameter matrix follow-up — Run #151 (2026-12-10)
@@ -641,3 +641,17 @@ Coverage:
 - Runs #156 and #157 were cancelled/superseded while the test correction commits were pushed; they are not test evidence.
 - Run #158 ID `48525848555`, exact SHA `4588032117f0f5242d0bb1170ef77ff54f6a37de`: **QUEUED / awaiting CI** at this update. Do not close either P1 item until this run passes all unit tests and Java compilation.
 - No APK build, Android device test, merge, release, or production deployment.
+
+
+## 29. Final P1 closure — Run #158 SUCCESS (2026-12-10)
+
+- Run #158 ID `48525848555`, exact tested SHA `4588032117f0f5242d0bb1170ef77ff54f6a37de`: **SUCCESS**.
+- Job `149080242781`, `Native unit tests and Java compilation (no APK)`: SUCCESS.
+- All relevant job steps completed successfully: checkout, Java 17, Android SDK setup/package installation, Gradle setup, app/local component unit tests, and Java compilation. The workflow did not build an APK.
+- The final Reminder test correction issues an `ActionExecutionGrant` only for the approved execution path and passes it into `executeDetailed`; the direct-executor no-grant rejection test remains in place. The multi-step Samsung handoff test also verifies that approval is not reused for the next reminder.
+- Together with Run #151, this closes the remaining non-device P1 work:
+  1. **Action schema and parameter validation — DONE:** required/optional contract map and source-to-test matrix recorded in section 27; representative valid/invalid types, bounds, cross-field rules, provider all-or-nothing validation, and unknown/extra-key rejection pass.
+  2. **Protected Action confirmation coverage — DONE:** Reminder, clipboard, SMS, SMS contact, Share, Calendar provider writes and protected Dial paths are covered; resolved-contact Dial preview uses the exact resolved number; approval is bound to the exact action snapshot and consumed once; cancel stops later actions.
+- Authoritative non-device checklist: **9/9 phases DONE**. P3 Android 10/API 29 real-device verification remains **NOT STARTED / deferred**, and is not represented as CI-tested.
+- No APK build, Android device test, merge, release, or production deployment was performed.
+- Run link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48525848555
