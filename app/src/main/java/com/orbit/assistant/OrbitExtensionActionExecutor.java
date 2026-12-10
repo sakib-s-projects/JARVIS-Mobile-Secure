@@ -35,13 +35,8 @@ public final class OrbitExtensionActionExecutor {
                                Completion completion) {
         // Guard at the executor boundary as well as at the Action Engine boundary. This keeps
         // every caller safe if a future transport reports timeout and a late network result.
-        int timeoutSeconds = routineAction == null || routineAction.params == null
-                ? OrbitExtension.DEFAULT_TIMEOUT_SECONDS
-                : routineAction.params.optInt("timeoutSeconds", OrbitExtension.DEFAULT_TIMEOUT_SECONDS);
-        timeoutSeconds = Math.max(1, Math.min(60, timeoutSeconds));
-        final Completion callback = completionWithTimeout(completion, timeoutSeconds * 1000L);
         if (context == null || routineAction == null || routineAction.params == null) {
-            finish(callback, unavailable());
+            finish(completion, unavailable());
             return;
         }
         String extensionId = routineAction.params.optString("extensionId", "");
@@ -50,9 +45,11 @@ public final class OrbitExtensionActionExecutor {
         OrbitExtension.Action action = installed == null || !installed.enabled
                 ? null : installed.extension.findAction(actionId);
         if (action == null) {
-            finish(callback, unavailable());
+            finish(completion, unavailable());
             return;
         }
+        int timeoutSeconds = Math.max(1, Math.min(60, action.timeoutSeconds));
+        final Completion callback = completionWithTimeout(completion, timeoutSeconds * 1000L);
         if (!OrbitExtensionStore.isConfigured(context, installed)) {
             finish(callback, DeviceActionExecutor.Result.unavailable(
                     installed.extension.name + " needs setup"));
