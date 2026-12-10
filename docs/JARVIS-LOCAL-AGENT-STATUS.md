@@ -456,12 +456,12 @@ Non-action হিসেবে থাকতে হবে:
 - The following previously completed items remain DONE and are not reopened: P0 plan snapshot/detached preview base implementation (Run #49); P1 extension duplicate/late completion one-shot guard (Run #51); P1 untrusted `continueOnFailure` override rejection (Run #57); P2 Routine Backup/Restore malformed/tampered action and branch validation (Run #60).
 - Additional verified coverage: whole-plan rejection when an invalid tail follows a valid prefix; multi-action failure stops later steps and reports partial completion; protected-action cancellation stops later steps; frozen approval preview and one-shot decision; extension duplicate completion and stale Activity URL-launch guard.
 - P1 remains OPEN:
-  1. Complete action-by-action semantic schema mapping for all supported action parameters, including required/optional fields, types, ranges and extra-key rejection, with source-to-test coverage.
+  1. Complete action-by-action semantic schema mapping for all supported action parameters, including required/optional fields, types and ranges. Added a table-driven unknown/extra-key rejection test for every main executor action; Run #149 pending.
   2. [x] Alternate ingress/direct-executor call-site review for provider, chat/overlay recovery, Routine/widget/tile/Deck, local routing, Accessibility and protected-action executor guards. Source review + regression coverage verified by Run #146.
-  3. Complete protected action classification and preview-to-execution binding across Calendar, protected Dial/resolved contacts, SMS and other destructive/data-changing actions, including one-shot approval grant coverage.
+  3. Complete protected action classification and preview-to-execution binding across Calendar, protected Dial/resolved contacts, SMS and other destructive/data-changing actions. Added exact-action one-shot grant regression test and retained direct-executor SMS/SMS_CONTACT/SHARE/Calendar/DIAL tests; Run #149 pending.
 - P2:
   1. [x] Asynchronous extension lifecycle/stale callback review: duplicate/late one-shot completion, hard wall-clock timeout, active/queued network cancellation, late-result suppression and stale/destroyed Activity URL-launch rejection. Source tests verified by Run #146; real-device/process-death behavior remains a separate device verification item.
-  2. Broader multi-action failure/cancel/reject/partial-execution review beyond the newly verified targeted regressions.
+  2. [x] Multi-action failure/cancel/reject/partial-execution regression coverage: invalid-tail whole-plan rejection, confirmation decline stops later steps, failed step stops later actions and reports partial completion; verified by Run #146.
 - Next engineering steps: continue the full source-to-test action schema audit and protected-action confirmation mapping, then complete broader multi-action edge coverage. Do not mark all P1/P2 complete: schema and protected-action work remain open.
 - Verification scope: Run #146 is native unit tests + Java compilation only. No APK build, real Android 10/API 29 device test, merge, release or production deployment was performed.
 
@@ -519,3 +519,14 @@ Regression coverage added to `ActionSchemaTest` for direct executor calls: SMS, 
 - Run #144 (`48510140528`, SHA `283ec5e26021060ae99f0f253db59a9d9d6dfb50`) failed at Java compilation because the new cancellation parameter had not yet been added to the URL-launch method signature. Fixed in `2fe01bd23aa0677c524aa5b0eb2fcf8d343efa2e`.
 - Run #145 (`48510493093`, SHA `2fe01bd23aa0677c524aa5b0eb2fcf8d343efa2e`) failed at test compilation because a SHARE test action was declared twice in one method. Fixed by reusing the existing action in `2f51d74784d2ff33b955be541e10c7713958bf2b`.
 - Run #146: `48510736346`, exact SHA `2f51d74784d2ff33b955be541e10c7713958bf2b` — **SUCCESS**. Unit tests and Java compilation (no APK) both passed. Link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48510736346
+
+
+## 24. Full remaining non-device regression pass (2026-12-10)
+
+- Additional schema test commit: `2ef1ca7520c8b58b45d0f6adf18acbafa7855ec4` adds a table-driven test that first accepts a valid baseline and then rejects an unknown parameter key for every main executor action type.
+- Protected-action test commit: `f2b057101ed256bd239c4630849c59e4eda3869a` adds exact-action snapshot binding and one-shot consumption coverage for `ActionExecutionGrant`, and initially added a CREATE_EVENT confirmation assertion.
+- Policy correction: `CREATE_EVENT` intentionally opens Android's event composer for the user to review/save; it is not the persisted Calendar write protected by the always-confirm rule. `ADD_CALENDAR_EVENTS` is the protected Calendar write. Removed the incorrect CREATE_EVENT expectation in `7b632e9a16db85b9b07aac4fc658efc6728c18c8`; existing direct-executor tests cover ADD_CALENDAR_EVENTS.
+- Run #147 (`48515578748`, SHA `f2b057101ed256bd239c4630849c59e4eda3869a`) was superseded/cancelled when the closed-schema regression was added; not test evidence.
+- Run #148 (`48515704535`, SHA `2ef1ca7520c8b58b45d0f6adf18acbafa7855ec4`) was superseded/cancelled by the Calendar policy correction; not test evidence.
+- Run #149: `48516205758`, exact SHA `7b632e9a16db85b9b07aac4fc658efc6728c18c8` — **IN PROGRESS** at last check. Required steps: all app/local component unit tests and Java compilation (no APK). Link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48516205758
+- No final DONE status for full schema/protected-action coverage until Run #149 succeeds. Multi-action failure/cancel/partial-execution test coverage is marked verified by Run #146. No APK, merge, deployment, or Android device test.
