@@ -457,18 +457,18 @@ Non-action হিসেবে থাকতে হবে:
 - Additional verified coverage: whole-plan rejection when an invalid tail follows a valid prefix; multi-action failure stops later steps and reports partial completion; protected-action cancellation stops later steps; frozen approval preview and one-shot decision; extension duplicate completion and stale Activity URL-launch guard.
 - P1 remains OPEN:
   1. Complete action-by-action semantic schema mapping for all supported action parameters, including required/optional fields, types, ranges and extra-key rejection, with source-to-test coverage.
-  2. Complete every alternate ingress/direct-executor call-site review to establish no approval/schema bypass (provider, routines, extensions, undo/recent-action, UI recovery and all other callers).
+  2. [x] Alternate ingress/direct-executor call-site review for provider, chat/overlay recovery, Routine/widget/tile/Deck, local routing, Accessibility and protected-action executor guards. Source review + regression coverage verified by Run #146.
   3. Complete protected action classification and preview-to-execution binding across Calendar, protected Dial/resolved contacts, SMS and other destructive/data-changing actions, including one-shot approval grant coverage.
-- P2 remains OPEN:
-  1. Full asynchronous extension lifecycle/stale callback review beyond the already completed duplicate/late one-shot callback guard.
+- P2:
+  1. [x] Asynchronous extension lifecycle/stale callback review: duplicate/late one-shot completion, hard wall-clock timeout, active/queued network cancellation, late-result suppression and stale/destroyed Activity URL-launch rejection. Source tests verified by Run #146; real-device/process-death behavior remains a separate device verification item.
   2. Broader multi-action failure/cancel/reject/partial-execution review beyond the newly verified targeted regressions.
-- Next engineering steps: continue the source-to-test schema audit, enumerate and inspect all alternate ingress/direct executor callers, then finish protected-action confirmation mapping. Do not mark P1/P2 complete solely because Run #133 is green.
-- Verification scope: Run #133 is native unit tests + Java compilation only. No APK build, real Android 10/API 29 device test, merge, release or production deployment was performed.
+- Next engineering steps: continue the full source-to-test action schema audit and protected-action confirmation mapping, then complete broader multi-action edge coverage. Do not mark all P1/P2 complete: schema and protected-action work remain open.
+- Verification scope: Run #146 is native unit tests + Java compilation only. No APK build, real Android 10/API 29 device test, merge, release or production deployment was performed.
 
 
 ## 23. Alternate execution ingress + asynchronous extension lifecycle review (2026-12-10)
 
-**Status: IN PROGRESS — source review and regression tests committed; final CI Run #139 pending. Do not mark either requested review complete until the run succeeds and remaining lifecycle evidence is recorded.**
+**Status: SOURCE REVIEW + REGRESSION TESTS VERIFIED — Run #146 SUCCESS. The two requested source-level reviews are closed; real-device/process-death runtime verification remains separate.**
 
 ### Alternate ingress / direct executor review
 
@@ -490,7 +490,7 @@ Regression coverage added to `ActionSchemaTest` for direct executor calls: SMS, 
 - The Action Engine already accepts only the first extension completion, preventing duplicate/late callbacks from reporting a step or advancing a Routine twice.
 - Added a second one-shot completion guard at the extension executor boundary. This protects direct/future callers too, and makes a first timeout/cancel terminal result win over a later network result.
 - Added tests for executor-level first-terminal-result behavior and for a destroyed Activity being ineligible for a delayed URL launch. Existing tests continue to cover duplicate engine callback delivery and finished Activity rejection.
-- Scope limitation still to verify: CI tests exercise lifecycle guards deterministically; they do not constitute a real-device network outage/TLS timeout test or prove Android process-death behavior. Those remain explicit runtime/device checks, not inferred from Robolectric.
+- Scope limitation: CI tests exercise lifecycle guards deterministically; they do not constitute a real-device network outage/TLS timeout test or prove Android process-death behavior. Those remain explicit runtime/device checks, not inferred from Robolectric.
 
 ### Commits and CI
 
@@ -503,8 +503,9 @@ Regression coverage added to `ActionSchemaTest` for direct executor calls: SMS, 
 | `99934940daad366ef2a4a2a6aa7acb49c19b5f0a` | Assert no external Activity is launched by direct protected-action ingress. |
 
 - Run #137 (SHA `93439fb61af6cdcd6a019f1e5f2c344aae4b92e0`) and Run #138 (SHA `1151389cbc7672613a6f745884969c323eb60b6e`) were automatically cancelled by the workflow's same-branch concurrency policy when newer commits superseded them; they are not test failures and not test evidence.
-- Run #139: `48508916748`, SHA `99934940daad366ef2a4a2a6aa7acb49c19b5f0a`, currently **pending** at last check. Required job: Native unit tests and Java compilation (no APK). Link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48508916748
-- Do not mark P1/P2 complete until Run #139's unit-test and compile steps both pass and the remaining source/test coverage review is closed.
+- Run #139 (`48508916748`, SHA `99934940daad366ef2a4a2a6aa7acb49c19b5f0a`) was superseded by later lifecycle hardening and is not final evidence.
+- Run #146: `48510736346`, exact tested code SHA `2f51d74784d2ff33b955be541e10c7713958bf2b` — **SUCCESS**. Job `149028027955`: unit tests SUCCESS; Java compilation (no APK) SUCCESS. Link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48510736346
+- The requested source-level alternate ingress/direct executor and asynchronous extension lifecycle reviews are closed at CI level. This does not close the separate P1 action-schema/protected-action work or device runtime verification.
 - No APK build, merge, production deployment, or Android device test was performed.
 
 
@@ -517,4 +518,4 @@ Regression coverage added to `ActionSchemaTest` for direct executor calls: SMS, 
 - Follow-up code commits: `dd2ba566bc336ed845531f7e3688b87849042564`, `716b3e4dc1520d799fc5d2b8699a1321a6933fb1`, `37388976b02cd3ec59e921c53c3c71db0835daab`, `2fe01bd23aa0677c524aa5b0eb2fcf8d343efa2e`; lifecycle tests: `b7eb2d0b88e935cdfe41561fc1e892b748d610a2`, `283ec5e26021060ae99f0f253db59a9d9d6dfb50`.
 - Run #144 (`48510140528`, SHA `283ec5e26021060ae99f0f253db59a9d9d6dfb50`) failed at Java compilation because the new cancellation parameter had not yet been added to the URL-launch method signature. Fixed in `2fe01bd23aa0677c524aa5b0eb2fcf8d343efa2e`.
 - Run #145 (`48510493093`, SHA `2fe01bd23aa0677c524aa5b0eb2fcf8d343efa2e`) failed at test compilation because a SHARE test action was declared twice in one method. Fixed by reusing the existing action in `2f51d74784d2ff33b955be541e10c7713958bf2b`.
-- Run #146: `48510736346`, exact SHA `2f51d74784d2ff33b955be541e10c7713958bf2b`; full native test job currently **in progress** at last check. Link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48510736346
+- Run #146: `48510736346`, exact SHA `2f51d74784d2ff33b955be541e10c7713958bf2b` — **SUCCESS**. Unit tests and Java compilation (no APK) both passed. Link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48510736346
