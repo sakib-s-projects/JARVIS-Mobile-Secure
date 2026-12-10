@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** Executes only validated declarative URL and HTTPS capabilities from Extensions v1/v2. */
 public final class OrbitExtensionActionExecutor {
@@ -49,7 +50,9 @@ public final class OrbitExtensionActionExecutor {
             return;
         }
         int timeoutSeconds = Math.max(1, Math.min(60, action.timeoutSeconds));
-        final Completion callback = completionWithTimeout(completion, timeoutSeconds * 1000L);
+        NetworkCancellation cancellation = new NetworkCancellation();
+        final Completion callback = completionWithTimeout(completion, timeoutSeconds * 1000L,
+                cancellation::cancel);
         if (!OrbitExtensionStore.isConfigured(context, installed)) {
             finish(callback, DeviceActionExecutor.Result.unavailable(
                     installed.extension.name + " needs setup"));
@@ -57,7 +60,11 @@ public final class OrbitExtensionActionExecutor {
         }
 
         if (OrbitExtension.TYPE_OPEN_URL.equals(action.type)) {
-            NETWORK.execute(() -> openReviewedUrl(context, action, callback));
+            try {
+                NETWORK.execute(() -> openReviewedUrl(context, action, callback, cancellation));
+            } catch (RuntimeException rejected) {
+                finish(callback, DeviceActionExecutor.Result.failed("Extension worker is unavailable."));
+            }
             return;
         }
 
@@ -66,8 +73,12 @@ public final class OrbitExtensionActionExecutor {
             return;
         }
         Context app = context.getApplicationContext();
-        NETWORK.execute(() -> finish(callback,
-                executeHttps(app, installed, action, routineAction)));
+        try {
+            NETWORK.execute(() -> finish(callback,
+                    executeHttps(app, installed, action, routineAction, cancellation)));
+        } catch (RuntimeException rejected) {
+            finish(callback, DeviceActionExecutor.Result.failed("Extension worker is unavailable."));
+        }
     }
 
     public static boolean isHeadlessHttps(Context context, AssistantReply.Action routineAction) {
@@ -80,9 +91,11 @@ public final class OrbitExtensionActionExecutor {
 
     private static DeviceActionExecutor.Result executeHttps(Context context,
             OrbitExtensionStore.Installed installed, OrbitExtension.Action action,
-            AssistantReply.Action routineAction) {
+            AssistantReply.Action routineAction, NetworkCancellation cancellation) {
         HttpURLConnection connection = null;
         try {
+            if (cancellation.isCancelled()) return DeviceActionExecutor.Result.failed(
+                    "Extension action timed out.");
             Map<String, String> configuration = installed.extension.schemaVersion ==
                     OrbitExtension.SCHEMA_VERSION_V2
                     ? OrbitExtensionStore.resolvedConfiguration(context, installed)
@@ -125,6 +138,9 @@ public final class OrbitExtensionActionExecutor {
             }
 
             connection = (HttpURLConnection) new URL(finalUrl).openConnection();
+            cancellation.attach(connection);
+            if (cancellation.isCancelled()) return DeviceActionExecutor.Result.failed(
+                    "Extension action timed out.");
             // Split the declared total budget between connection and response read.
             int timeoutMs = Math.max(1000, action.timeoutSeconds * 500);
             connection.setConnectTimeout(timeoutMs);
@@ -166,7 +182,10 @@ public final class OrbitExtensionActionExecutor {
         } catch (Exception ignored) {
             return DeviceActionExecutor.Result.failed("Extension request could not be completed.");
         } finally {
-            if (connection != null) connection.disconnect();
+            if (connection != null) {
+                cancellation.clear(connection);
+                connection.disconnect();
+            }
         }
     }
 
@@ -212,6 +231,7 @@ public final class OrbitExtensionActionExecutor {
         try {
             OrbitExtension.validateResolvedPublicHost(action.url);
             MAIN.post(() -> {
+                if (cancellation.isCancelled()) return;
                 if (!canLaunchFrom(context)) {
                     if (completion != null) completion.finish(DeviceActionExecutor.Result.cancelled(
                             "Extension launch cancelled · the requesting screen is no longer active"));
@@ -254,6 +274,11 @@ public final class OrbitExtensionActionExecutor {
      * The first result (including timeout) wins and is delivered once on the main thread.
      */
     static Completion completionWithTimeout(Completion delegate, long timeoutMs) {
+        return completionWithTimeout(delegate, timeoutMs, null);
+    }
+
+    static Completion completionWithTimeout(Completion delegate, long timeoutMs,
+                                             Runnable onTimeout) {
         AtomicBoolean delivered = new AtomicBoolean(false);
         final Runnable[] timeout = new Runnable[1];
         Completion guarded = result -> {
@@ -261,10 +286,41 @@ public final class OrbitExtensionActionExecutor {
             if (timeout[0] != null) MAIN.removeCallbacks(timeout[0]);
             if (delegate != null) MAIN.post(() -> delegate.finish(result));
         };
-        timeout[0] = () -> guarded.finish(DeviceActionExecutor.Result.failed(
-                "Extension action timed out."));
+        timeout[0] = () -> {
+            if (!delivered.compareAndSet(false, true)) return;
+            if (onTimeout != null) onTimeout.run();
+            if (delegate != null) MAIN.post(() -> delegate.finish(
+                    DeviceActionExecutor.Result.failed("Extension action timed out.")));
+        };
         MAIN.postDelayed(timeout[0], Math.max(1L, timeoutMs));
         return guarded;
+    }
+
+    /** Cancels an in-flight HTTPS connection and prevents queued work from starting after timeout. */
+    static final class NetworkCancellation {
+        private final AtomicBoolean cancelled = new AtomicBoolean(false);
+        private final AtomicReference<HttpURLConnection> active =
+                new AtomicReference<>(null);
+
+        boolean isCancelled() { return cancelled.get(); }
+
+        void attach(HttpURLConnection connection) {
+            if (connection == null) return;
+            active.set(connection);
+            if (cancelled.get() && active.compareAndSet(connection, null)) {
+                connection.disconnect();
+            }
+        }
+
+        void clear(HttpURLConnection connection) {
+            if (connection != null) active.compareAndSet(connection, null);
+        }
+
+        void cancel() {
+            cancelled.set(true);
+            HttpURLConnection connection = active.getAndSet(null);
+            if (connection != null) connection.disconnect();
+        }
     }
 
     static Completion oneShotCompletion(Completion delegate) {
