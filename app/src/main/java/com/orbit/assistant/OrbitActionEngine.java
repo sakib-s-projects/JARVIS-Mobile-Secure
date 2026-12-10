@@ -129,9 +129,30 @@ public final class OrbitActionEngine {
             return;
         }
 
+        // Resolve contact names before showing the preview. The execution-only DIAL snapshot
+        // exposes the exact number to the confirmation UI, while listeners/history retain the
+        // original DIAL_CONTACT action and therefore do not persist the resolved phone number.
+        AssistantReply.Action executionAction = action;
+        if ("DIAL_CONTACT".equalsIgnoreCase(action.type)) {
+            DeviceActionExecutor.ContactDialResolution resolution =
+                    DeviceActionExecutor.resolveContactDial(context, action);
+            if (resolution.failure != null || resolution.action == null) {
+                DeviceActionExecutor.Result failure = resolution.failure == null
+                        ? DeviceActionExecutor.Result.failed("Contact could not be resolved")
+                        : resolution.failure;
+                if (listener != null) {
+                    listener.onStep(action, failure, index, actions.size());
+                    listener.onFinished(false, index + 1, actions.size());
+                }
+                return;
+            }
+            executionAction = resolution.action;
+        }
+        final AssistantReply.Action actionToExecute = executionAction;
+
         // Conditions may change between preflight and execution. Re-check at the point
         // of use so a newly selected protected step still cannot run without approval UI.
-        if (action.requiresConfirmation && confirmationHandler == null) {
+        if (actionToExecute.requiresConfirmation && confirmationHandler == null) {
             if (listener != null) {
                 listener.onStep(action,
                         DeviceActionExecutor.Result.cancelled(
@@ -195,12 +216,12 @@ public final class OrbitActionEngine {
                 return;
             }
             ActionExecutionGrant approval =
-                    ActionExecutionGrant.issueAfterConfirmation(action);
+                    ActionExecutionGrant.issueAfterConfirmation(actionToExecute);
             handleResult(context, actions, flow, index, confirmationHandler, listener, action,
-                    DeviceActionExecutor.executeDetailed(context, action, approval));
+                    DeviceActionExecutor.executeDetailed(context, actionToExecute, approval));
         };
 
-        if (action.requiresConfirmation && confirmationHandler != null) {
+        if (actionToExecute.requiresConfirmation && confirmationHandler != null) {
             // A UI callback may arrive late, be delivered twice, or race with dismissal.
             // Exactly one decision is allowed to settle this step; in particular, a stale
             // approval after cancellation must never execute the action.
@@ -221,7 +242,7 @@ public final class OrbitActionEngine {
             try {
                 // The UI receives a detached preview object, never the executor's private snapshot.
                 // A mutable JSONObject must not let a confirmation surface alter what approval runs.
-                AssistantReply.Action previewAction = copyAction(action);
+                AssistantReply.Action previewAction = copyAction(actionToExecute);
                 confirmationHandler.request(previewAction, allowOnce, cancelOnce);
             } catch (org.json.JSONException previewSnapshotFailure) {
                 // If the display copy cannot be created, there is no trustworthy preview to approve.
