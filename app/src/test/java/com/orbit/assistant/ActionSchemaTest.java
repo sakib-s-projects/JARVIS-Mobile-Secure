@@ -359,4 +359,63 @@ public final class ActionSchemaTest {
                         new JSONObject().put("events", new JSONArray().put(unsafeEvent)))));
     }
 
+
+    @Test public void validatesExecutorParameterTypesRangesAndCrossFieldContracts() throws Exception {
+        assertFalse(ActionSchema.isValid(action("OPEN_APP", new JSONObject().put("app", 7))));
+        assertFalse(ActionSchema.isValid(action("SET_TIMER", new JSONObject().put("seconds", "30"))));
+        assertFalse(ActionSchema.isValid(action("SET_ALARM", new JSONObject()
+                .put("hour", 24).put("minute", 0))));
+        assertFalse(ActionSchema.isValid(action("SET_REMINDER", new JSONObject()
+                .put("triggerAtMillis", "1800000000000"))));
+        assertFalse(ActionSchema.isValid(action("SET_REMINDER", new JSONObject()
+                .put("year", 2027).put("month", 2).put("day", 28).put("hour", 9))));
+        assertFalse(ActionSchema.isValid(action("CREATE_EVENT", new JSONObject()
+                .put("title", "Site visit").put("beginMillis", "1800000000000"))));
+        assertFalse(ActionSchema.isValid(action("ADD_CALENDAR_EVENTS", new JSONObject()
+                .put("events", new JSONArray().put(new JSONObject().put("title", "Visit")
+                        .put("date", "2027-02-28").put("timezone", "Not/AZone"))))));
+        assertFalse(ActionSchema.isValid(action("NAVIGATE", new JSONObject().put("query", 12))));
+        assertFalse(ActionSchema.isValid(action("DIAL", new JSONObject().put("number", 911))));
+        assertFalse(ActionSchema.isValid(action("DIAL_CONTACT", new JSONObject().put("name", true))));
+        assertFalse(ActionSchema.isValid(action("SMS", new JSONObject()
+                .put("number", "+8801712345678").put("body", false))));
+        assertFalse(ActionSchema.isValid(action("SMS_CONTACT", new JSONObject()
+                .put("name", "Site manager").put("body", new JSONArray()))));
+        assertFalse(ActionSchema.isValid(action("SET_VOLUME", new JSONObject()
+                .put("percent", 50).put("delta", -5))));
+        assertFalse(ActionSchema.isValid(action("SET_BRIGHTNESS", new JSONObject().put("delta", 1.5))));
+        assertFalse(ActionSchema.isValid(action("SET_DND", new JSONObject().put("enabled", 1))));
+        assertFalse(ActionSchema.isValid(action("MEDIA_CONTROL", new JSONObject().put("command", "SEEK"))));
+        assertFalse(ActionSchema.isValid(action("SET_RINGER_MODE", new JSONObject().put("mode", "airplane"))));
+        assertFalse(ActionSchema.isValid(action("WEB_SEARCH", new JSONObject().put("query", " "))));
+        assertFalse(ActionSchema.isValid(action("OPEN_URL", new JSONObject().put("url", "http://example.com"))));
+        assertFalse(ActionSchema.isValid(action("SHARE", new JSONObject().put("text", 10))));
+        assertFalse(ActionSchema.isValid(action("COPY", new JSONObject().put("text", new JSONObject()))));
+        assertFalse(ActionSchema.isValid(action("FLASHLIGHT", new JSONObject().put("on", "true"))));
+    }
+
+    @Test public void mandatoryConfirmationClassificationCannotBeDisabledByIngressFlag() throws Exception {
+        AssistantReply.Action[] protectedActions = {
+                action("SMS", new JSONObject().put("number", "+8801712345678").put("body", "Confirm")),
+                action("SMS_CONTACT", new JSONObject().put("name", "Site manager").put("body", "Confirm")),
+                action("SHARE", new JSONObject().put("text", "private note")),
+                action("ADD_CALENDAR_EVENTS", new JSONObject().put("events", new JSONArray()
+                        .put(new JSONObject().put("title", "Site visit")
+                                .put("date", "2027-02-28").put("allDay", true)))),
+                action("DIAL", new JSONObject().put("number", "9-1-1")),
+                action("DIAL", new JSONObject().put("number", "988"))
+        };
+        for (AssistantReply.Action protectedAction : protectedActions) {
+            assertTrue("confirmation must be mandatory for " + protectedAction.type
+                    + " " + protectedAction.params, protectedAction.requiresConfirmation);
+        }
+
+        // CREATE_EVENT opens Android's event composer for the user to review/save; unlike
+        // ADD_CALENDAR_EVENTS it does not write directly to the Calendar provider.
+        assertFalse(action("CREATE_EVENT", new JSONObject().put("title", "Site visit"))
+                .requiresConfirmation);
+        assertFalse(action("COPY", new JSONObject().put("text", "ordinary text"))
+                .requiresConfirmation);
+    }
+
 }
