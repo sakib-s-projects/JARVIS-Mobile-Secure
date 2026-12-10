@@ -199,7 +199,9 @@ public final class OrbitActionEngineTest {
                                                  int index, int total) {}
                     @Override public void onFinished(boolean all, int done, int total) {
                         finishedCalls.incrementAndGet();
-                        assertTrue(all);
+                        // SMS opens the external composer and is intentionally reported as a handoff,
+                        // not as a fully completed action chain.
+                        assertFalse(all);
                         assertEquals(1, done);
                     }
                 });
