@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
+import android.content.Intent;
 
 import org.json.JSONObject;
 import org.junit.Test;
