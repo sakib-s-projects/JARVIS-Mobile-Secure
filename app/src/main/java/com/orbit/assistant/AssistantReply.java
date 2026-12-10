@@ -150,11 +150,10 @@ public final class AssistantReply {
             // not be able to reach a calendar write unconfirmed, so the requirement is a property
             // of the action itself rather than something each execution path remembers to check.
             //
-            // A dial to a protected emergency or crisis number joins it for the same reason and a
-            // sharper one: a model writing "call 911 if you are in danger" once returned a DIAL
-            // action alongside the advice, and Orbit opened the dialer on its own. Making the
-            // requirement a property of the action means no provider, router, or routine can
-            // produce one that skips the question.
+            // Local reminders and clipboard replacement mutate user data immediately, so they
+            // require the same explicit preview even when a provider or restored Routine omits it.
+            // A dial to a protected emergency or crisis number joins the gate for the same reason:
+            // a model once returned a DIAL action alongside safety advice and opened the dialer.
             this.requiresConfirmation = confirm
                     || CalendarActionExecutor.alwaysConfirms(this.type)
                     || EmergencyDialGuard.alwaysConfirms(this.type, this.params)
@@ -164,9 +163,11 @@ public final class AssistantReply {
         private static boolean requiresExplicitActionPreview(String type) {
             if (type == null) return false;
             switch (type.trim().toUpperCase(java.util.Locale.US)) {
+                case "SET_REMINDER":
                 case "SMS":
                 case "SMS_CONTACT":
                 case "SHARE":
+                case "COPY":
                     return true;
                 default:
                     return false;
