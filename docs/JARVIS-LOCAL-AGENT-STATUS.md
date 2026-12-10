@@ -693,3 +693,15 @@ Coverage:
 - Existing MemoryStore and Backup/Restore code remains preserved; deferring Smart Vault does not mean deleting or disabling existing memory features.
 - The roadmap was updated to make Cloud AI the primary Brain and Local AI the supporting Hands/local helper. The current engineering track continues on Local AI reliability and safe integration, without replacing configured Cloud providers.
 - No voice or Smart Vault implementation was started by this architecture update. No model inference or tests were run for this documentation change.
+
+
+## 33. Local inference terminal-state hardening — 2026-12-11
+
+- Fixed the audited P1 defect in `local/src/main/java/com/orbit/assistant/local/LocalLlmEngine.java`: reaching the 10-minute generation deadline no longer calls `onDone` with partial text. A timeout now ends through `onError("Generation timed out")`; explicit user cancellation ends through `onError("Generation cancelled")`; only the native completed callback can produce `onDone`.
+- Added a bounded 5-second cancellation grace period so a native cancellation that does not return a done callback cannot hold the serial inference executor for the full 10-minute generation deadline.
+- Added `LocalLlmEngineCompletionTest` covering timeout, explicit cancellation, successful completion, one-shot terminal delivery, late partials, and native failure after partial output. These are terminal-contract unit tests; they do not load MediaPipe or model weights.
+- Commits: first implementation `d933a9fd180c70dfc64237d63ceed586b8d210b2`; cancellation grace `9ff32b689cc029edece5f0828211958c01526855`; regression tests `9613636bcdea405d35ca5be017976888bfb82c58`; cancellation-deadline race correction `ada4646f24b1b582ee2ff748b21431bd0f2db8fa`.
+- Latest source/test HEAD: `ada4646f24b1b582ee2ff748b21431bd0f2db8fa`.
+- Native test workflow runs currently visible: no run yet for latest HEAD. Earlier runs #159/#160 are on superseded SHAs and cannot verify the final cancellation-deadline race correction.
+- Status: **IMPLEMENTED; CI VERIFICATION PENDING**. Do not close P1 until a native unit-test + Java compilation run succeeds on the exact latest HEAD.
+- No model inference, APK build, Android device test, merge, PR, release or deployment was performed.
