@@ -249,6 +249,10 @@ public final class ActionSchemaTest {
         assertFalse("unsupported repeat must reject instead of failing after dispatch",
                 ActionSchema.isValid(action("SET_REMINDER",
                         new JSONObject(base.toString()).put("repeat", "monthly"))));
+        assertTrue("Samsung receives its own bounded recurrence vocabulary",
+                ActionSchema.isValid(action("SET_REMINDER",
+                        new JSONObject(base.toString()).put("destination", "samsung")
+                                .put("repeat", "every 2 weeks"))));
 
         JSONObject safeEvent = new JSONObject().put("title", "Site inspection")
                 .put("date", "2027-02-28").put("allDay", true)
