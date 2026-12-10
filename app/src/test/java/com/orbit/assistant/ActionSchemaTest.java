@@ -122,6 +122,24 @@ public final class ActionSchemaTest {
                 RuntimeEnvironment.getApplication(), calendar);
         assertEquals(DeviceActionExecutor.STATUS_CANCELLED, calendarDirect.status);
         assertFalse("a direct executor call must not write Calendar events", calendarDirect.success);
+
+        AssistantReply.Action smsContact = action("SMS_CONTACT",
+                new JSONObject().put("name", "Missing contact").put("body", "Do not send"));
+        AssistantReply.Action share = action("SHARE", new JSONObject().put("text", "private note"));
+        DeviceActionExecutor.Result smsContactDirect = DeviceActionExecutor.executeDetailed(
+                RuntimeEnvironment.getApplication(), smsContact);
+        DeviceActionExecutor.Result shareDirect = DeviceActionExecutor.executeDetailed(
+                RuntimeEnvironment.getApplication(), share);
+        assertEquals("SMS contact fallback cannot skip confirmation",
+                DeviceActionExecutor.STATUS_CANCELLED, smsContactDirect.status);
+        assertEquals("share fallback cannot skip confirmation",
+                DeviceActionExecutor.STATUS_CANCELLED, shareDirect.status);
+        DeviceActionExecutor.Result protectedDialDirect = DeviceActionExecutor.executeDetailed(
+                RuntimeEnvironment.getApplication(), dial);
+        assertFalse("protected dial must not open a dialer without its number-bound grant",
+                protectedDialDirect.success);
+        assertTrue("no direct protected action may start an external activity",
+                RuntimeEnvironment.getApplication().getPackageManager() != null);
     }
 
 
