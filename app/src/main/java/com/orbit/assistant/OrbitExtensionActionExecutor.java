@@ -35,7 +35,11 @@ public final class OrbitExtensionActionExecutor {
                                Completion completion) {
         // Guard at the executor boundary as well as at the Action Engine boundary. This keeps
         // every caller safe if a future transport reports timeout and a late network result.
-        final Completion callback = oneShotCompletion(completion);
+        int timeoutSeconds = routineAction == null || routineAction.params == null
+                ? OrbitExtension.DEFAULT_TIMEOUT_SECONDS
+                : routineAction.params.optInt("timeoutSeconds", OrbitExtension.DEFAULT_TIMEOUT_SECONDS);
+        timeoutSeconds = Math.max(1, Math.min(60, timeoutSeconds));
+        final Completion callback = completionWithTimeout(completion, timeoutSeconds * 1000L);
         if (context == null || routineAction == null || routineAction.params == null) {
             finish(callback, unavailable());
             return;
@@ -245,6 +249,25 @@ public final class OrbitExtensionActionExecutor {
         Activity activity = (Activity) context;
         return !activity.isFinishing()
                 && (android.os.Build.VERSION.SDK_INT < 17 || !activity.isDestroyed());
+    }
+
+    /**
+     * Gives one extension attempt a hard wall-clock deadline, not merely per-socket idle
+     * timeouts. A peer that trickles bytes can otherwise keep resetting readTimeout forever.
+     * The first result (including timeout) wins and is delivered once on the main thread.
+     */
+    static Completion completionWithTimeout(Completion delegate, long timeoutMs) {
+        AtomicBoolean delivered = new AtomicBoolean(false);
+        final Runnable[] timeout = new Runnable[1];
+        Completion guarded = result -> {
+            if (!delivered.compareAndSet(false, true)) return;
+            if (timeout[0] != null) MAIN.removeCallbacks(timeout[0]);
+            if (delegate != null) MAIN.post(() -> delegate.finish(result));
+        };
+        timeout[0] = () -> guarded.finish(DeviceActionExecutor.Result.failed(
+                "Extension action timed out."));
+        MAIN.postDelayed(timeout[0], Math.max(1L, timeoutMs));
+        return guarded;
     }
 
     static Completion oneShotCompletion(Completion delegate) {
