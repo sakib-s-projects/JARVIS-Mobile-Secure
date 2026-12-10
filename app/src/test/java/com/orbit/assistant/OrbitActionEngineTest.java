@@ -83,6 +83,26 @@ public final class OrbitActionEngineTest {
         assertEquals(1, calls.get());
     }
 
+    @Test public void extensionExecutorCompletionAcceptsOnlyFirstTerminalEvent() {
+        AtomicInteger calls = new AtomicInteger();
+        OrbitExtensionActionExecutor.Completion guarded =
+                OrbitExtensionActionExecutor.oneShotCompletion(result -> calls.incrementAndGet());
+        guarded.finish(DeviceActionExecutor.Result.cancelled("timed out"));
+        guarded.finish(DeviceActionExecutor.Result.success("late network response"));
+        guarded.finish(DeviceActionExecutor.Result.failed("duplicate callback"));
+        assertEquals("timeout/cancel must win over any late result", 1, calls.get());
+    }
+
+    @Test public void destroyedActivityCannotLaunchAnExtensionUrlLater() {
+        try (ActivityController<Activity> controller =
+                     Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            controller.destroy();
+            assertFalse("a destroyed Activity must not receive a delayed extension launch",
+                    OrbitExtensionActionExecutor.canLaunchFrom(activity));
+        }
+    }
+
     @Test public void completedActivityCannotLaunchAnExtensionUrlLater() {
         try (ActivityController<Activity> controller =
                      Robolectric.buildActivity(Activity.class).setup()) {
