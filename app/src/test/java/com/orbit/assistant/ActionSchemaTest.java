@@ -107,6 +107,9 @@ public final class ActionSchemaTest {
         AssistantReply.Action dial = action("DIAL",
                 new JSONObject().put("number", "911"));
         AssistantReply.Action share = action("SHARE", new JSONObject().put("text", "private note"));
+        AssistantReply.Action reminder = action("SET_REMINDER",
+                new JSONObject().put("message", "Check site").put("triggerAtMillis", 1800000000000L));
+        AssistantReply.Action copy = action("COPY", new JSONObject().put("text", "private note"));
         AssistantReply.Action calendar = action("ADD_CALENDAR_EVENTS",
                 new JSONObject().put("events", new JSONArray().put(new JSONObject()
                         .put("title", "Site visit").put("date", "2027-01-15").put("allDay", true))));
@@ -114,6 +117,8 @@ public final class ActionSchemaTest {
         assertTrue("protected DIAL must require confirmation", dial.requiresConfirmation);
         assertTrue(EmergencyDialGuard.alwaysConfirms(dial.type, dial.params));
         assertTrue(share.requiresConfirmation);
+        assertTrue("creating a local reminder changes persistent user data", reminder.requiresConfirmation);
+        assertTrue("replacing clipboard contents changes user data", copy.requiresConfirmation);
         assertTrue(calendar.requiresConfirmation);
 
         DeviceActionExecutor.Result direct = DeviceActionExecutor.executeDetailed(
@@ -131,10 +136,18 @@ public final class ActionSchemaTest {
                 RuntimeEnvironment.getApplication(), smsContact);
         DeviceActionExecutor.Result shareDirect = DeviceActionExecutor.executeDetailed(
                 RuntimeEnvironment.getApplication(), share);
+        DeviceActionExecutor.Result reminderDirect = DeviceActionExecutor.executeDetailed(
+                RuntimeEnvironment.getApplication(), reminder);
+        DeviceActionExecutor.Result copyDirect = DeviceActionExecutor.executeDetailed(
+                RuntimeEnvironment.getApplication(), copy);
         assertEquals("SMS contact fallback cannot skip confirmation",
                 DeviceActionExecutor.STATUS_CANCELLED, smsContactDirect.status);
         assertEquals("share fallback cannot skip confirmation",
                 DeviceActionExecutor.STATUS_CANCELLED, shareDirect.status);
+        assertEquals("direct reminder creation cannot skip confirmation",
+                DeviceActionExecutor.STATUS_CANCELLED, reminderDirect.status);
+        assertEquals("direct clipboard replacement cannot skip confirmation",
+                DeviceActionExecutor.STATUS_CANCELLED, copyDirect.status);
         DeviceActionExecutor.Result protectedDialDirect = DeviceActionExecutor.executeDetailed(
                 RuntimeEnvironment.getApplication(), dial);
         assertFalse("protected dial must not open a dialer without its number-bound grant",
@@ -399,6 +412,9 @@ public final class ActionSchemaTest {
                 action("SMS", new JSONObject().put("number", "+8801712345678").put("body", "Confirm")),
                 action("SMS_CONTACT", new JSONObject().put("name", "Site manager").put("body", "Confirm")),
                 action("SHARE", new JSONObject().put("text", "private note")),
+                action("SET_REMINDER", new JSONObject().put("message", "Check site")
+                        .put("triggerAtMillis", 1800000000000L)),
+                action("COPY", new JSONObject().put("text", "replace clipboard")),
                 action("ADD_CALENDAR_EVENTS", new JSONObject().put("events", new JSONArray()
                         .put(new JSONObject().put("title", "Site visit")
                                 .put("date", "2027-02-28").put("allDay", true)))),
@@ -414,8 +430,8 @@ public final class ActionSchemaTest {
         // ADD_CALENDAR_EVENTS it does not write directly to the Calendar provider.
         assertFalse(action("CREATE_EVENT", new JSONObject().put("title", "Site visit"))
                 .requiresConfirmation);
-        assertFalse(action("COPY", new JSONObject().put("text", "ordinary text"))
-                .requiresConfirmation);
+        assertTrue("COPY replaces existing clipboard data and must be previewed",
+                action("COPY", new JSONObject().put("text", "ordinary text")).requiresConfirmation);
     }
 
 }
