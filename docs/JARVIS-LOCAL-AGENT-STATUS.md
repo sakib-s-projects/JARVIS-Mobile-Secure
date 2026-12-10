@@ -1,6 +1,6 @@
 # JARVIS Local — কাজের রেকর্ড ও হ্যান্ডঅফ
 
-সর্বশেষ আপডেট: 2026-12-09  
+সর্বশেষ আপডেট: 2026-12-10  
 রিপোজিটরি: `sakib-s-projects/JARVIS-Mobile-Secure`  
 কাজের ব্রাঞ্চ: `feature/jarvis-local-agent-2026-12-08`
 
@@ -415,3 +415,52 @@ Non-action হিসেবে থাকতে হবে:
 - Run #102 ID `48349115646` was superseded/cancelled during checkout by the newer push. Run #103 ID `48349134242`, testing SHA `62e62b5e9a18c521b4be0d8300ee6136217f1eb2`, is pending at this update; no result is claimed yet.
 - Current branch HEAD: `62e62b5e9a18c521b4be0d8300ee6136217f1eb2`.
 - P1 full action-by-action schema validation remains OPEN until the complete parameter mapping and alternate ingress audit are finished and final CI passes. No APK, device test, merge, or deployment was performed.
+
+
+## 22. Latest continuation — Action plan, approval snapshot and failure-chain regressions (2026-12-10)
+
+এই section-টি বর্তমান authoritative continuation। আগের Sections 1, 6 ও 21-এর পুরোনো latest-run/branch-HEAD তথ্য chronological snapshot; বর্তমান status নির্ধারণে এই Section 22 এবং GitHub Actions-এর live result প্রাধান্য পাবে।
+
+### Verified code and test history
+
+| Commit | পরিবর্তন / উদ্দেশ্য | CI evidence |
+|---|---|---|
+| `29399c5a4d3e769226aac6a82aa4d43106719dce` | `OPEN_APP`-এ dotted package identifier exact package match না পেলে fuzzy app-label fallback বন্ধ; ভুল package identifier অন্য app launch করতে পারবে না। | Run #129 SUCCESS (নিচে) |
+| `2d87e9d435c388c8ce986a22cb1ceac3b2b4caa1` | Invalid plan tail থাকলে valid prefix execute না হওয়া এবং frozen approval snapshot regression test যোগ। | Run #131 FAILED: SMS composer handoff-এর expected completion assertion ভুল ছিল; এটি production failure হিসেবে চিহ্নিত নয়। |
+| `b4133846bc75a28fdfa8c7fc71097141062d09cc` | SMS external composer-কে full completion নয়, handoff/partial completion হিসেবে test assertion সংশোধন। | Run #132 FAILED; test assertion environment-dependent হওয়ায় test বদলানো হয়েছে। |
+| `ae7630bf5f1078688d52c4e45f724f986936c626` | Approval snapshot/one-shot decision test-এ SMS external composer বাদ দিয়ে deterministic clipboard COPY action ব্যবহার; মূল params ও preview mutate করার পরও execution-এ frozen original value ব্যবহৃত হচ্ছে কি না যাচাই। | Run #133 SUCCESS; authoritative verification নিচে। |
+
+### Recent CI history
+
+- Run #118 ID `48469523331`, SHA `606150c0f1ba9e3bdb2e334a5f9db01b0d69217e`: SUCCESS — native unit tests + Java compilation (no APK).
+- Run #124 ID `48472373415`, SHA `0ebb9fe11828ade9bda7ce37b315881ff3bf4ede`: SUCCESS — native unit tests + Java compilation (no APK).
+- Run #125 ID `48474192980`: FAILED — test compilation issue; test helper/static assertion correction followed.
+- Run #126 ID `48474511756`: FAILED — multi-action failure test assumption did not match actual first action behavior.
+- Run #127 ID `48477192971`: FAILED — same regression test still depended on an unreliable first action.
+- Run #128 ID `48486399870`: FAILED — Robolectric package lookup could resolve a different installed app for a dotted invalid package; production exact-package matching fix followed.
+- Run #129 ID `48496559576`, SHA `29399c5a4d3e769226aac6a82aa4d43106719dce`: SUCCESS — native unit tests + Java compilation (no APK). Exact package launch correction verified.
+- Run #130 ID `48501503262`: CANCELLED/superseded; not verification evidence.
+- Run #131 ID `48501592338`, SHA `2d87e9d435c388c8ce986a22cb1ceac3b2b4caa1`: FAILED — frozen approval test incorrectly expected SMS composer handoff to report full completion.
+- Run #132 ID `48503323549`, SHA `b4133846bc75a28fdfa8c7fc71097141062d09cc`: FAILED — approval snapshot test still relied on external SMS composer behavior in Robolectric. Replaced with deterministic COPY action.
+- **Run #133 ID `48505218875`, SHA `ae7630bf5f1078688d52c4e45f724f986936c626`: SUCCESS.**
+  - Job `149009269880`: `Native unit tests and Java compilation (no APK)`.
+  - `Run app and local component unit tests`: SUCCESS.
+  - `Compile app and local component (no APK)`: SUCCESS.
+  - The approval test verifies original action params and the displayed preview can both be mutated after submission without changing the frozen execution value; repeated allow/cancel callbacks settle the chain only once.
+  - Run link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48505218875
+
+### Current branch state and remaining scope
+
+- Branch: `feature/jarvis-local-agent-2026-12-08`.
+- Verified HEAD at this update: `ae7630bf5f1078688d52c4e45f724f986936c626`.
+- The following previously completed items remain DONE and are not reopened: P0 plan snapshot/detached preview base implementation (Run #49); P1 extension duplicate/late completion one-shot guard (Run #51); P1 untrusted `continueOnFailure` override rejection (Run #57); P2 Routine Backup/Restore malformed/tampered action and branch validation (Run #60).
+- Additional verified coverage: whole-plan rejection when an invalid tail follows a valid prefix; multi-action failure stops later steps and reports partial completion; protected-action cancellation stops later steps; frozen approval preview and one-shot decision; extension duplicate completion and stale Activity URL-launch guard.
+- P1 remains OPEN:
+  1. Complete action-by-action semantic schema mapping for all supported action parameters, including required/optional fields, types, ranges and extra-key rejection, with source-to-test coverage.
+  2. Complete every alternate ingress/direct-executor call-site review to establish no approval/schema bypass (provider, routines, extensions, undo/recent-action, UI recovery and all other callers).
+  3. Complete protected action classification and preview-to-execution binding across Calendar, protected Dial/resolved contacts, SMS and other destructive/data-changing actions, including one-shot approval grant coverage.
+- P2 remains OPEN:
+  1. Full asynchronous extension lifecycle/stale callback review beyond the already completed duplicate/late one-shot callback guard.
+  2. Broader multi-action failure/cancel/reject/partial-execution review beyond the newly verified targeted regressions.
+- Next engineering steps: continue the source-to-test schema audit, enumerate and inspect all alternate ingress/direct executor callers, then finish protected-action confirmation mapping. Do not mark P1/P2 complete solely because Run #133 is green.
+- Verification scope: Run #133 is native unit tests + Java compilation only. No APK build, real Android 10/API 29 device test, merge, release or production deployment was performed.
