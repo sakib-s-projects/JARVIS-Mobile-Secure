@@ -759,13 +759,21 @@ public final class DeviceActionExecutor {
                     "Could not find that contact"));
         }
         try {
-            AssistantReply.Action resolved = new AssistantReply.Action("DIAL",
-                    new JSONObject().put("number", number), false);
-            return new ContactDialResolution(resolved, null);
+            return new ContactDialResolution(resolvedContactDialAction(number), null);
         } catch (org.json.JSONException invalidContactNumber) {
             return new ContactDialResolution(null,
                     Result.failed("Contact phone number could not be prepared"));
         }
+    }
+
+    /** Builds the execution-only DIAL snapshot used for the exact contact-number preview. */
+    static AssistantReply.Action resolvedContactDialAction(String number)
+            throws org.json.JSONException {
+        if (number == null || number.trim().isEmpty()) {
+            throw new org.json.JSONException("Contact number is empty");
+        }
+        return new AssistantReply.Action("DIAL",
+                new JSONObject().put("number", number), false);
     }
 
     private static String findPhoneNumber(Context c, String name) {
