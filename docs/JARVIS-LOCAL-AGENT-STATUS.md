@@ -668,3 +668,15 @@ Coverage:
 - Voice Input/Sherpa ASR and Voice Output/TTS are explicitly deferred until Local Brain is formally complete; no parallel voice work.
 - At plan creation: Local Brain is NOT STARTED; source audit is next. This is a planning/documentation update, not implementation or inference evidence.
 - No tests were run for this documentation-only update. No APK build, device test, merge, PR, release or deployment was performed.
+
+
+## 31. Local Brain source audit — 2026-12-10
+
+- Completed a source/configuration/test-inventory audit at pre-audit HEAD `f244576b0a61d5223c76e2e3359b9eb32f846162`.
+- Full findings: [JARVIS-LOCAL-BRAIN-SOURCE-AUDIT.md](JARVIS-LOCAL-BRAIN-SOURCE-AUDIT.md).
+- Classification: **PARTIALLY IMPLEMENTED / NOT ACCEPTED AS COMPLETE**. Existing MediaPipe GenAI optional component, Qwen2.5 chat/action model specs, secure Binder boundary, verified user-triggered model download, local provider, context fitting, Memory, and strict action proposal schema already exist.
+- Main P1 findings: no target-device inference evidence; two model engines can remain resident; combined model files are ~2.15 GB before runtime memory and exceed the stated under-2-GB free-storage budget; Bengali-first quality has no model result evidence; LocalLlmEngine's 10-minute deadline can call onDone with partial output; semantic action fallback can continue to the selected cloud provider; unavailable stored Local provider may resolve to ChatGPT for new chats.
+- P2 findings: MemoryStore payload is plain JSON in app-private SharedPreferences (no application-layer encryption in this class); token budgeting is heuristic rather than tokenizer-based; Function Calling is a narrow fixed device-action allowlist, not general tools; no Local vision; no target-device PSS/latency/thermal report.
+- Positive security foundations and existing components to preserve are documented in the audit report.
+- Next work should address the P1 findings and run real inference/benchmark before selecting a new runtime or declaring Brain complete.
+- Audit was source-only. No app code, dependencies, model weights, or runtime changed. No model inference, tests, APK build, Android device test, merge, PR, release or deployment was performed.
