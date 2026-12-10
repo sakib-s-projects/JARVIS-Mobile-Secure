@@ -110,11 +110,15 @@ public final class ActionSchemaTest {
         AssistantReply.Action calendar = action("ADD_CALENDAR_EVENTS",
                 new JSONObject().put("events", new JSONArray().put(new JSONObject()
                         .put("title", "Site visit").put("date", "2027-01-15").put("allDay", true))));
+        AssistantReply.Action createEvent = action("CREATE_EVENT",
+                new JSONObject().put("title", "Site visit").put("beginMillis", 1800000000000L));
         assertTrue(sms.requiresConfirmation);
         assertTrue("protected DIAL must require confirmation", dial.requiresConfirmation);
         assertTrue(EmergencyDialGuard.alwaysConfirms(dial.type, dial.params));
         assertTrue(share.requiresConfirmation);
         assertTrue(calendar.requiresConfirmation);
+        assertTrue("single-event Calendar writes must also require confirmation",
+                createEvent.requiresConfirmation);
 
         DeviceActionExecutor.Result direct = DeviceActionExecutor.executeDetailed(
                 RuntimeEnvironment.getApplication(), sms);
@@ -122,8 +126,13 @@ public final class ActionSchemaTest {
         assertFalse("a direct executor call must not open the SMS composer", direct.success);
         DeviceActionExecutor.Result calendarDirect = DeviceActionExecutor.executeDetailed(
                 RuntimeEnvironment.getApplication(), calendar);
+        DeviceActionExecutor.Result createEventDirect = DeviceActionExecutor.executeDetailed(
+                RuntimeEnvironment.getApplication(), createEvent);
         assertEquals(DeviceActionExecutor.STATUS_CANCELLED, calendarDirect.status);
         assertFalse("a direct executor call must not write Calendar events", calendarDirect.success);
+        assertEquals("single-event Calendar direct ingress must fail closed",
+                DeviceActionExecutor.STATUS_CANCELLED, createEventDirect.status);
+        assertFalse("a direct executor call must not create a Calendar event", createEventDirect.success);
 
         AssistantReply.Action smsContact = action("SMS_CONTACT",
                 new JSONObject().put("name", "Missing contact").put("body", "Do not send"));
@@ -182,6 +191,24 @@ public final class ActionSchemaTest {
                 ActionSchema.isValid(action(" OPEN_SETTINGS ", new JSONObject())));
     }
 
+
+
+    @Test public void confirmationGrantIsBoundToExactActionSnapshotAndIsOneShot() throws Exception {
+        AssistantReply.Action approved = action("SMS",
+                new JSONObject().put("number", "+8801712345678").put("body", "Approved"));
+        ActionExecutionGrant grant = ActionExecutionGrant.issueAfterConfirmation(approved);
+        assertTrue("the exact approved action may consume the grant once", grant.consumeFor(approved));
+        assertFalse("the same grant cannot be replayed", grant.consumeFor(approved));
+
+        AssistantReply.Action secondApproval = action("SMS",
+                new JSONObject().put("number", "+8801712345678").put("body", "Approved"));
+        ActionExecutionGrant snapshotGrant = ActionExecutionGrant.issueAfterConfirmation(secondApproval);
+        AssistantReply.Action mutated = action("SMS",
+                new JSONObject().put("number", "+8801712345678").put("body", "Changed after preview"));
+        assertFalse("a grant cannot authorize params changed after preview", snapshotGrant.consumeFor(mutated));
+        assertTrue("a mismatched attempt must not consume the exact original grant",
+                snapshotGrant.consumeFor(secondApproval));
+    }
 
     @Test public void acceptsSupportedHumanReadableReminderDestinationLabels() throws Exception {
         assertTrue(ActionSchema.isValid(action("SET_REMINDER", new JSONObject()
