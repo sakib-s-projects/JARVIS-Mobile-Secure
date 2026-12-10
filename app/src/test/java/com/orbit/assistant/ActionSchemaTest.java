@@ -388,7 +388,7 @@ public final class ActionSchemaTest {
         assertFalse(ActionSchema.isValid(action("MEDIA_CONTROL", new JSONObject().put("command", "SEEK"))));
         assertFalse(ActionSchema.isValid(action("SET_RINGER_MODE", new JSONObject().put("mode", "airplane"))));
         assertFalse(ActionSchema.isValid(action("WEB_SEARCH", new JSONObject().put("query", " "))));
-        assertFalse(ActionSchema.isValid(action("OPEN_URL", new JSONObject().put("url", "http://example.com"))));
+        assertFalse(ActionSchema.isValid(action("OPEN_URL", new JSONObject().put("url", "javascript:alert(1)"))));
         assertFalse(ActionSchema.isValid(action("SHARE", new JSONObject().put("text", 10))));
         assertFalse(ActionSchema.isValid(action("COPY", new JSONObject().put("text", new JSONObject()))));
         assertFalse(ActionSchema.isValid(action("FLASHLIGHT", new JSONObject().put("on", "true"))));
