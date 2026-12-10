@@ -210,6 +210,45 @@ public final class ActionSchemaTest {
                 snapshotGrant.consumeFor(secondApproval));
     }
 
+
+    @Test public void everyMainActionRejectsUnknownParameterKeys() throws Exception {
+        AssistantReply.Action[] validActions = {
+                action("OPEN_SETTINGS", new JSONObject()),
+                action("OPEN_INTERNET_PANEL", new JSONObject()),
+                action("OPEN_BLUETOOTH_SETTINGS", new JSONObject()),
+                action("OPEN_APP", new JSONObject().put("app", "Clock")),
+                action("SET_TIMER", new JSONObject().put("seconds", 30)),
+                action("SET_ALARM", new JSONObject().put("hour", 7).put("minute", 30)),
+                action("SET_REMINDER", new JSONObject().put("triggerAtMillis", 1800000000000L)),
+                action("CREATE_EVENT", new JSONObject().put("title", "Site visit")),
+                action("ADD_CALENDAR_EVENTS", new JSONObject().put("events", new JSONArray()
+                        .put(new JSONObject().put("title", "Site visit")
+                                .put("date", "2027-02-28").put("allDay", true)))),
+                action("NAVIGATE", new JSONObject().put("destination", "Dhaka")),
+                action("DIAL", new JSONObject().put("number", "+8801712345678")),
+                action("DIAL_CONTACT", new JSONObject().put("name", "Site manager")),
+                action("SMS", new JSONObject().put("number", "+8801712345678")),
+                action("SMS_CONTACT", new JSONObject().put("name", "Site manager")),
+                action("SET_VOLUME", new JSONObject().put("percent", 50)),
+                action("SET_BRIGHTNESS", new JSONObject().put("delta", -10)),
+                action("SET_DND", new JSONObject().put("enabled", false)),
+                action("MEDIA_CONTROL", new JSONObject().put("command", "PAUSE")),
+                action("SET_RINGER_MODE", new JSONObject().put("mode", "normal")),
+                action("WEB_SEARCH", new JSONObject().put("query", "weather")),
+                action("OPEN_URL", new JSONObject().put("url", "https://example.com")),
+                action("SHARE", new JSONObject().put("text", "site update")),
+                action("COPY", new JSONObject().put("text", "site update")),
+                action("FLASHLIGHT", new JSONObject().put("on", false))
+        };
+        for (AssistantReply.Action valid : validActions) {
+            assertTrue("valid baseline rejected: " + valid.type, ActionSchema.isValid(valid));
+            JSONObject withUnknown = new JSONObject(valid.params.toString())
+                    .put("unexpected_parameter", "must reject");
+            assertFalse("unknown parameter accepted for " + valid.type,
+                    ActionSchema.isValid(action(valid.type, withUnknown)));
+        }
+    }
+
     @Test public void acceptsSupportedHumanReadableReminderDestinationLabels() throws Exception {
         assertTrue(ActionSchema.isValid(action("SET_REMINDER", new JSONObject()
                 .put("triggerAtMillis", 1800000000000L).put("destination", "Samsung Reminder"))));
