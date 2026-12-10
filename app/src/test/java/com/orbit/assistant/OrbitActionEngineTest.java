@@ -11,6 +11,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Looper;
 
+import java.io.IOException;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
 import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -93,6 +97,29 @@ public final class OrbitActionEngineTest {
         guarded.finish(DeviceActionExecutor.Result.success("late network response"));
         guarded.finish(DeviceActionExecutor.Result.failed("duplicate callback"));
         assertEquals("timeout/cancel must win over any late result", 1, calls.get());
+    }
+
+    @Test public void extensionTimeoutDisconnectsActiveAndLateAttachedConnections() throws Exception {
+        OrbitExtensionActionExecutor.NetworkCancellation cancellation =
+                new OrbitExtensionActionExecutor.NetworkCancellation();
+        TrackingConnection active = new TrackingConnection();
+        cancellation.attach(active);
+        cancellation.cancel();
+        assertTrue(cancellation.isCancelled());
+        assertTrue("an active HTTPS connection must be disconnected on timeout", active.disconnected);
+
+        TrackingConnection attachedAfterTimeout = new TrackingConnection();
+        cancellation.attach(attachedAfterTimeout);
+        assertTrue("queued work attaching after timeout must be disconnected immediately",
+                attachedAfterTimeout.disconnected);
+    }
+
+    private static final class TrackingConnection extends HttpURLConnection {
+        boolean disconnected;
+        TrackingConnection() throws Exception { super(new URL("https://example.com")); }
+        @Override public void disconnect() { disconnected = true; }
+        @Override public boolean usingProxy() { return false; }
+        @Override public void connect() throws IOException {}
     }
 
     @Test public void extensionHardDeadlineWinsOverLateNetworkCompletion() {
