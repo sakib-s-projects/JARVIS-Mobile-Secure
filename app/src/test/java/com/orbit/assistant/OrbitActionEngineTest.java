@@ -98,10 +98,12 @@ public final class OrbitActionEngineTest {
     @Test public void failedStepStopsLaterActionsAndReportsPartialCompletion() throws Exception {
         Context context = RuntimeEnvironment.getApplication();
         List<AssistantReply.Action> actions = Arrays.asList(
-                new AssistantReply.Action("OPEN_SETTINGS", new JSONObject(), false),
+                new AssistantReply.Action("COPY",
+                        new JSONObject().put("text", "first-step-completed"), false),
                 new AssistantReply.Action("OPEN_APP",
                         new JSONObject().put("app", "com.example.jarvis.missing.package"), false),
-                new AssistantReply.Action("OPEN_SETTINGS", new JSONObject(), false));
+                new AssistantReply.Action("COPY",
+                        new JSONObject().put("text", "must-not-run"), false));
         List<DeviceActionExecutor.Result> results = new ArrayList<>();
         AtomicInteger finishedCalls = new AtomicInteger();
         final boolean[] completedAll = {true};
@@ -132,9 +134,12 @@ public final class OrbitActionEngineTest {
         assertFalse(completedAll[0]);
         assertEquals(2, completed[0]);
         assertEquals(3, total[0]);
-        assertTrue("the first Settings action must launch an activity",
-                Shadows.shadowOf((Application) context).getNextStartedActivity() != null);
-        assertNull("the final Settings action must not run after the failed app launch",
-                Shadows.shadowOf((Application) context).getNextStartedActivity());
+        android.content.ClipboardManager clipboard =
+                (android.content.ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+        assertTrue("the first COPY action must complete before the failed app launch",
+                clipboard != null && clipboard.getPrimaryClip() != null);
+        assertEquals("the final COPY action must not overwrite the clipboard after failure",
+                "first-step-completed",
+                clipboard.getPrimaryClip().getItemAt(0).coerceToText(context).toString());
     }
 }
