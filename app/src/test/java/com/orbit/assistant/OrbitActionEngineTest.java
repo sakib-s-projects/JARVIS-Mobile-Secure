@@ -1,0 +1,97 @@
+package com.orbit.assistant;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.app.Application;
+import android.content.Context;
+
+import org.json.JSONObject;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/** Regression coverage for chain cancellation and asynchronous extension lifecycle edges. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = {29, 35})
+public final class OrbitActionEngineTest {
+
+    @Test public void decliningAProtectedActionStopsEveryLaterStep() throws Exception {
+        Context context = RuntimeEnvironment.getApplication();
+        List<AssistantReply.Action> actions = Arrays.asList(
+                new AssistantReply.Action("SMS",
+                        new JSONObject().put("number", "+8801712345678")
+                                .put("body", "Approved message"), false),
+                new AssistantReply.Action("OPEN_SETTINGS", new JSONObject(), false));
+        List<DeviceActionExecutor.Result> results = new ArrayList<>();
+        AtomicInteger finishedCalls = new AtomicInteger();
+        final boolean[] completedAll = {true};
+        final int[] completed = {-1};
+        final int[] total = {-1};
+
+        OrbitActionEngine.execute(context, actions,
+                (action, onAllow, onCancel) -> onCancel.run(),
+                new OrbitActionEngine.Listener() {
+                    @Override public void onStep(AssistantReply.Action action,
+                                                 DeviceActionExecutor.Result result,
+                                                 int index, int count) {
+                        results.add(result);
+                    }
+
+                    @Override public void onFinished(boolean all, int done, int count) {
+                        finishedCalls.incrementAndGet();
+                        completedAll[0] = all;
+                        completed[0] = done;
+                        total[0] = count;
+                    }
+                });
+
+        assertEquals("only the declined step is reported", 1, results.size());
+        assertEquals(DeviceActionExecutor.STATUS_CANCELLED, results.get(0).status);
+        assertFalse(results.get(0).success);
+        assertEquals(1, finishedCalls.get());
+        assertFalse(completedAll[0]);
+        assertEquals(0, completed[0]);
+        assertEquals(2, total[0]);
+        assertNull("the later Settings action must not run",
+                Shadows.shadowOf((Application) context).getNextStartedActivity());
+    }
+
+    @Test public void extensionCompletionAcceptsOnlyItsFirstResult() {
+        AtomicInteger calls = new AtomicInteger();
+        OrbitExtensionActionExecutor.Completion guarded =
+                OrbitActionEngine.oneShotExtensionCompletion(result -> calls.incrementAndGet());
+
+        guarded.finish(DeviceActionExecutor.Result.success("first"));
+        guarded.finish(DeviceActionExecutor.Result.failed("duplicate"));
+        guarded.finish(DeviceActionExecutor.Result.success("late"));
+
+        assertEquals(1, calls.get());
+    }
+
+    @Test public void completedActivityCannotLaunchAnExtensionUrlLater() {
+        try (ActivityController<Activity> controller =
+                     Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            activity.finish();
+
+            assertFalse(OrbitExtensionActionExecutor.canLaunchFrom(activity));
+            assertTrue("application context remains valid for a reviewed URL",
+                    OrbitExtensionActionExecutor.canLaunchFrom(
+                            RuntimeEnvironment.getApplication()));
+        }
+    }
+}
