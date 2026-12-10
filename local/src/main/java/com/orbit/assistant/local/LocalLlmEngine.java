@@ -143,24 +143,26 @@ final class LocalLlmEngine {
                 });
 
                 long deadline = System.currentTimeMillis() + 10 * 60_000L;
+                long cancellationDeadline = Long.MAX_VALUE;
                 synchronized (doneSignal) {
                     while (!completion.isNativeDone()
-                            && System.currentTimeMillis() < deadline) {
+                            && System.currentTimeMillis() < deadline
+                            && System.currentTimeMillis() < cancellationDeadline) {
                         doneSignal.wait(1000L);
                         if (!completion.isNativeDone() && cancelRequested.get()
                                 && cancelSent.compareAndSet(false, true)) {
+                            cancellationDeadline = System.currentTimeMillis() + 5_000L;
                             try { activeSession.cancelGenerateResponseAsync(); } catch (Throwable ignored) {}
                         }
                     }
                 }
 
-                boolean timedOut = !completion.isNativeDone();
-                if (timedOut) {
-                    if (cancelSent.compareAndSet(false, true)) {
-                        try { activeSession.cancelGenerateResponseAsync(); } catch (Throwable ignored) {}
-                    }
+                boolean cancelled = cancelRequested.get();
+                boolean timedOut = !completion.isNativeDone() && !cancelled;
+                if (!completion.isNativeDone() && cancelSent.compareAndSet(false, true)) {
+                    try { activeSession.cancelGenerateResponseAsync(); } catch (Throwable ignored) {}
                 }
-                completion.finish(callback, text.toString(), cancelRequested.get(), timedOut);
+                completion.finish(callback, text.toString(), cancelled, timedOut);
             } catch (Throwable t) {
                 // OutOfMemory and native failures both land here. Every engine is dropped rather
                 // than only this one: running out of memory is a statement about the process, and
