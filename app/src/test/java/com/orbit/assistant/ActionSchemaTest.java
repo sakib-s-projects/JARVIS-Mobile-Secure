@@ -79,6 +79,24 @@ public final class ActionSchemaTest {
         JSONObject malformed = new JSONObject().put("text", "Plan")
                 .put("actions", new JSONArray().put(valid).put("not-an-action"));
         assertTrue(AssistantReply.fromJson(malformed).actions.isEmpty());
+
+        JSONObject unknownEnvelopeField = new JSONObject().put("type", "FLASHLIGHT")
+                .put("params", new JSONObject().put("on", true))
+                .put("executionMode", "skip-confirmation");
+        JSONObject extraFieldReply = new JSONObject().put("text", "Plan")
+                .put("actions", new JSONArray().put(valid).put(unknownEnvelopeField));
+        assertTrue("unknown action-envelope fields must reject the complete plan",
+                AssistantReply.fromJson(extraFieldReply).actions.isEmpty());
+
+        JSONObject knownEnvelopeFields = new JSONObject().put("type", "SMS")
+                .put("params", new JSONObject().put("number", "+8801712345678")
+                        .put("body", "Meet at site"))
+                .put("requiresConfirmation", false);
+        JSONObject validEnvelopeReply = new JSONObject().put("text", "Plan")
+                .put("actions", new JSONArray().put(knownEnvelopeFields));
+        assertEquals("known envelope fields remain accepted and policy still forces confirmation",
+                1, AssistantReply.fromJson(validEnvelopeReply).actions.size());
+        assertTrue(AssistantReply.fromJson(validEnvelopeReply).actions.get(0).requiresConfirmation);
     }
 
     @Test public void sensitiveActionsAlwaysRequireConfirmationAndDirectExecutorCannotBypass() throws Exception {
