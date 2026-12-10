@@ -94,4 +94,46 @@ public final class OrbitActionEngineTest {
                             RuntimeEnvironment.getApplication()));
         }
     }
+
+    @Test public void failedStepStopsLaterActionsAndReportsPartialCompletion() throws Exception {
+        Context context = RuntimeEnvironment.getApplication();
+        List<AssistantReply.Action> actions = Arrays.asList(
+                new AssistantReply.Action("OPEN_SETTINGS", new JSONObject(), false),
+                new AssistantReply.Action("OPEN_APP",
+                        new JSONObject().put("app", "com.example.jarvis.missing.package"), false),
+                new AssistantReply.Action("OPEN_SETTINGS", new JSONObject(), false));
+        List<DeviceActionExecutor.Result> results = new ArrayList<>();
+        AtomicInteger finishedCalls = new AtomicInteger();
+        final boolean[] completedAll = {true};
+        final int[] completed = {-1};
+        final int[] total = {-1};
+
+        OrbitActionEngine.execute(context, actions, null, new OrbitActionEngine.Listener() {
+            @Override public void onStep(AssistantReply.Action action,
+                                         DeviceActionExecutor.Result result,
+                                         int index, int count) {
+                results.add(result);
+            }
+
+            @Override public void onFinished(boolean all, int done, int count) {
+                finishedCalls.incrementAndGet();
+                completedAll[0] = all;
+                completed[0] = done;
+                total[0] = count;
+            }
+        });
+
+        assertEquals("the successful prefix and first failure are reported, but not the tail",
+                2, results.size());
+        assertTrue(results.get(0).success);
+        assertFalse(results.get(1).success);
+        assertEquals(1, finishedCalls.get());
+        assertFalse(completedAll[0]);
+        assertEquals(2, completed[0]);
+        assertEquals(3, total[0]);
+        assertNotNull("the first Settings action is the only launched activity",
+                Shadows.shadowOf((Application) context).getNextStartedActivity());
+        assertNull("the final Settings action must not run after the failed app launch",
+                Shadows.shadowOf((Application) context).getNextStartedActivity());
+    }
 }
