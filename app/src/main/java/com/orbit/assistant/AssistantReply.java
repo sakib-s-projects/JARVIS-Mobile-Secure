@@ -107,7 +107,8 @@ public final class AssistantReply {
             // a valid-looking prefix cannot execute after an invalid tail was silently skipped.
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject item = arr.optJSONObject(i);
-                if (item == null || !(item.opt("type") instanceof String)
+                if (item == null || !hasOnlyActionEnvelopeKeys(item)
+                        || !(item.opt("type") instanceof String)
                         || !(item.opt("params") instanceof JSONObject)
                         || (item.has("requiresConfirmation")
                         && !(item.opt("requiresConfirmation") instanceof Boolean))) {
@@ -124,6 +125,17 @@ public final class AssistantReply {
             }
         }
         return new AssistantReply(text, actions);
+    }
+
+    /** Reject provider envelope fields that are not part of the public action contract. */
+    private static boolean hasOnlyActionEnvelopeKeys(JSONObject item) {
+        java.util.Iterator<String> keys = item.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            if (!"type".equals(key) && !"params".equals(key)
+                    && !"requiresConfirmation".equals(key)) return false;
+        }
+        return true;
     }
 
     public static final class Action {
