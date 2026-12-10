@@ -1,6 +1,6 @@
 # JARVIS Local Brain — ধাপভিত্তিক বাস্তবায়ন পরিকল্পনা
 
-সর্বশেষ আপডেট: 2026-12-10  
+সর্বশেষ আপডেট: 2026-12-11  
 Repository: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure  
 Working branch: `feature/jarvis-local-agent-2026-12-08`
 
@@ -36,7 +36,7 @@ Target constraints: Android 10 / API 29, 4 GB RAM, ব্যবহারকা�
 | 7 | Structured Function Calling / intent-to-action proposals | Existing action catalogue/schema-র narrow mapping; strict JSON/schema validation; tool ID allowlist; typed arguments; missing-field clarification; extra/unknown tool rejection; malformed output recovery। | Bengali/English tool-call fixtures; invalid JSON, hallucinated tool IDs, prompt injection, wrong types, out-of-range values ও incomplete arguments regression tests। |
 | 8 | Existing Action System integration | Proposal-কে existing routing/policy/preview/approval pipeline-এ handoff; action execution কেবল existing `DeviceActionExecutor` দিয়ে। Approval binding, cancellation, stale/replayed response, multi-action all-or-nothing behavior বজায় রাখা। | End-to-end contract tests; exact preview/approval proof; no direct model-to-executor path; existing Action System regression suite green। |
 | 9 | Offline, reliability, privacy & resource hardening | Airplane/offline tests; provider/network call assertions; process death/restart; model load/unload; low-memory/OOM recovery; storage exhaustion; bounded logs; sensitive data redaction; model file integrity/checksum; resumable/cancellable user-initiated download policy (যদি প্রয়োজন হয়)। | Security/reliability test matrix, measured resource report, no silent network fallback, known-risk register। |
-| 10 | Final Brain acceptance & handover | সব আগের gates, test failures, CI exact SHA, unresolved device-only gaps ও operating instructions একত্রে যাচাই; status docs update। | Acceptance checklist fully evidenced; latest required CI green; remaining device-only gates honestly listed; Local Brain marked COMPLETE only if all agreed required gates pass। |
+| 10 | Local AI acceptance & handover | Local AI helper-এর সব আগের gates, test failures, CI exact SHA, unresolved device-only gaps ও operating instructions একত্রে যাচাই; Cloud AI remains primary brain। | Acceptance checklist fully evidenced; latest required CI green; remaining device-only gates honestly listed; Local AI track marked COMPLETE only if all agreed required gates pass। |
 
 ## 4. Test strategy
 
@@ -56,17 +56,20 @@ Target constraints: Android 10 / API 29, 4 GB RAM, ব্যবহারকা�
 - No second inference runtime, model download, dependency or model weight is approved merely by this roadmap.
 - Model files, if later approved, stay outside APK/assets, are user-initiated, size/hash verified, resumable/cancellable and unloadable.
 
-## 6. Voice work — deliberately deferred
+## 6. Delivery order — fixed by the user
 
-- Voice Input / Bengali ASR is NOT part of the Local Brain completion sequence.
-- Voice Output / Bengali TTS is NOT part of the Local Brain completion sequence.
-- Sherpa Bengali ASR remains paused; do not resume it in parallel.
-- Only after Local Brain is formally COMPLETE may separate Voice Input and Voice Output plans begin, with their own runtime, language, device and safety tests.
+1. **Usable JARVIS Brain first:** Cloud AI remains the primary reasoning brain; complete the current Chat/Text experience and the supporting Local AI/Hands work, then let the user start using JARVIS.
+2. **Voice Input, then Voice Output:** only after the Brain/Chat experience is formally ready for use. Bengali ASR and TTS have their own runtime, language, device and safety tests; no parallel voice work while Local Brain fixes are active.
+3. **Smart Vault after Voice:** new/broader Smart Vault secure-memory development starts only after Voice Input and Voice Output are complete. Existing MemoryStore, Backup/Restore and related working features must not be removed or unnecessarily rewritten in the meantime.
+4. **Incremental improvement:** after JARVIS is in use, add capabilities gradually based on real usage and verified need.
+
+Sherpa Bengali ASR remains paused until the Brain/Chat stage is complete. Smart Vault is a later product phase, not a blocker for first JARVIS use.
 
 ## 7. Current status at plan creation
 
-- Android Action System: **COMPLETE for non-device source/CI scope (9/9 phases)**; Android 10 physical-device verification remains deferred.
-- Local Brain: **NOT STARTED — source audit is the next task**. Existing MediaPipe local component and benchmark research exist; no actual candidate model inference has been established by the research notes.
-- Voice Input: **DEFERRED until Local Brain completion**.
-- Voice Output: **DEFERRED until Local Brain completion**.
-- This plan records intended work, not completed implementation or test results.
+- Cloud AI: primary reasoning Brain in the agreed three-part architecture; retain existing configured providers and explicit provider-routing policy.
+- Local AI / Hands: **IN PROGRESS — source audit completed; P1 fixes and feasibility evidence are next**. Existing MediaPipe local component and benchmark research exist; no actual candidate model inference has been established by the research notes.
+- Voice Input: **DEFERRED until Brain/Chat stage is ready for use**.
+- Voice Output: **DEFERRED until Brain/Chat stage is ready for use**.
+- Smart Vault: **DEFERRED until both Voice Input and Voice Output are complete**; preserve existing Memory and Backup/Restore code.
+- This plan records intended work, not completed implementation or test results. The user's delivery goal is to start using a working JARVIS Brain first, then add Voice, then expand Smart Vault, and improve JARVIS incrementally.
