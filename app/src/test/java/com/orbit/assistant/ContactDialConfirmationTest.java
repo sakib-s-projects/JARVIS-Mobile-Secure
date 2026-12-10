@@ -47,6 +47,11 @@ public final class ContactDialConfirmationTest {
     @Test public void protectedContactIsResolvedAndNumberIsShownBeforeConfirmation() throws Exception {
         AssistantReply.Action contact = new AssistantReply.Action("DIAL_CONTACT",
                 new JSONObject().put("name", "Emergency"), false);
+        DeviceActionExecutor.Result direct = DeviceActionExecutor.executeDetailed(context, contact);
+        assertFalse("a direct executor call cannot bypass the resolved-number guard", direct.success);
+        assertNull("a direct contact dial without its own confirmation must not open a dialer",
+                Shadows.shadowOf((Application) context).getNextStartedActivity());
+
         AtomicReference<AssistantReply.Action> preview = new AtomicReference<>();
         AtomicReference<AssistantReply.Action> reported = new AtomicReference<>();
         AtomicReference<DeviceActionExecutor.Result> result = new AtomicReference<>();
