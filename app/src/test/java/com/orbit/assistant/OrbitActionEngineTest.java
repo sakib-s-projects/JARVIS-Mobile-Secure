@@ -131,8 +131,8 @@ public final class OrbitActionEngineTest {
         assertFalse(completedAll[0]);
         assertEquals(2, completed[0]);
         assertEquals(3, total[0]);
-        assertNotNull("the first Settings action is the only launched activity",
-                Shadows.shadowOf((Application) context).getNextStartedActivity());
+        assertTrue("the first Settings action must launch an activity",
+                Shadows.shadowOf((Application) context).getNextStartedActivity() != null);
         assertNull("the final Settings action must not run after the failed app launch",
                 Shadows.shadowOf((Application) context).getNextStartedActivity());
     }
