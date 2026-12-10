@@ -630,3 +630,14 @@ Coverage:
 - Runs #152, #153 and #154 were superseded/cancelled while these closely related commits were pushed; they are not test evidence.
 - Run #155 ID `48524069872`, exact final source/test SHA `89843bedecd2bcf9d55826e8f914e2d5b4e257ad`: **IN PROGRESS** at the time of this update. Await its native unit tests and Java compilation (no APK) before changing the two P1 rows to DONE.
 - No APK build, Android device test, merge, release or production deployment.
+
+## 28. Run #155 failure analysis and Reminder test alignment — 2026-12-10
+
+- Run #155 ID `48524069872`, tested SHA `89843bedecd2bcf9d55826e8f914e2d5b4e257ad`: **FAILED**. The app/local unit-test step failed; Java compilation was skipped.
+- Job log reports 16 failures, representing 8 `ReminderDestinationTest` cases executed on both Robolectric API 29 and API 35. All failures were caused by the tests calling the direct executor without a confirmation grant after `SET_REMINDER` was intentionally changed to require approval. The direct executor correctly returned `cancelled`; this is the expected security behavior, not evidence that reminder creation or Samsung handoff itself is broken.
+- Corrected the executor-focused ReminderDestination tests to model an explicit user approval by issuing the exact one-shot `ActionExecutionGrant` and passing it to `executeDetailed`. The direct-executor no-grant rejection regression in `ActionSchemaTest` remains intact.
+- The multi-step Samsung handoff test now supplies an auto-allow confirmation handler, asserts that only the first reminder receives approval, and continues to assert that the second external screen is not opened behind the first.
+- Test alignment commits: `d7332a7160b0bbae33128226650fb01ada5bae91` (first test adjustment, superseded during correction), `44b977623a0ef2e7bfb30b0d6e85a1af43401179` (approved-execution helper applied), and `4588032117f0f5242d0bb1170ef77ff54f6a37de` (helper calls the executor with the grant).
+- Runs #156 and #157 were cancelled/superseded while the test correction commits were pushed; they are not test evidence.
+- Run #158 ID `48525848555`, exact SHA `4588032117f0f5242d0bb1170ef77ff54f6a37de`: **QUEUED / awaiting CI** at this update. Do not close either P1 item until this run passes all unit tests and Java compilation.
+- No APK build, Android device test, merge, release, or production deployment.
