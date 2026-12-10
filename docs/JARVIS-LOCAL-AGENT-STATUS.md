@@ -1,6 +1,6 @@
 # JARVIS Local — কাজের রেকর্ড ও হ্যান্ডঅফ
 
-সর্বশেষ আপডেট: 2026-12-10  
+সর্বশেষ আপডেট: 2026-12-11  
 রিপোজিটরি: `sakib-s-projects/JARVIS-Mobile-Secure`  
 কাজের ব্রাঞ্চ: `feature/jarvis-local-agent-2026-12-08`
 
@@ -8,9 +8,10 @@
 
 ## 1. বর্তমান অবস্থা
 
-- বর্তমান অগ্রাধিকার: **Local Brain — Chat/Text ভিত্তিক source audit ও implementation**।
+- বর্তমান অগ্রাধিকার: **JARVIS Brain/Chat experience first; Cloud AI is the primary reasoning brain and Local AI is the lightweight Hands/offline helper**।
 - Android Action System-এর non-device source/CI scope 9/9 phase সম্পন্ন; Android 10 বাস্তব-ফোন যাচাই আলাদা deferred gate।
-- Voice Input (Sherpa Bengali ASR) এবং Voice Output (TTS) **Local Brain আনুষ্ঠানিকভাবে সম্পন্ন না হওয়া পর্যন্ত স্থগিত**; parallel-এ শুরু করা হবে না।
+- Voice Input (Sherpa Bengali ASR) এবং Voice Output (TTS) **Brain/Chat experience ব্যবহারযোগ্যভাবে প্রস্তুত না হওয়া পর্যন্ত স্থগিত**; parallel-এ শুরু করা হবে না।
+- **Smart Vault-এর নতুন/বিস্তৃত কাজ Voice Input ও Voice Output সম্পন্ন হওয়ার পরেই শুরু হবে**; বর্তমান MemoryStore ও Backup/Restore implementation অক্ষত থাকবে।
 - Local Brain-এর পূর্ণ ধাপ ও acceptance criteria: [JARVIS-LOCAL-BRAIN-ROADMAP.md](JARVIS-LOCAL-BRAIN-ROADMAP.md)।
 - কাজের জন্য নির্ধারিত ব্রাঞ্চ অপরিবর্তিত: `feature/jarvis-local-agent-2026-12-08`।
 - নতুন branch/PR তৈরি, Integration-এ merge, APK build বা production deploy করা হয়নি এই কাজের ধারায়।
@@ -680,3 +681,15 @@ Coverage:
 - Positive security foundations and existing components to preserve are documented in the audit report.
 - Next work should address the P1 findings and run real inference/benchmark before selecting a new runtime or declaring Brain complete.
 - Audit was source-only. No app code, dependencies, model weights, or runtime changed. No model inference, tests, APK build, Android device test, merge, PR, release or deployment was performed.
+
+
+## 32. User-confirmed JARVIS architecture and delivery order — 2026-12-11
+
+- The user confirmed the three-part product architecture:
+  1. **Cloud AI — Brain:** Gemini, OpenAI and other available APIs remain the primary layer for complex reasoning, analysis, research, advanced Vision and Image Generation.
+  2. **Local AI — Hands:** on-device phone control, existing Local Actions, offline assistance and lightweight local fallback/helper duties. Local models must not replace Cloud AI or be assigned unnecessary heavy reasoning work.
+  3. **Smart Vault — Secure Memory:** private information storage, Backup and Restore as a separate product layer.
+- Fixed delivery order: (1) make the Brain/Chat experience usable so the user can start using JARVIS; (2) add Voice Input and Voice Output after the Brain/Chat stage; (3) begin new/broader Smart Vault work only after both Voice stages; (4) improve JARVIS incrementally from real usage.
+- Existing MemoryStore and Backup/Restore code remains preserved; deferring Smart Vault does not mean deleting or disabling existing memory features.
+- The roadmap was updated to make Cloud AI the primary Brain and Local AI the supporting Hands/local helper. The current engineering track continues on Local AI reliability and safe integration, without replacing configured Cloud providers.
+- No voice or Smart Vault implementation was started by this architecture update. No model inference or tests were run for this documentation change.
