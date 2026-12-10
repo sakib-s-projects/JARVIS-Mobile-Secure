@@ -180,9 +180,8 @@ public final class OrbitActionEngineTest {
 
     @Test public void approvedActionUsesFrozenSnapshotAndOnlyOneDecision() throws Exception {
         Context context = RuntimeEnvironment.getApplication();
-        JSONObject originalParams = new JSONObject()
-                .put("number", "+8801712345678").put("body", "Original message");
-        AssistantReply.Action original = new AssistantReply.Action("SMS", originalParams, false);
+        JSONObject originalParams = new JSONObject().put("text", "Original clipboard text");
+        AssistantReply.Action original = new AssistantReply.Action("COPY", originalParams, true);
         final AssistantReply.Action[] preview = {null};
         final Runnable[] allow = {null};
         final Runnable[] cancel = {null};
@@ -197,33 +196,30 @@ public final class OrbitActionEngineTest {
                     @Override public void onStep(AssistantReply.Action action,
                                                  DeviceActionExecutor.Result result,
                                                  int index, int total) {}
+
                     @Override public void onFinished(boolean all, int done, int total) {
                         finishedCalls.incrementAndGet();
-                        // SMS opens the external composer and is intentionally reported as a handoff,
-                        // not as a fully completed action chain.
-                        assertFalse(all);
+                        assertTrue(all);
                         assertEquals(1, done);
                     }
                 });
 
         assertTrue(preview[0] != null && allow[0] != null && cancel[0] != null);
-        originalParams.put("number", "+8801999999999");
-        originalParams.put("body", "Mutated after submission");
-        preview[0].params.put("number", "+8801888888888");
-        preview[0].params.put("body", "Mutated in preview");
+        originalParams.put("text", "Mutated after submission");
+        preview[0].params.put("text", "Mutated in preview");
 
         allow[0].run();
         cancel[0].run();
         allow[0].run();
 
         assertEquals("the approved decision settles the chain once", 1, finishedCalls.get());
-        Intent started = Shadows.shadowOf((Application) context).getNextStartedActivity();
-        assertTrue(started != null);
-        assertEquals(Intent.ACTION_SENDTO, started.getAction());
-        assertEquals("smsto:%2B8801712345678", started.getData().toString());
-        assertEquals("Original message", started.getStringExtra("sms_body"));
-        assertNull("duplicate approval must not launch a second composer",
-                Shadows.shadowOf((Application) context).getNextStartedActivity());
+        android.content.ClipboardManager clipboard =
+                (android.content.ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+        assertTrue("the approved action must write to the clipboard",
+                clipboard != null && clipboard.getPrimaryClip() != null);
+        assertEquals("execution must use the frozen pre-preview value",
+                "Original clipboard text",
+                clipboard.getPrimaryClip().getItemAt(0).coerceToText(context).toString());
     }
 
 }
