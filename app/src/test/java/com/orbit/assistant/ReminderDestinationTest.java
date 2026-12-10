@@ -78,7 +78,7 @@ public class ReminderDestinationTest {
     /** These executor-focused tests model the user approving the mandatory reminder preview. */
     private DeviceActionExecutor.Result executeApproved(AssistantReply.Action action) {
         ActionExecutionGrant approval = ActionExecutionGrant.issueAfterConfirmation(action);
-        return DeviceActionExecutor.executeDetailed(context, action, approval);
+        return executeApproved(action, approval);
     }
 
     // ---- the default ---------------------------------------------------------------------------
@@ -154,8 +154,7 @@ public class ReminderDestinationTest {
 
     @Test public void aRepeatSamsungCannotReceiveIsStatedNotDropped() throws Exception {
         installSamsung(ReminderDestination.fullIntent("", 0L));
-        DeviceActionExecutor.Result result = DeviceActionExecutor.executeDetailed(context,
-                reminder("{\"destination\":\"samsung\",\"repeat\":\"every 2 weeks\"}"));
+        DeviceActionExecutor.Result result = executeApproved(reminder("{\"destination\":\"samsung\",\"repeat\":\"every 2 weeks\"}"));
         assertEquals(DeviceActionExecutor.STATUS_HANDED_OFF, result.status);
         assertTrue(result.message.contains("repeat every 2 weeks"));
     }
@@ -163,7 +162,7 @@ public class ReminderDestinationTest {
     @Test public void unavailableSamsungCreatesNothingAndOffersOrbitOnce() throws Exception {
         ReminderDestination.set(context, ReminderDestination.SAMSUNG);
         AssistantReply.Action action = reminder(null);
-        DeviceActionExecutor.Result result = DeviceActionExecutor.executeDetailed(context, action);
+        DeviceActionExecutor.Result result = executeApproved(action);
 
         assertEquals(DeviceActionExecutor.STATUS_UNAVAILABLE, result.status);
         assertNull(shadowOf(context).getNextStartedActivity());
@@ -214,8 +213,7 @@ public class ReminderDestinationTest {
     @Test public void anExplicitOrbitRequestBeatsASamsungDefault() throws Exception {
         installSamsung(ReminderDestination.fullIntent("", 0L));
         ReminderDestination.set(context, ReminderDestination.SAMSUNG);
-        DeviceActionExecutor.Result result = DeviceActionExecutor.executeDetailed(context,
-                reminder("{\"destination\":\"orbit\"}"));
+        DeviceActionExecutor.Result result = executeApproved(reminder("{\"destination\":\"orbit\"}"));
         assertEquals(DeviceActionExecutor.STATUS_SUCCESS, result.status);
         assertNull(shadowOf(context).getNextStartedActivity());
         assertEquals(1, ReminderStore.list(context).size());
@@ -223,21 +221,18 @@ public class ReminderDestinationTest {
 
     @Test public void anExplicitSamsungRequestBeatsAnOrbitDefault() throws Exception {
         installSamsung(ReminderDestination.fullIntent("", 0L));
-        DeviceActionExecutor.Result result = DeviceActionExecutor.executeDetailed(context,
-                reminder("{\"destination\":\"Samsung Reminder\"}"));
+        DeviceActionExecutor.Result result = executeApproved(reminder("{\"destination\":\"Samsung Reminder\"}"));
         assertEquals(DeviceActionExecutor.STATUS_HANDED_OFF, result.status);
         assertTrue(ReminderStore.list(context).isEmpty());
     }
 
     @Test public void orbitRemindersRepeatWeeklyAndRefuseOtherPatterns() throws Exception {
-        DeviceActionExecutor.Result weekly = DeviceActionExecutor.executeDetailed(context,
-                reminder("{\"repeat\":\"weekly\"}"));
+        DeviceActionExecutor.Result weekly = executeApproved(reminder("{\"repeat\":\"weekly\"}"));
         assertEquals(DeviceActionExecutor.STATUS_SUCCESS, weekly.status);
         assertTrue(weekly.message.contains("repeating weekly"));
         assertEquals(ReminderStore.REPEAT_WEEKLY, ReminderStore.list(context).get(0).repeat);
 
-        DeviceActionExecutor.Result monthly = DeviceActionExecutor.executeDetailed(context,
-                reminder("{\"repeat\":\"monthly\"}"));
+        DeviceActionExecutor.Result monthly = executeApproved(reminder("{\"repeat\":\"monthly\"}"));
         assertEquals(DeviceActionExecutor.STATUS_FAILED, monthly.status);
         assertEquals("the refused request created nothing", 1, ReminderStore.list(context).size());
     }
