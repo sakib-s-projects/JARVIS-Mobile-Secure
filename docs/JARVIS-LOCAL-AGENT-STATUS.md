@@ -550,3 +550,17 @@ This section supersedes earlier checklist snapshots for the current status. Coun
 | P3 | Android 10/API 29 real-device verification | NOT STARTED — intentionally deferred | Requires separate device test |
 
 **Summary:** Of the 9 non-device CI/source phases above, 7 are fully DONE and 2 P1 phases remain PARTIAL. If counting only the 9 non-device phases as completed vs pending, 7 are fully done, 2 remain; the P0 snapshot phase is included in that count. Do not say all non-device work is finished until both remaining P1 audits are closed. P3 device verification remains separate and is not counted.
+
+
+## 26. Schema parameter matrix follow-up — Run #151 (2026-12-10)
+
+- Test commit `dc0e5f17b14ac37fcb5a76f21101d96bfe27a849` added broader parameter type/range/cross-field validation and confirmation-classification tests in `ActionSchemaTest.java`.
+- Run #150 ID `48519684399` FAILED because the test incorrectly expected the schema to reject a normal `http://` web URL; the URL policy intentionally accepts ordinary HTTP and HTTPS links. This was a test expectation defect, not a production-code failure.
+- Corrected the unsafe URL test to use the executable `javascript:` scheme in commit `02f0aec0b1221caf4a36102daac8513d29a2afc8`.
+- **Run #151 ID `48521200380`, exact tested SHA `02f0aec0b1221caf4a36102daac8513d29a2afc8`: SUCCESS.**
+  - Job `149064083479`: `Native unit tests and Java compilation (no APK)`.
+  - Android SDK setup, Gradle setup, app/local unit tests, and Java compilation all completed successfully.
+  - Link: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/48521200380
+- The added tests now cover representative accepted shapes, wrong types, numeric bounds, cross-field contracts, invalid Calendar event fields, unsafe URL schemes, and unknown/extra keys for each main executor action type. Mandatory confirmation classification tests cover SMS, SMS_CONTACT, SHARE, ADD_CALENDAR_EVENTS, and protected literal DIAL numbers; exact-action one-shot grant binding remains covered.
+- **P1 is not yet closed solely by this run.** The remaining audit still requires a source-to-test map for all required/optional parameters and confirmation-sensitive variants, especially resolved-contact DIAL preview/approval and the full set of data-changing paths. Keep the two P1 phases PARTIAL until that review and its regression coverage are complete.
+- No APK build, Android device test, merge, release, or production deployment was performed.
