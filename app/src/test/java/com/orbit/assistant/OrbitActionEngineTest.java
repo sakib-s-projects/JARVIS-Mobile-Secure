@@ -108,7 +108,8 @@ public final class OrbitActionEngineTest {
         final int[] completed = {-1};
         final int[] total = {-1};
 
-        OrbitActionEngine.execute(context, actions, null, new OrbitActionEngine.Listener() {
+        OrbitActionEngine.execute(context, actions,
+                (action, onAllow, onCancel) -> onAllow.run(), new OrbitActionEngine.Listener() {
             @Override public void onStep(AssistantReply.Action action,
                                          DeviceActionExecutor.Result result,
                                          int index, int count) {
