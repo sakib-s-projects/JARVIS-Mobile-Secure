@@ -46,7 +46,8 @@ public final class ActionSchema {
                         "year", "month", "day", "hour", "minute", "destination")
                         && stringIfPresent(p, "message", 500) && stringIfPresent(p, "label", 500)
                         && stringIfPresent(p, "repeat", 20)
-                        && (!p.has("repeat") || validReminderRepeat(p.optString("repeat")))
+                        && (!p.has("repeat") || validReminderRepeat(p.optString("repeat"),
+                        p.optString("destination", "")))
                         && (!p.has("destination") || validReminderDestination(p.optString("destination")))
                         && integerIfPresent(p, "triggerAtMillis", 1, Long.MAX_VALUE)
                         && integerIfPresent(p, "year", 2000, 9999)
@@ -197,11 +198,14 @@ public final class ActionSchema {
         }
     }
 
-    private static boolean validReminderRepeat(String value) {
+    private static boolean validReminderRepeat(String value, String destination) {
         if (value == null) return false;
         String normalized = value.trim().toLowerCase(Locale.US);
-        return normalized.isEmpty() || "none".equals(normalized) || "once".equals(normalized)
-                || ReminderStore.isSupportedRepeat(normalized);
+        if (normalized.isEmpty() || "none".equals(normalized) || "once".equals(normalized)
+                || ReminderStore.isSupportedRepeat(normalized)) return true;
+        // Samsung owns its own recurrence vocabulary. Preserve an explicit, bounded repeat
+        // instruction for Samsung handoff; Orbit's local scheduler remains daily/weekly only.
+        return destination != null && destination.trim().toLowerCase(Locale.US).contains("samsung");
     }
 
     private static boolean validMediaCommand(String value) {
