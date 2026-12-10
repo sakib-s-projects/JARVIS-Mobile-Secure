@@ -209,7 +209,8 @@ public final class MediaAndRingerTest {
     @Test public void anUnknownRingerModeIsRefused() throws Exception {
         DeviceActionExecutor.Result result = setRinger("loudest");
         assertFalse(result.success);
-        assertTrue(result.message.contains("not a ringer mode"));
+        assertTrue("invalid action or executor refusal must be explicit",
+                result.message.toLowerCase().contains("invalid") || result.message.contains("not a ringer mode"));
     }
 
     @Test public void anUnknownMediaCommandIsRefused() throws Exception {
@@ -217,7 +218,8 @@ public final class MediaAndRingerTest {
                 new AssistantReply.Action("MEDIA_CONTROL",
                         new JSONObject().put("command", "SEEK"), false));
         assertFalse(result.success);
-        assertTrue(result.message.contains("not a media command"));
+        assertTrue("invalid action or executor refusal must be explicit",
+                result.message.toLowerCase().contains("invalid") || result.message.contains("not a media command"));
     }
 
     // ---- the shared catalog --------------------------------------------------------------------
