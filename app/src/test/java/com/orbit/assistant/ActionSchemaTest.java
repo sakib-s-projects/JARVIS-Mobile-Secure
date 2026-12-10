@@ -9,6 +9,7 @@ import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.RuntimeEnvironment;
 
@@ -138,8 +139,8 @@ public final class ActionSchemaTest {
                 RuntimeEnvironment.getApplication(), dial);
         assertFalse("protected dial must not open a dialer without its number-bound grant",
                 protectedDialDirect.success);
-        assertTrue("no direct protected action may start an external activity",
-                RuntimeEnvironment.getApplication().getPackageManager() != null);
+        assertNull("direct protected-action ingress must not start any external activity",
+                Shadows.shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity());
     }
 
 
