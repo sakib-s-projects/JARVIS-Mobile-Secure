@@ -34,7 +34,7 @@ public final class ActionSchema {
             case "OPEN_APP":
                 return only(p, "app", "package") && stringIfPresent(p, "app", 100)
                         && stringIfPresent(p, "package", 160)
-                        && (nonEmpty(p, "app") || nonEmpty(p, "package"));
+                        && (p.has("app") ? nonEmpty(p, "app") : nonEmpty(p, "package"));
             case "SET_TIMER":
                 return only(p, "seconds", "label") && integerIfPresent(p, "seconds", 1, 604800)
                         && stringIfPresent(p, "label", 80);
@@ -46,6 +46,7 @@ public final class ActionSchema {
                         "year", "month", "day", "hour", "minute", "destination")
                         && stringIfPresent(p, "message", 500) && stringIfPresent(p, "label", 500)
                         && stringIfPresent(p, "repeat", 20)
+                        && (!p.has("repeat") || validReminderRepeat(p.optString("repeat")))
                         && (!p.has("destination") || validReminderDestination(p.optString("destination")))
                         && integerIfPresent(p, "triggerAtMillis", 1, Long.MAX_VALUE)
                         && integerIfPresent(p, "year", 2000, 9999)
@@ -73,7 +74,7 @@ public final class ActionSchema {
             case "NAVIGATE":
                 return only(p, "query", "destination") && stringIfPresent(p, "query", 300)
                         && stringIfPresent(p, "destination", 300)
-                        && (nonEmpty(p, "query") || nonEmpty(p, "destination"));
+                        && (p.has("query") ? nonEmpty(p, "query") : nonEmpty(p, "destination"));
             case "DIAL":
                 return only(p, "number") && string(p, "number", 40);
             case "DIAL_CONTACT":
@@ -92,11 +93,11 @@ public final class ActionSchema {
             case "SET_DND":
                 return only(p, "enabled") && p.has("enabled") && p.opt("enabled") instanceof Boolean;
             case "MEDIA_CONTROL":
-                // The executor owns the closed command vocabulary and its established refusal.
-                return only(p, "command") && string(p, "command", 32);
+                return only(p, "command") && string(p, "command", 32)
+                        && validMediaCommand(p.optString("command", ""));
             case "SET_RINGER_MODE":
-                // Preserve the executor's specific "not a ringer mode" result for unknown values.
-                return only(p, "mode") && string(p, "mode", 20);
+                return only(p, "mode") && string(p, "mode", 20)
+                        && validRingerMode(p.optString("mode", ""));
             case "WEB_SEARCH":
                 return only(p, "query") && string(p, "query", 500);
             case "OPEN_URL":
@@ -145,7 +146,9 @@ public final class ActionSchema {
                     || !stringIfPresent(event, "timezone", 80)
                     || !stringIfPresent(event, "location", 1000)
                     || !stringIfPresent(event, "description", 1000)
-                    || !stringIfPresent(event, "sourceUrl", 2048)
+                    || !stringIfPresent(event, "sourceUrl", 400)
+                    || (event.has("sourceUrl") && !event.optString("sourceUrl", "").trim().isEmpty()
+                    && !event.optString("sourceUrl", "").trim().startsWith("https://"))
                     || !integerIfPresent(event, "hour", 0, 23)
                     || !integerIfPresent(event, "minute", 0, 59)
                     || (event.has("minute") && !event.has("hour"))
@@ -191,6 +194,34 @@ public final class ActionSchema {
                     new AssistantReply.Action(action.type, persisted, action.requiresConfirmation));
         } catch (Exception invalid) {
             return false;
+        }
+    }
+
+    private static boolean validReminderRepeat(String value) {
+        if (value == null) return false;
+        String normalized = value.trim().toLowerCase(Locale.US);
+        return normalized.isEmpty() || "none".equals(normalized) || "once".equals(normalized)
+                || ReminderStore.isSupportedRepeat(normalized);
+    }
+
+    private static boolean validMediaCommand(String value) {
+        if (value == null) return false;
+        switch (value.trim().toUpperCase(Locale.US)) {
+            case "PLAY": case "RESUME": case "PAUSE": case "PLAY_PAUSE": case "TOGGLE":
+            case "NEXT": case "NEXT_TRACK": case "SKIP": case "PREVIOUS":
+            case "PREVIOUS_TRACK": case "BACK":
+                return true;
+            default: return false;
+        }
+    }
+
+    private static boolean validRingerMode(String value) {
+        if (value == null) return false;
+        switch (value.trim().toLowerCase(Locale.US)) {
+            case "normal": case "ring": case "ringer": case "sound": case "loud":
+            case "vibrate": case "vibration": case "silent": case "mute": case "muted": case "off":
+                return true;
+            default: return false;
         }
     }
 
