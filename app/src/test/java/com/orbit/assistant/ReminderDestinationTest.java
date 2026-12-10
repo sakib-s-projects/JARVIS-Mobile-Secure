@@ -75,6 +75,12 @@ public class ReminderDestinationTest {
         return new AssistantReply.Action("SET_REMINDER", p, false);
     }
 
+    /** These executor-focused tests model the user approving the mandatory reminder preview. */
+    private DeviceActionExecutor.Result executeApproved(AssistantReply.Action action) {
+        ActionExecutionGrant approval = ActionExecutionGrant.issueAfterConfirmation(action);
+        return DeviceActionExecutor.executeDetailed(context, action, approval);
+    }
+
     // ---- the default ---------------------------------------------------------------------------
 
     @Test public void anUpdatingUserKeepsOrbitRemindersEvenWithSamsungAvailable() {
@@ -120,7 +126,7 @@ public class ReminderDestinationTest {
         installSamsung(ReminderDestination.fullIntent("", 0L));
         ReminderDestination.set(context, ReminderDestination.SAMSUNG);
         AssistantReply.Action action = reminder(null);
-        DeviceActionExecutor.Result result = DeviceActionExecutor.executeDetailed(context, action);
+        DeviceActionExecutor.Result result = executeApproved(action);
 
         assertEquals(DeviceActionExecutor.STATUS_HANDED_OFF, result.status);
         assertTrue(result.message.contains("Tap Save"));
@@ -137,7 +143,7 @@ public class ReminderDestinationTest {
 
     @Test public void textOnlySamsungSaysWhichTimeToSet() throws Exception {
         installSamsung(ReminderDestination.shareIntent(""));
-        DeviceActionExecutor.Result result = DeviceActionExecutor.executeDetailed(context,
+        DeviceActionExecutor.Result result = executeApproved(
                 reminder("{\"destination\":\"samsung\"}"));
         assertEquals(DeviceActionExecutor.STATUS_HANDED_OFF, result.status);
         assertTrue(result.message.contains("Set the time to"));
@@ -165,7 +171,7 @@ public class ReminderDestinationTest {
         assertTrue(ReminderDestination.offersOrbitFallback(action, result.status));
 
         AssistantReply.Action orbit = ReminderDestination.orbitFallback(action);
-        DeviceActionExecutor.Result fallback = DeviceActionExecutor.executeDetailed(context, orbit);
+        DeviceActionExecutor.Result fallback = executeApproved(orbit);
         assertEquals(DeviceActionExecutor.STATUS_SUCCESS, fallback.status);
         assertEquals(1, ReminderStore.list(context).size());
         assertFalse("a delivered Orbit reminder offers no second fallback",
@@ -177,8 +183,15 @@ public class ReminderDestinationTest {
         ReminderDestination.set(context, ReminderDestination.SAMSUNG);
         java.util.List<DeviceActionExecutor.Result> steps = new java.util.ArrayList<>();
         boolean[] completedAll = {true};
+        final int[] confirmationRequests = {0};
         OrbitActionEngine.execute(context, java.util.Arrays.asList(reminder(null), reminder(null)),
-                null, new OrbitActionEngine.Listener() {
+                new OrbitActionEngine.ConfirmationHandler() {
+                    @Override public void request(AssistantReply.Action preview,
+                                                  Runnable onAllow, Runnable onCancel) {
+                        confirmationRequests[0]++;
+                        onAllow.run();
+                    }
+                }, new OrbitActionEngine.Listener() {
                     @Override public void onStep(AssistantReply.Action a, DeviceActionExecutor.Result r,
                                                  int index, int total) { steps.add(r); }
                     @Override public void onFinished(boolean all, int done, int total) {
@@ -186,6 +199,8 @@ public class ReminderDestinationTest {
                     }
                 });
         assertEquals(2, steps.size());
+        assertEquals("only the first reminder is approved before its external app handoff",
+                1, confirmationRequests[0]);
         assertEquals(DeviceActionExecutor.STATUS_HANDED_OFF, steps.get(0).status);
         assertEquals(DeviceActionExecutor.STATUS_CANCELLED, steps.get(1).status);
         assertTrue(steps.get(1).message.startsWith("Not run"));
