@@ -31,10 +31,11 @@ public final class OrbitRequestOfflineEligibilityTest {
                         "টর্চ জ্বালাও তারপর ভলিউম ৩০% করো", false, false));
     }
 
-    @Test public void unsupportedOrAmbiguousDeviceTextDoesNotBecomeOfflineEligibleByGuessing() {
+    @Test public void unsupportedDeviceChainIsEligibleOnlyForLocalRefusal() {
         RecentActionContext.clear();
-        assertFalse(OrbitRequestManager.offlineEligible(
-                "টর্চ জ্বালাও এবং অজানা কাজটি করো", false, false));
+        String phrase = "টর্চ জ্বালাও এবং অজানা কাজটি করো";
+        assertTrue(LocalCommandRouter.isUnsupportedMultiAction(phrase));
+        assertTrue(OrbitRequestManager.offlineEligible(phrase, false, false));
     }
 
     @Test public void allDeterministicLocalRoutesAreEligibleWithCloudProviderSelected() {
@@ -79,11 +80,11 @@ public final class OrbitRequestOfflineEligibilityTest {
                 NotificationQueryHelper.canAnswerLocally(context, "show my notifications"));
     }
 
-    @Test public void unsupportedDeviceChainDoesNotBecomeOfflineEligibleThroughOtherRouters() {
+    @Test public void unsupportedDeviceChainNeverNeedsCloudConnectivity() {
         android.content.Context context =
                 org.robolectric.RuntimeEnvironment.getApplication();
         RecentActionContext.clear();
-        assertFalse(OrbitRequestManager.offlineEligible(context,
+        assertTrue(OrbitRequestManager.offlineEligible(context,
                 "টর্চ জ্বালাও এবং অজানা কাজটি করো", false, false));
     }
 
