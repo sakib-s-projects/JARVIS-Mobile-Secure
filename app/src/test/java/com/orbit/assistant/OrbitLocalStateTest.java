@@ -134,11 +134,18 @@ public final class OrbitLocalStateTest {
         assertFalse(AiProviders.select(context, Prefs.PROVIDER_LOCAL));
     }
 
-    /** A stored selection cannot survive the component being gone. */
-    @Test public void aStoredLocalSelectionFallsBackWhenTheComponentIsMissing() {
+    /**
+     * An unavailable explicit selection stays explicit. The request must fail locally with an
+     * explanation rather than silently moving to a cloud provider; availability is reported
+     * separately so the UI can ask the user to choose another provider.
+     */
+    @Test public void aStoredLocalSelectionRemainsExplicitWhenTheComponentIsMissing() {
         Prefs.get(context).edit().putString(Prefs.PROVIDER, Prefs.PROVIDER_LOCAL).commit();
-        assertEquals("Orbit must never route chat to a provider that cannot answer",
-                Prefs.PROVIDER_CHATGPT, AiProviders.active(context).id());
+        AiProvider local = AiProviders.active(context);
+        assertEquals("the user's explicit provider choice must not be silently replaced",
+                Prefs.PROVIDER_LOCAL, local.id());
+        assertFalse("the missing component still makes Local unavailable",
+                local.selectable(context));
     }
 
     /** Even a full legacy model does not make Orbit Local usable on its own. */
