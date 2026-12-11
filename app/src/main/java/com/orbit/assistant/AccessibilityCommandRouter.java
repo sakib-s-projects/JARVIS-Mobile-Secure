@@ -41,9 +41,12 @@ public final class AccessibilityCommandRouter {
     static boolean canHandle(String raw) {
         if (raw == null) return false;
         String text = raw.trim();
+        Pending pending = pendingAction;
+        boolean hasPending = pending != null && pending.expiresAt >= System.currentTimeMillis();
         return !text.isEmpty() && (isReadScreen(text) || parseTapId(text) != null
                 || parseTypeRequest(text) != null || parseLongPressId(text) != null
-                || parseScroll(text) != null);
+                || parseScroll(text) != null
+                || (hasPending && (isConfirmScreenAction(text) || isCancelScreenAction(text))));
     }
 
     public static AssistantReply tryHandle(Context context, String raw) {
