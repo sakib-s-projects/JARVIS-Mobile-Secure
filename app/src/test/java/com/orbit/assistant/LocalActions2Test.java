@@ -314,6 +314,48 @@ public final class LocalActions2Test {
         assertNull(LocalCommandRouter.tryHandle(context, "আজ আলো সুন্দর"));
     }
 
+    @Test public void bengaliLocalHandsFiftyCaseRecognitionBenchmark() {
+        // This is a deterministic-router regression corpus, not an LLM inference score.
+        String[] accepted = {
+                "সেটিংস খোলো", "ফোনের সেটিংস খোলো", "সেটিংস ওপেন করো",
+                "টর্চ জ্বালাও", "ফ্ল্যাশলাইট চালু করো", "লাইট অন করো",
+                "টর্চ নিভাও", "লাইট বন্ধ করো", "ফ্ল্যাশলাইট অফ করো",
+                "ডিএনডি চালু করো", "ডিএনডি মোড অন করো", "বিরক্ত করো না চালু করো",
+                "ডিএনডি বন্ধ করো", "বিরক্ত করো না মোড অফ করো",
+                "ব্রাইটনেস ৩০%", "উজ্জ্বলতা ৫০ করো", "স্ক্রিনের আলো ২৫%",
+                "ব্রাইটনেস সেট ৬০ করো",
+                "ভলিউম ৪০%", "শব্দের মাত্রা ২০ করো"
+        };
+        String[] rejected = {
+                "কেন টর্চ কাজ করে", "কীভাবে টর্চ জ্বালাবো", "টর্চ কি জ্বালাবো",
+                "টর্চ জ্বালাবে", "টর্চ একটু জ্বালাও", "টর্চ চালু",
+                "লাইট অন", "ফোনের লাইট বন্ধ",
+                "ডিএনডি", "ডিএনডি চালু", "বিরক্ত করো না", "ডিএনডি মোড",
+                "ব্রাইটনেস", "ব্রাইটনেস বাড়াও", "ব্রাইটনেস কমাও",
+                "ব্রাইটনেস ১০১%", "উজ্জ্বলতা ১৫০", "স্ক্রিনের আলো ২০০%",
+                "ভলিউম", "ভলিউম কমাও", "শব্দের মাত্রা বাড়াও",
+                "ভলিউম ১০১%", "ভলিউম ১৫০",
+                "আগামীকাল ভলিউম ৪০%", "আমার ফোনে টর্চ জ্বালাও এখন",
+                "সেটিংস খুলে দাও", "সেটিংস খুলুন",
+                "ডিএনডি বন্ধ", "ভলিউম ৪০ করে দাও", "আজ আলো সুন্দর"
+        };
+        assertEquals("benchmark must contain exactly 50 cases", 50,
+                accepted.length + rejected.length);
+        for (String phrase : accepted) {
+            AssistantReply reply = LocalCommandRouter.tryHandle(context, phrase);
+            assertNotNull("expected a deterministic local action: " + phrase, reply);
+            assertEquals("exactly one action for: " + phrase, 1, reply.actions.size());
+            assertTrue("must be recognized by canHandle: " + phrase,
+                    LocalCommandRouter.canHandle(phrase));
+        }
+        for (String phrase : rejected) {
+            assertNull("must not guess an unsupported/ambiguous command: " + phrase,
+                    LocalCommandRouter.tryHandle(context, phrase));
+            assertFalse("must not claim it can handle: " + phrase,
+                    LocalCommandRouter.canHandle(phrase));
+        }
+    }
+
     // ---- the gate ------------------------------------------------------------------------------------
 
     @Test public void anUndoSentenceIsOfferedToTheModelOnlyWhileThereIsSomethingToUndo() {
