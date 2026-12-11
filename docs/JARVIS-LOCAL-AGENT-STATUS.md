@@ -731,3 +731,13 @@ Coverage:
 - P1 #2/#3 status: **IMPLEMENTED; CI VERIFICATION PENDING** on the latest commit. No model download was started. The model sizes still total about 2.15 GB if both are stored, so this does not make both models fit the user's under-2-GB free-space budget; it only prevents concurrent downloads and concurrent native residency.
 - P1 #4: the repository already has a 20-case Bengali/English/code-switch fixture and a protocol, but no inference outputs or quality scores. No quality claim is made. Actual scoring still requires running a compatible model/runtime and recording raw output and timings.
 - Latest changes are on the working feature branch only. No APK build, physical-device inference, merge, PR, release or deployment was performed.
+
+
+## 37. তিন-স্তম্ভ Architecture Principle ও Local model-size policy পুনর্নিশ্চিত — 2026-12-11
+
+- ব্যবহারকারী পুনরায় নিশ্চিত করেছেন JARVIS-এর চূড়ান্ত architecture: **Cloud AI = Brain**, **Local AI = Hands**, **Smart Vault = Secure Memory**। Cloud AI (Gemini, OpenAI ও অন্যান্য configured API) প্রধান reasoning/analysis/research/advanced Vision/Image Generation layer; Local AI ফোন নিয়ন্ত্রণ, বিদ্যমান Local Actions ও Offline Assistance; Smart Vault ব্যক্তিগত তথ্যের secure storage, Backup ও Restore।
+- Local AI-এর Hands দায়িত্ব পালনের জন্য বড় general-purpose chat model বাধ্যতামূলক নয়। Android APIs, deterministic routing এবং বিদ্যমান Action System-কে অগ্রাধিকার দিতে হবে; ছোট/দক্ষ intent model কেবল measured need থাকলে বিবেচ্য।
+- বর্তমান Qwen chat (~1.60 GB) ও action (~547 MB) model files কেবল benchmark candidates; এগুলো architecture-এর আবশ্যিক অংশ নয়। কোনো model download বা runtime expansion অনুমোদিত নয় যতক্ষণ না বাস্তব প্রয়োজন, Android 10/4 GB RAM ও free-storage fit, latency/battery benchmark এবং ব্যবহারকারীর অনুমোদন প্রতিষ্ঠিত হয়।
+- Local model unavailable বা action failure হলে নীরবে Cloud-এ forward নয়। Cloud Brain-এর সাধারণ Chat path আলাদা এবং primary থাকবে।
+- Delivery order অপরিবর্তিত: usable Brain/Chat → Voice Input/Output → Smart Vault expansion → incremental improvement. Existing MemoryStore ও Backup/Restore সংরক্ষিত থাকবে।
+- এই commit কেবল architecture/roadmap documentation update; কোনো model download, APK build, device action/test, merge, PR, release বা deployment নয়।
