@@ -73,3 +73,30 @@ Sherpa Bengali ASR remains paused until the Brain/Chat stage is complete. Smart 
 - Voice Output: **DEFERRED until Brain/Chat stage is ready for use**.
 - Smart Vault: **DEFERRED until both Voice Input and Voice Output are complete**; preserve existing Memory and Backup/Restore code.
 - This plan records intended work, not completed implementation or test results. The user's delivery goal is to start using a working JARVIS Brain first, then add Voice, then expand Smart Vault, and improve JARVIS incrementally.
+
+
+## 8. স্থায়ী তিন-স্তম্ভ Architecture Principle — 2026-12-11 (ব্যবহারকারী-অনুমোদিত)
+
+JARVIS-এর চূড়ান্ত architecture তিনটি পৃথক দায়িত্বের স্তম্ভে বিভক্ত:
+
+1. **Cloud AI — Brain (প্রধান বুদ্ধি ও বিশ্লেষণ):** Gemini, OpenAI এবং অন্যান্য configured API জটিল reasoning, analysis, research, advanced Vision এবং Image Generation পরিচালনা করবে। Cloud AI-ই প্রধান Brain; Local AI কখনো এর বিকল্প বা প্রতিস্থাপক নয়।
+2. **Local AI — Hands (ফোনের স্থানীয় নিয়ন্ত্রণ):** Android phone control, বিদ্যমান Local Actions/Action System, deterministic automation এবং প্রয়োজনীয় Offline Assistance পরিচালনা করবে। Local AI-এর কাজ মূলত command/intention শনাক্ত করে নিরাপদ local capability-তে handoff করা; ভারী সাধারণ reasoning তার দায়িত্ব নয়।
+3. **Smart Vault — Secure Memory (ব্যক্তিগত নিরাপদ স্মৃতি):** ব্যক্তিগত তথ্যের secure storage, retrieval, privacy, Backup এবং Restore পরিচালনা করবে।
+
+### Local AI model-size policy
+
+- ফোনের হাত হিসেবে কাজ করার জন্য বড় general-purpose chat model বাধ্যতামূলক নয়। প্রথম পছন্দ হবে Android-এর বিদ্যমান APIs, deterministic routers, existing Action System এবং ছোট/দক্ষ intent parser।
+- কোনো local model কেবল তখনই রাখা/যোগ করা হবে, যখন নির্দিষ্ট Hands capability-র জন্য তার প্রয়োজন প্রমাণিত হয় এবং Android 10, 4 GB RAM, ব্যবহারকারীর বাস্তব free storage, latency ও battery সীমার মধ্যে benchmark পাস করে।
+- বড় general chat model বা আলাদা action model শুধু “AI” হওয়ার কারণে যুক্ত করা যাবে না। বর্তমান Qwen model files (প্রায় 1.60 GB ও 547 MB) candidate মাত্র; এগুলো অপরিহার্য বা নির্বাচিত architecture নয়। নতুন model download, automatic download, APK-তে weights bundle, বা runtime expansion এই নীতির মাধ্যমে অনুমোদিত নয়।
+- Local model না থাকলেও deterministic phone actions এবং Cloud AI Brain-এর ব্যবহারযোগ্য Chat experience চলার architecture অগ্রাধিকার পাবে। Offline natural-language understanding-এর সীমাবদ্ধতা স্পষ্টভাবে জানাতে হবে; নীরবে Cloud-এ পাঠানো যাবে না।
+- বর্তমান Local model/runtime feasibility কাজের উদ্দেশ্য হলো প্রয়োজনীয়তা যাচাই করা—বড় মডেল ইনস্টল করা নয়। Model selection-এর আগে measured evidence ও ব্যবহারকারীর অনুমোদন আবশ্যক।
+
+### অপরিবর্তনীয় routing ও delivery rule
+
+- সাধারণ জ্ঞান, জটিল প্রশ্ন, গবেষণা, Vision ও Image Generation: Cloud AI primary route।
+- ফোনের local command/action: Local Hands route; exact preview এবং প্রয়োজনীয় explicit approval ছাড়া protected action execute নয়।
+- Local action route ব্যর্থ হলে silent cloud fallback নয়। আলাদা করে user cloud/general question বেছে নিলে তবেই Cloud route।
+- Smart Vault-এর নতুন/বিস্তৃত implementation Voice Input ও Voice Output সম্পন্ন হওয়ার পরে; বিদ্যমান MemoryStore ও Backup/Restore অক্ষত থাকবে।
+- Brain/Chat ব্যবহারযোগ্য করা → Voice Input ও Voice Output → Smart Vault expansion → বাস্তব ব্যবহারের ভিত্তিতে incremental improvement।
+
+এই architecture principle ভবিষ্যৎ design, model/runtime selection, tests এবং status reporting-এ source of truth হিসেবে মানতে হবে।
