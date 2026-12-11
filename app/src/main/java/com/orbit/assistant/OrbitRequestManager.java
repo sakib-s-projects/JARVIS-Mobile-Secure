@@ -321,7 +321,7 @@ public final class OrbitRequestManager {
         // An offline-capable provider (Orbit Local) must not wait for connectivity: its whole
         // point is answering with none. Cloud providers keep the connectivity constraint so a
         // request survives a dead network instead of failing instantly.
-        boolean offlineOk = offlineEligible(prompt, route != null && !route.ok(),
+        boolean offlineOk = offlineEligible(c, prompt, route != null && !route.ok(),
                 AiProviders.forSelection(c, exact).capabilities().offline);
         Constraints constraints = new Constraints.Builder()
                 .setRequiredNetworkType(offlineOk ? NetworkType.NOT_REQUIRED : NetworkType.CONNECTED)
@@ -350,9 +350,22 @@ public final class OrbitRequestManager {
      * by LocalCommandRouter.
      */
     static boolean offlineEligible(String prompt, boolean routeFailed, boolean providerOffline) {
-        return MemoryCommandRouter.canHandle(prompt)
-                || KitchenMathRouter.canHandle(prompt)
+        return offlineEligible(null, prompt, routeFailed, providerOffline);
+    }
+
+    static boolean offlineEligible(Context context, String prompt,
+                                   boolean routeFailed, boolean providerOffline) {
+        return LocalTimeRouter.canHandle(prompt)
+                || MemoryCommandRouter.canHandle(prompt)
+                || LocalReminderTodoRouter.canHandle(prompt)
+                || RoutineCommandRouter.isReservedCommandPhrase(prompt)
+                || DeviceStatusRouter.canHandle(prompt)
+                || AccessibilityCommandRouter.canHandle(prompt)
                 || LocalCommandRouter.canHandle(prompt)
+                || (context != null && CustomCommandRouter.canHandle(context, prompt))
+                || KitchenMathRouter.canHandle(prompt)
+                || CalculatorRouter.canHandle(prompt)
+                || UnitConversionRouter.canHandle(prompt)
                 // An Auto request with no permitted model reports that at once, network or not.
                 || routeFailed
                 || providerOffline;
