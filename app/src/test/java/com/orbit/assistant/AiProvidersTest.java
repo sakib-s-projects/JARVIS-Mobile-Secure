@@ -65,15 +65,31 @@ public final class AiProvidersTest {
                 openRouter.capabilities().hostedWebSearch);
     }
 
-    @Test public void orbitLocalWithoutItsModelCannotBeOrStayActive() {
+    @Test public void unavailableOrbitLocalSelectionIsPreservedWithoutCloudSubstitution() {
         // No model is installed in this environment, so Orbit Local cannot answer a request.
         assertFalse("a provider without its model must not be selectable",
                 AiProviders.byId(Prefs.PROVIDER_LOCAL).selectable(context));
         assertFalse(AiProviders.select(context, Prefs.PROVIDER_LOCAL));
-        // Even a stale stored selection must not leave chat pointed at it.
-        Prefs.get(context).edit().putString(Prefs.PROVIDER, Prefs.PROVIDER_LOCAL).commit();
-        assertEquals("requests must fall back to a provider that can answer",
-                Prefs.PROVIDER_CHATGPT, AiProviders.active(context).id());
+
+        // A previously saved explicit Local choice must remain Local, not silently become cloud.
+        Prefs.get(context).edit()
+                .putString(Prefs.PROVIDER, Prefs.PROVIDER_LOCAL)
+                .putString(Prefs.AI_DEFAULT_MODEL, OrbitModelCatalog.ORBIT_LOCAL)
+                .commit();
+        assertEquals(Prefs.PROVIDER_LOCAL, AiProviders.active(context).id());
+        assertEquals(Prefs.PROVIDER_LOCAL, AiSelections.globalDefault(context).provider);
+        assertEquals(Prefs.PROVIDER_LOCAL,
+                AiSelections.newChatSelection(context).provider);
+
+        // The unavailable provider reports its own error rather than forwarding the prompt.
+        AtomicReference<String> error = new AtomicReference<>();
+        AiProviders.active(context).send(context, AiRequest.builder().prompt("hello").build(),
+                new AssistantClient.Callback() {
+                    @Override public void onSuccess(AssistantReply reply) {}
+                    @Override public void onError(String message) { error.set(message); }
+                });
+        assertNotNull(error.get());
+        assertTrue(error.get().contains("not installed"));
     }
 
     @Test public void selectionIsExplicitAndPersisted() {
