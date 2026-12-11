@@ -102,6 +102,15 @@ public final class UnitConversionRouter {
     static String normalize(String raw) {
         String value = LanguageNormalizer.stripPoliteness(LanguageNormalizer.normalize(raw));
         if (value.isEmpty()) return "";
+        value = toAsciiDigits(value);
+        value = value.replace("বর্গকিলোমিটার", "km2").replace("বর্গমিটার", "m2")
+                .replace("বর্গসেন্টিমিটার", "cm2").replace("কিলোমিটার", "km")
+                .replace("কিমি", "km").replace("সেন্টিমিটার", "cm").replace("সেমি", "cm")
+                .replace("মিলিমিটার", "mm").replace("মিমি", "mm").replace("মিটার", "m")
+                .replace("ইঞ্চি", "inch").replace("ফুট", "feet")
+                .replace("গজ", "yard").replace("মাইল", "mile")
+                .replace("হেক্টর", "hectare").replace("একর", "acre");
+        value = value.replaceAll("(\\d+(?:\\.\\d+)?)\\s+(km|cm|mm|m|inch|feet|yard|mile|hectare|acre|km2|m2|cm2)\\s+কত\\s+([a-z0-9²]+)", "$1 $2 in $3");
         value = value.replace("²", "2").replace("^2", "2");
         value = value.replace("=", " equals ");
         value = value.replaceAll("\\bsq\\.\\s*", "sq ");
@@ -111,6 +120,16 @@ public final class UnitConversionRouter {
     }
 
     /** "five miles" becomes "5 miles", but only directly in front of a measure. */
+    private static String toAsciiDigits(String value) {
+        StringBuilder out = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            out.append(c >= '\u09E6' && c <= '\u09EF'
+                    ? (char) ('0' + c - '\u09E6') : c);
+        }
+        return out.toString();
+    }
+
     private static String replaceWordNumbers(String value) {
         Matcher m = WORD_NUMBER_BEFORE_UNIT.matcher(value);
         StringBuffer out = new StringBuffer();
