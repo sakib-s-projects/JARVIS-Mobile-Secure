@@ -43,6 +43,21 @@ public final class LocalReminderTodoRouter {
     }
 
     /** Side-effect-free intent recognition; execution and confirmation remain in tryHandle. */
+    public static boolean canHandle(Context context, String raw) {
+        if (canHandle(raw)) return true;
+        if (context == null || raw == null) return false;
+        String text = raw.trim();
+        if (!isConfirmation(text) && !isRejection(text) && !isGenericYes(text)) return false;
+        String pending = prefs(context.getApplicationContext()).getString(KEY_PENDING, "");
+        if (pending == null || pending.isEmpty()) return false;
+        try {
+            org.json.JSONObject value = new org.json.JSONObject(pending);
+            return value.optLong("expiresAt") >= System.currentTimeMillis();
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     public static boolean canHandle(String raw) {
         if (raw == null) return false;
         String text = raw.trim();
