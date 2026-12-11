@@ -312,7 +312,10 @@ public final class LocalReminderTodoRouter {
                 Pattern.compile("^(?:please\\s+)?(?:add|create|make)\\s+(?:a\\s+)?(?:to-?do|task)(?:\\s*(?:called|named|:|-)\\s*|\\s+)(.+)$", Pattern.CASE_INSENSITIVE).matcher(text),
                 Pattern.compile("^(?:please\\s+)?(?:add|create)\\s+(?:this\\s+)?to my to-?do list\\s*:?\\s*(.+)$", Pattern.CASE_INSENSITIVE).matcher(text),
                 Pattern.compile("^(.+?)\\s+(?:আমার\\s+)?(?:টুডু|টু-ডু|কাজের তালিকা)(?:তে|তে)\\s+(?:যোগ|রাখ)\\s*(?:করো|করুন|দাও)?[।.!?]?$").matcher(text),
-                Pattern.compile("^(?:একটি|একটা)?\\s*(?:টুডু|টু-ডু|কাজের তালিকায়|কাজের তালিকায়)\\s+(.+?)\\s+(?:যোগ করো|যোগ করুন|রাখো|রাখুন)[।.!?]?$").matcher(text)
+                Pattern.compile("^(?:একটি|একটা)?\\s*(?:টুডু|টু-ডু|কাজের তালিকায়|কাজের তালিকায়)\\s+(.+?)\\s+(?:যোগ করো|যোগ করুন|রাখো|রাখুন)[।.!?]?$").matcher(text),
+                Pattern.compile("^(?:নতুন\\s+)?to-?do\\s+যোগ\\s+করো\\s*[:：-]\\s*(.+)$", Pattern.CASE_INSENSITIVE).matcher(text),
+                Pattern.compile("^(?:আমার\\s+)?to-?do\\s+তালিকায়\\s+যোগ\\s+করো\\s*[:：-]?\\s*(.+)$", Pattern.CASE_INSENSITIVE).matcher(text),
+                Pattern.compile("^(.+?)\\s+to-?do\\s+তালিকায়\\s+যোগ\\s+করো$", Pattern.CASE_INSENSITIVE).matcher(text)
         };
         for (Matcher m : patterns) if (m.matches()) {
             String title = m.group(1).trim().replaceAll("[.!?।]+$", "").trim();
@@ -358,9 +361,11 @@ public final class LocalReminderTodoRouter {
     }
 
     private static boolean isTodoList(String s) {
-        String x = s.toLowerCase(Locale.ROOT);
+        String x = s.toLowerCase(Locale.ROOT).trim();
         return x.matches(".*(?:show|list|view)\\s+(?:my\\s+)?(?:to-?dos?|tasks).*")
                 || x.matches("what (?:tasks|to-dos) do i have")
+                || x.matches(".*(?:আমার\\s+)?to-?do\\s+(?:তালিকা|লিস্ট)\\s+(?:দেখাও|দেখতে\\s+চাই).*")
+                || x.matches(".*(?:আমার\\s+)?(?:টুডু|টু-ডু)\\s+(?:তালিকা|লিস্ট)\\s+(?:দেখাও|দেখতে\\s+চাই).*")
                 || x.contains("কাজের তালিকা দেখাও") || x.contains("আমার টুডু")
                 || x.contains("টাস্কগুলো দেখাও") || x.contains("টু-ডু দেখাও");
     }
