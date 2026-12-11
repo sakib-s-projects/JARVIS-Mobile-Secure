@@ -60,7 +60,7 @@ public final class OrbitRequestOfflineEligibilityTest {
                 context, "convert 5 km to m", false, false));
     }
 
-    @Test public void pendingReminderConfirmationAndLocalNotificationReplyStayOffline() {
+    @Test public void pendingReminderConfirmationAndLocalNotificationReplyStayOffline() throws Exception {
         android.content.Context context =
                 org.robolectric.RuntimeEnvironment.getApplication();
         String pending = new org.json.JSONObject()
