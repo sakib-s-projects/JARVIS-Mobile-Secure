@@ -9,6 +9,20 @@ import java.util.List;
 public final class CustomCommandRouter {
     private CustomCommandRouter() {}
 
+    /** Side-effect-free exact-phrase lookup for offline work scheduling. */
+    static boolean canHandle(Context context, String raw) {
+        if (context == null || raw == null) return false;
+        String wanted = CustomCommandStore.normalizeForMatch(raw);
+        if (wanted.isEmpty()) return false;
+        for (CustomCommandStore.Command command : CustomCommandStore.list(context)) {
+            if (!command.enabled) continue;
+            for (String phrase : CustomCommandStore.phrases(command)) {
+                if (wanted.equals(CustomCommandStore.normalizeForMatch(phrase))) return true;
+            }
+        }
+        return false;
+    }
+
     public static AssistantReply tryHandle(Context context, String raw) {
         if (context == null) return null;
         String wanted = CustomCommandStore.normalizeForMatch(raw);
