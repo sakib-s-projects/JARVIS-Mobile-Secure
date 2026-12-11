@@ -59,12 +59,11 @@ public final class AiProviders {
         return byId(AiSelections.resolve(selection).provider);
     }
 
-    /** The default provider: the one new chats and the assistant start with. */
+    /** The explicitly selected default provider, even while it is unavailable. */
     public static AiProvider active(Context c) {
         AiProvider override = testOverride;
         if (override != null) return override;
-        AiProvider chosen = byId(Prefs.provider(c));
-        return chosen.selectable(c) ? chosen : CHATGPT;
+        return byId(Prefs.provider(c));
     }
 
     /**
