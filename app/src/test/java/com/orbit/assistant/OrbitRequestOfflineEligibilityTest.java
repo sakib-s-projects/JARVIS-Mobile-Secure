@@ -37,6 +37,29 @@ public final class OrbitRequestOfflineEligibilityTest {
                 "টর্চ জ্বালাও এবং অজানা কাজটি করো", false, false));
     }
 
+    @Test public void allDeterministicLocalRoutesAreEligibleWithCloudProviderSelected() {
+        android.content.Context context =
+                org.robolectric.RuntimeEnvironment.getApplication();
+        RecentActionContext.clear();
+
+        assertTrue("local clock", OrbitRequestManager.offlineEligible(
+                context, "এখন কয়টা বাজে", false, false));
+        assertTrue("reminder intent", OrbitRequestManager.offlineEligible(
+                context, "আগামীকাল ৮টায় আমাকে সাইট মিটিং মনে করিয়ে দাও", false, false));
+        assertTrue("todo intent", OrbitRequestManager.offlineEligible(
+                context, "add task inspect foundation", false, false));
+        assertTrue("routine command", OrbitRequestManager.offlineEligible(
+                context, "run my morning routine", false, false));
+        assertTrue("device status", OrbitRequestManager.offlineEligible(
+                context, "Is my battery charging?", false, false));
+        assertTrue("accessibility screen read", OrbitRequestManager.offlineEligible(
+                context, "read screen", false, false));
+        assertTrue("calculator", OrbitRequestManager.offlineEligible(
+                context, "12 + 30", false, false));
+        assertTrue("unit conversion", OrbitRequestManager.offlineEligible(
+                context, "convert 5 km to m", false, false));
+    }
+
     @Test public void offlineProviderRemainsEligible() {
         RecentActionContext.clear();
         assertTrue(OrbitRequestManager.offlineEligible("Explain quantum physics", false, true));
