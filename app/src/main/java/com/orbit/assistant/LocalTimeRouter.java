@@ -18,6 +18,13 @@ final class LocalTimeRouter {
 
     private LocalTimeRouter() {}
 
+    /** Side-effect-free recognition for requests that can be answered from the phone clock. */
+    static boolean canHandle(String raw) {
+        if (raw == null) return false;
+        String text = raw.trim();
+        return !text.isEmpty() && (TIME.matcher(text).find() || DATE.matcher(text).find());
+    }
+
     static AssistantReply tryHandle(Context context, String raw) {
         if (raw == null) return null;
         String text = raw.trim();
