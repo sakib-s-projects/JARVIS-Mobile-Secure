@@ -87,6 +87,44 @@ public final class OrbitRequestOfflineEligibilityTest {
                 "টর্চ জ্বালাও এবং অজানা কাজটি করো", false, false));
     }
 
+    @Test public void bengaliCalculatorAndUnitConversionAreHandledOffline() {
+        assertTrue("Bengali multiplication", CalculatorRouter.canHandle("২৫ × ১৬ কত?"));
+        assertTrue("Bengali multiplication result", CalculatorRouter.answer("২৫ × ১৬ কত?").contains("400"));
+        assertTrue("Bengali kilometre conversion", UnitConversionRouter.canHandle("৫ কিলোমিটার কত মিটার?"));
+        assertTrue("Bengali kilometre conversion result",
+                UnitConversionRouter.answer("৫ কিলোমিটার কত মিটার?").contains("5000"));
+    }
+
+    @Test public void mixedBengaliTodoAddAndListAreDistinctIntents() {
+        android.content.Context context =
+                org.robolectric.RuntimeEnvironment.getApplication();
+        assertTrue(LocalReminderTodoRouter.canHandle("নতুন To-do যোগ করো: সাইটের মাপ যাচাই"));
+        assertTrue(LocalReminderTodoRouter.canHandle("আমার To-do তালিকা দেখাও"));
+        AssistantReply add = LocalReminderTodoRouter.tryHandle(context,
+                "নতুন To-do যোগ করো: সাইটের মাপ যাচাই");
+        assertTrue("Add should preview the extracted task title",
+                add != null && add.text.contains("সাইটের মাপ যাচাই"));
+        AssistantReply list = LocalReminderTodoRouter.tryHandle(context,
+                "আমার To-do তালিকা দেখাও");
+        assertTrue("List must not ask what task to add",
+                list != null && !list.text.contains("What task should I add"));
+    }
+
+    @Test public void naturalBengaliScreenReadIsRecognizedLocally() {
+        String phrase = "আমার স্ক্রিনে কী আছে পড়ো";
+        assertTrue(AccessibilityCommandRouter.canHandle(phrase));
+        assertTrue(OrbitRequestManager.offlineEligible(phrase, false, false));
+    }
+
+    @Test public void unsupportedDeviceMultiActionIsRefusedLocallyAndEligibleOffline() {
+        String phrase = "টর্চ জ্বালাও এবং অজানা কাজটি করো";
+        assertTrue(LocalCommandRouter.isUnsupportedMultiAction(phrase));
+        assertTrue(OrbitRequestManager.offlineEligible(phrase, false, false));
+        AssistantReply refusal = LocalCommandRouter.tryHandle(
+                org.robolectric.RuntimeEnvironment.getApplication(), phrase);
+        assertTrue(refusal != null && refusal.text.contains("No device actions were performed"));
+    }
+
     @Test public void offlineProviderRemainsEligible() {
         RecentActionContext.clear();
         assertTrue(OrbitRequestManager.offlineEligible("Explain quantum physics", false, true));
