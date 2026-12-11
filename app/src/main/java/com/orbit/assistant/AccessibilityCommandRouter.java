@@ -131,7 +131,10 @@ public final class AccessibilityCommandRouter {
         return s.matches("(?:read|inspect|show me|look at) (?:the |this |current )?screen")
                 || s.equals("what is on my screen") || s.equals("what's on my screen")
                 || s.equals("স্ক্রিন পড়ে দেখাও") || s.equals("স্ক্রিনে কী আছে")
-                || s.equals("পর্দায় কী আছে") || s.equals("এই স্ক্রিন পড়ো");
+                || s.equals("পর্দায় কী আছে") || s.equals("এই স্ক্রিন পড়ো")
+                || s.matches("(?:আমার\\s+)?স্ক্রিনে\\s+(?:কি|কী)\\s+আছে\\s+(?:পড়ো|পড়ো|পড়ে\\s+দেখাও|পড়ে\\s+দেখাও)")
+                || s.matches("(?:আমার\\s+)?স্ক্রিনে\\s+(?:কি|কী)\\s+দেখাচ্ছে")
+                || s.matches("এই\\s+স্ক্রিনে\\s+(?:কি|কী)\\s+আছে");
     }
 
     static Integer parseTapId(String raw) {
