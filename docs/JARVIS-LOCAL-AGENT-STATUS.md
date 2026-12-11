@@ -722,3 +722,12 @@ Coverage:
 - P1 #7 (unavailable saved Local provider silently replaced by ChatGPT for new chats): source change now preserves the exact explicit provider selection in `AiProviders.active()` and `AiSelections.globalDefault()`. If Local is unavailable, its own provider error is returned; no implicit cloud substitution occurs. Added a regression test covering active/default/new-chat selection and the Local-unavailable error path.
 - P1 #7 status: **IMPLEMENTED; CI VERIFICATION PENDING** on the latest source/test commit. The preceding intermediate run #167 is not final evidence for the final regression-test commit.
 - P1 #1-4 remain open: real Android 10 inference evidence; single-model/RAM policy; combined storage safety; Bengali-first inference quality. No model download, APK build, device test, merge, PR, release or deployment was performed.
+
+
+## 36. Local model residency and download storage-race hardening — 2026-12-11
+
+- P1 #2: `LocalLlmEngine.ensureLoaded()` now evicts/closes the other slot before loading the requested model. The existing inference executor is serial, so this enforces at most one resident native model across CHAT and ACTION instead of allowing both large models to remain loaded. This is a source-level policy change; it is not measured RAM/PSS evidence.
+- P1 #3: `ComponentDownloadWorker` now uses one shared download lock across both model slots and rechecks remaining storage after acquiring the lock, immediately before streaming. This closes the race where separate CHAT/ACTION starts could both pass a stale free-space check and then download simultaneously. Existing per-download 500 MiB safety margin remains.
+- P1 #2/#3 status: **IMPLEMENTED; CI VERIFICATION PENDING** on the latest commit. No model download was started. The model sizes still total about 2.15 GB if both are stored, so this does not make both models fit the user's under-2-GB free-space budget; it only prevents concurrent downloads and concurrent native residency.
+- P1 #4: the repository already has a 20-case Bengali/English/code-switch fixture and a protocol, but no inference outputs or quality scores. No quality claim is made. Actual scoring still requires running a compatible model/runtime and recording raw output and timings.
+- Latest changes are on the working feature branch only. No APK build, physical-device inference, merge, PR, release or deployment was performed.
