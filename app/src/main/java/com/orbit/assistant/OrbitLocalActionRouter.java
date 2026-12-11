@@ -175,20 +175,24 @@ public final class OrbitLocalActionRouter {
     // ---- the attempt ------------------------------------------------------------------------------
 
     /**
-     * Runs one action-model attempt, then either answers or hands the request on.
+     * Runs one local action-model attempt, then either answers or reports a local failure.
      *
-     * <p>{@code fallback} is run exactly once for every outcome that is not a validated action:
-     * a refusal, malformed output, an unreachable component, a model failure, or the timeout. A
+     * <p>Every non-action outcome (refusal, malformed output, unreachable component, model failure,
+     * or timeout) remains local. It must not silently send a device command to a cloud provider. A
      * request never disappears into this path.
      */
     public static void handle(Context context, String prompt,
-                              AssistantClient.Callback callback, Runnable fallback) {
+                              AssistantClient.Callback callback) {
         final Context app = context.getApplicationContext();
         final AtomicBoolean settled = new AtomicBoolean(false);
         final long startedAt = System.currentTimeMillis();
 
-        final Runnable giveUp = () -> {
-            if (settled.compareAndSet(false, true)) fallback.run();
+        final Runnable reportLocalFailure = () -> {
+            if (settled.compareAndSet(false, true)) {
+                callback.onError("I couldn't safely interpret that device command locally. "
+                        + "No cloud request was sent. Please try a clearer command or choose "
+                        + "a cloud provider explicitly for a general question.");
+            }
         };
 
         // The model is small and the prompt is one sentence, so this should take well under a
@@ -199,7 +203,7 @@ public final class OrbitLocalActionRouter {
                 DiagnosticStore.recordLocalAction(app, "provider", "", "timeout",
                         System.currentTimeMillis() - startedAt);
                 OrbitLocalClient.cancelActionGeneration(app);
-                giveUp.run();
+                reportLocalFailure.run();
             }
         }, TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
 
@@ -217,7 +221,7 @@ public final class OrbitLocalActionRouter {
                         if (decision.reply == null) {
                             DiagnosticStore.recordLocalAction(app, "provider", "",
                                     decision.outcome, took);
-                            giveUp.run();
+                            reportLocalFailure.run();
                             return;
                         }
                         if (!settled.compareAndSet(false, true)) return;
@@ -229,7 +233,7 @@ public final class OrbitLocalActionRouter {
                     @Override public void onError(String message) {
                         DiagnosticStore.recordLocalAction(app, "provider", "", "model-error",
                                 System.currentTimeMillis() - startedAt);
-                        giveUp.run();
+                        reportLocalFailure.run();
                     }
                 });
     }
