@@ -1,6 +1,7 @@
 name: Build JARVIS APK
 
 on:
+# Branch push validation includes the offline Local Hands feature branch.
   workflow_dispatch:
   pull_request:
     branches: [ main ]
