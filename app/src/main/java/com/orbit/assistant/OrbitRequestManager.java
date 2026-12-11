@@ -321,11 +321,8 @@ public final class OrbitRequestManager {
         // An offline-capable provider (Orbit Local) must not wait for connectivity: its whole
         // point is answering with none. Cloud providers keep the connectivity constraint so a
         // request survives a dead network instead of failing instantly.
-        boolean offlineOk = MemoryCommandRouter.canHandle(prompt)
-                || KitchenMathRouter.canHandle(prompt)
-                // An Auto request with no permitted model reports that at once, network or not.
-                || (route != null && !route.ok())
-                || AiProviders.forSelection(c, exact).capabilities().offline;
+        boolean offlineOk = offlineEligible(prompt, route != null && !route.ok(),
+                AiProviders.forSelection(c, exact).capabilities().offline);
         Constraints constraints = new Constraints.Builder()
                 .setRequiredNetworkType(offlineOk ? NetworkType.NOT_REQUIRED : NetworkType.CONNECTED)
                 .build();
@@ -342,6 +339,23 @@ public final class OrbitRequestManager {
                 uniqueWorkName(item.id), ExistingWorkPolicy.KEEP, work);
         RequestTrace.lifecycle(item.id, "queued");
         return item.id;
+    }
+
+    /**
+     * Whether a queued request can start without network connectivity.
+     *
+     * <p>All deterministic device commands must be eligible here because WorkManager enforces
+     * this constraint before {@link OrbitRequestWorker} can reach AssistantClient's local-first
+     * routing. In particular, a selected cloud provider must not block a command already handled
+     * by LocalCommandRouter.
+     */
+    static boolean offlineEligible(String prompt, boolean routeFailed, boolean providerOffline) {
+        return MemoryCommandRouter.canHandle(prompt)
+                || KitchenMathRouter.canHandle(prompt)
+                || LocalCommandRouter.canHandle(prompt)
+                // An Auto request with no permitted model reports that at once, network or not.
+                || routeFailed
+                || providerOffline;
     }
 
     /**
