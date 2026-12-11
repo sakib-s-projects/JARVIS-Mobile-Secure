@@ -89,6 +89,17 @@ public final class CalculatorRouter {
 
     // ---- normalization ---------------------------------------------------------------------------
 
+    /** Converts Bengali decimal digits without changing operators or wording. */
+    private static String toAsciiDigits(String value) {
+        StringBuilder out = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            out.append(c >= '\u09E6' && c <= '\u09EF'
+                    ? (char) ('0' + c - '\u09E6') : c);
+        }
+        return out.toString();
+    }
+
     /**
      * The message with Orbit's shared tidying applied and the lead-in removed.
      *
@@ -118,16 +129,7 @@ public final class CalculatorRouter {
      * 15.5 with complete confidence. Parentheses are grammar in an expression, so they survive and
      * the rest of the rule is unchanged.
      */
-    /** Converts Bengali decimal digits without changing operators or wording. */
-    private static String toAsciiDigits(String value) {
-        StringBuilder out = new StringBuilder(value.length());
-        for (int i = 0; i < value.length(); i++) {
-            char c = value.charAt(i);
-            out.append(c >= '\u09E6' && c <= '\u09EF'
-                    ? (char) ('0' + c - '\u09E6') : c);
-        }
-        return out.toString();
-    }
+
 
     static String normalizeKeepingParentheses(String raw) {
         if (raw == null) return "";
