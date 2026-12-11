@@ -298,7 +298,7 @@ public final class LocalActions2Test {
         assertEquals("SET_BRIGHTNESS", brightness.actions.get(0).type);
         assertEquals(30, brightness.actions.get(0).params.optInt("percent"));
 
-        AssistantReply volume = LocalCommandRouter.tryHandle(context, "ভলিউম ৪০ শতাংশ করো".replace(" শতাংশ", ""));
+        AssistantReply volume = LocalCommandRouter.tryHandle(context, "ভলিউম ৪০%");
         assertNotNull(volume);
         assertEquals("SET_VOLUME", volume.actions.get(0).type);
         assertEquals(40, volume.actions.get(0).params.optInt("percent"));
