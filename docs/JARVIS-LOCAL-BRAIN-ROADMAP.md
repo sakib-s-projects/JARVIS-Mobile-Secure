@@ -100,3 +100,16 @@ JARVIS-এর চূড়ান্ত architecture তিনটি পৃথক �
 - Brain/Chat ব্যবহারযোগ্য করা → Voice Input ও Voice Output → Smart Vault expansion → বাস্তব ব্যবহারের ভিত্তিতে incremental improvement।
 
 এই architecture principle ভবিষ্যৎ design, model/runtime selection, tests এবং status reporting-এ source of truth হিসেবে মানতে হবে।
+
+
+## 9. Local Hands implementation priority — 2026-12-11
+
+The default Local Hands path is **model-free first**:
+
+1. Prefer Android platform APIs, the existing deterministic routers (including Reminder/To-do), and the existing `DeviceActionExecutor` for supported phone commands.
+2. Grow Bengali-first deterministic intent/command coverage for common, bounded device operations. Exact parameter validation and existing preview/approval policy remain mandatory.
+3. Unsupported or ambiguous commands must ask for clarification or remain unhandled; never guess a parameter or silently forward a device command to Cloud AI.
+4. The optional local semantic action model is a secondary helper only if real command coverage gaps justify it. The general-purpose local chat model is not required for the Hands architecture and must not block first JARVIS use.
+5. Any future model must pass a measured need/benefit test against Android 10, 4 GB RAM, actual free storage, latency, battery and safety constraints. Until then, Qwen chat/action exports remain unselected research candidates; no model download is authorized by this roadmap.
+
+Initial implementation recorded in status section 38: exact-match Bengali support for flashlight, DND, Settings, and explicit brightness/volume levels. The change awaits CI verification and does not claim physical-device validation.
