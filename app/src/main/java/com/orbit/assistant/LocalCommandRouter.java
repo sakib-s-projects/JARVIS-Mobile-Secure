@@ -634,10 +634,13 @@ public final class LocalCommandRouter {
 
     /** The words and marks that separate two device commands, captured so they can be restored. */
     private static final Pattern COMMAND_SEPARATOR = Pattern.compile(
-            "(?i)\\s*(\\||,| then | and then |\\band\\b)\\s*");
+            "(?i)\\s*(\\||,| then | and then |\\band\\b| এবং | তারপর )\\s*");
 
     private static String glue(String joiner) {
-        return "and".equals(joiner) ? " and " : " ";
+        if ("and".equals(joiner)) return " and ";
+        if ("এবং".equals(joiner)) return " এবং ";
+        if ("তারপর".equals(joiner)) return " তারপর ";
+        return " ";
     }
 
     /**
