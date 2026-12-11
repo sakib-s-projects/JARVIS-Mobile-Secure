@@ -62,6 +62,8 @@ public final class LocalCommandRouter {
         // A question about how something works is never a device command.
         if (LanguageNormalizer.isConceptualQuestion(q)) return null;
         try {
+            ParsedCommand bengali = parseBengaliCommand(q);
+            if (bengali != null) return bengali;
             if (q.equals("open settings") || q.equals("open my settings")
                     || q.equals("open my phone settings") || q.equals("open phone settings")
                     || q.equals("open android settings") || q.equals("open the settings")) {
@@ -151,6 +153,74 @@ public final class LocalCommandRouter {
         } catch (Exception ignored) {
         }
         return null;
+    }
+
+
+    /**
+     * A deliberately small Bengali-first deterministic command set for the Local Hands layer.
+     *
+     * <p>These exact, bounded forms do not need a neural model. Ambiguous or unsupported wording
+     * returns null and continues through the existing routing policy; it is never guessed here.
+     * Numeric levels require an explicit value, and all accepted actions still pass through the
+     * shared DeviceActionExecutor and its normal preview/approval rules.
+     */
+    private static ParsedCommand parseBengaliCommand(String raw) throws org.json.JSONException {
+        if (raw == null || raw.isEmpty()) return null;
+        String q = toAsciiDigits(raw);
+
+        if (q.matches("^(?:ফোনের\\s+)?(?:সেটিংস|সেটিং)\\s+(?:খোলো|ওপেন\\s+করো)$")) {
+            return new ParsedCommand(action("OPEN_SETTINGS", new JSONObject()),
+                    "সেটিংস খুলছি।", "সেটিংস খোলো");
+        }
+
+        if (q.matches("^(?:টর্চ|ফ্ল্যাশলাইট|লাইট)(?:টা)?\\s+(?:জ্বালাও|জ্বালিয়ে\\s+দাও|জ্বালিয়ে\\s+দাও|চালু\\s+করো|অন\\s+করো)$")) {
+            return new ParsedCommand(action("FLASHLIGHT", new JSONObject().put("on", true)),
+                    "টর্চ চালু করছি।", "টর্চ চালু করো");
+        }
+        if (q.matches("^(?:টর্চ|ফ্ল্যাশলাইট|লাইট)(?:টা)?\\s+(?:নিভাও|বন্ধ\\s+করো|বন্ধ\\s+করে\\s+দাও|অফ\\s+করো)$")) {
+            return new ParsedCommand(action("FLASHLIGHT", new JSONObject().put("on", false)),
+                    "টর্চ বন্ধ করছি।", "টর্চ বন্ধ করো");
+        }
+
+        if (q.matches("^(?:ডিএনডি|do\\s+not\\s+disturb|বিরক্ত\\s+করো\\s+না)(?:\\s+মোড)?\\s+(?:চালু\\s+করো|অন\\s+করো)$")) {
+            return new ParsedCommand(action("SET_DND", new JSONObject().put("enabled", true)),
+                    "ডু নট ডিস্টার্ব চালু করছি।", "ডু নট ডিস্টার্ব চালু করো");
+        }
+        if (q.matches("^(?:ডিএনডি|do\\s+not\\s+disturb|বিরক্ত\\s+করো\\s+না)(?:\\s+মোড)?\\s+(?:বন্ধ\\s+করো|বন্ধ\\s+করে\\s+দাও|অফ\\s+করো)$")) {
+            return new ParsedCommand(action("SET_DND", new JSONObject().put("enabled", false)),
+                    "ডু নট ডিস্টার্ব বন্ধ করছি।", "ডু নট ডিস্টার্ব বন্ধ করো");
+        }
+
+        Matcher brightness = Pattern.compile(
+                "^(?:ব্রাইটনেস|উজ্জ্বলতা|স্ক্রিনের\\s+আলো)(?:টা)?\\s+(?:(?:সেট|করে|to)\\s+)?(\\d{1,3})\\s*%?\\s*(?:করো)?$")
+                .matcher(q);
+        if (brightness.matches()) {
+            int percent = Integer.parseInt(brightness.group(1));
+            if (percent > 100) return null;
+            return new ParsedCommand(action("SET_BRIGHTNESS", new JSONObject().put("percent", percent)),
+                    "স্ক্রিনের উজ্জ্বলতা " + percent + "% করছি।", "ব্রাইটনেস " + percent + "% করো");
+        }
+
+        Matcher volume = Pattern.compile(
+                "^(?:ভলিউম|শব্দের\\s+মাত্রা)(?:টা)?\\s+(?:(?:সেট|করে|to)\\s+)?(\\d{1,3})\\s*%?\\s*(?:করো)?$")
+                .matcher(q);
+        if (volume.matches()) {
+            int percent = Integer.parseInt(volume.group(1));
+            if (percent > 100) return null;
+            return new ParsedCommand(action("SET_VOLUME", new JSONObject().put("percent", percent)),
+                    "মিডিয়া ভলিউম " + percent + "% করছি।", "ভলিউম " + percent + "% করো");
+        }
+        return null;
+    }
+
+    /** Converts Bengali decimal digits without changing any other part of the command. */
+    private static String toAsciiDigits(String value) {
+        StringBuilder out = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            out.append(c >= '\u09E6' && c <= '\u09EF' ? (char) ('0' + c - '\u09E6') : c);
+        }
+        return out.toString();
     }
 
     /**
