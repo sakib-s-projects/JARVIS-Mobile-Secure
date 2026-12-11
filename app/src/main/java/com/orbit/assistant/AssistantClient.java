@@ -495,22 +495,17 @@ public final class AssistantClient {
         }
 
         final String resolvedNotificationContext = notificationContext;
-        final Runnable continueToProvider = () -> sendToProvider(context, prompt, screenText,
-                requestImages, history, selection, explicitAttachment, trustedTaskContext,
-                kept,
-                cancelled, resolvedNotificationContext, routing, cb);
-
-        // The last stop before the network. When Orbit Local's action model is installed and
-        // enabled, and the message already reads as an instruction about something Orbit can
-        // control, the phone gets one attempt at it: the model proposes a normalized action, Orbit
-        // validates it, and the shared executor runs it. Every other outcome - a refusal, malformed
-        // output, a model failure, a timeout - continues to the provider exactly as before, so this
-        // can add an answer and can never take one away.
+        // The last stop before the network. If the optional local action model takes a device
+        // command, every outcome stays local: a validated proposal is returned to the existing
+        // approval/action pipeline, while refusal, malformed output, model failure or timeout is
+        // reported locally. A failed local device command is never silently forwarded to Cloud AI.
         if (OrbitLocalActionRouter.shouldTry(context, prompt)) {
-            OrbitLocalActionRouter.handle(context, prompt, cb, continueToProvider);
+            OrbitLocalActionRouter.handle(context, prompt, cb);
             return;
         }
-        continueToProvider.run();
+        sendToProvider(context, prompt, screenText, requestImages, history, selection,
+                explicitAttachment, trustedTaskContext, kept, cancelled,
+                resolvedNotificationContext, routing, cb);
     }
 
     /**
