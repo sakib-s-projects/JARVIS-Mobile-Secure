@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [ main ]
   push:
-    branches: [ main, h1-main-port, integration/jarvis-full-stack-0.8.5.2 ]
+    branches: [ main, h1-main-port, integration/jarvis-full-stack-0.8.5.2, feature/jarvis-local-agent-2026-12-08 ]
 
 permissions:
   contents: read
