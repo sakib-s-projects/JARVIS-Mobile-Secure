@@ -37,6 +37,15 @@ public final class AccessibilityCommandRouter {
         }
     }
 
+    /** Side-effect-free recognition for commands handled exclusively by AccessibilityService. */
+    static boolean canHandle(String raw) {
+        if (raw == null) return false;
+        String text = raw.trim();
+        return !text.isEmpty() && (isReadScreen(text) || parseTapId(text) != null
+                || parseTypeRequest(text) != null || parseLongPressId(text) != null
+                || parseScroll(text) != null);
+    }
+
     public static AssistantReply tryHandle(Context context, String raw) {
         if (context == null || raw == null) return null;
         String text = raw.trim();
