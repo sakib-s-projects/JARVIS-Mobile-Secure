@@ -9,12 +9,20 @@ import org.junit.Test;
 public final class OrbitRequestOfflineEligibilityTest {
 
     @Test public void bengaliFlashlightCommandIsEligibleWithoutNetworkEvenWithCloudProviderSelected() {
-        assertTrue(OrbitRequestManager.offlineEligible("টর্চ জ্বালাও", false, false));
+        RecentActionContext.clear();
+        assertTrue("LocalCommandRouter must recognize the Bengali flashlight phrase",
+                LocalCommandRouter.canHandle("টর্চ জ্বালাও"));
+        assertTrue("Offline eligibility must include deterministic local commands",
+                OrbitRequestManager.offlineEligible("টর্চ জ্বালাও", false, false));
     }
 
     @Test public void bengaliMultiActionDeviceCommandIsEligibleWithoutNetwork() {
-        assertTrue(OrbitRequestManager.offlineEligible(
-                "টর্চ জ্বালাও তারপর ভলিউম ৩০% করো", false, false));
+        RecentActionContext.clear();
+        assertTrue("LocalCommandRouter must recognize the Bengali multi-action phrase",
+                LocalCommandRouter.canHandle("টর্চ জ্বালাও তারপর ভলিউম ৩০% করো"));
+        assertTrue("Offline eligibility must include deterministic local commands",
+                OrbitRequestManager.offlineEligible(
+                        "টর্চ জ্বালাও তারপর ভলিউম ৩০% করো", false, false));
     }
 
     @Test public void unsupportedOrAmbiguousDeviceTextDoesNotBecomeOfflineEligibleByGuessing() {
