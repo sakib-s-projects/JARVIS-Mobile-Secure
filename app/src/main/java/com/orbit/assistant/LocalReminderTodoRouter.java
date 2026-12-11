@@ -42,6 +42,23 @@ public final class LocalReminderTodoRouter {
         }
     }
 
+    /** Side-effect-free intent recognition; execution and confirmation remain in tryHandle. */
+    public static boolean canHandle(String raw) {
+        if (raw == null) return false;
+        String text = raw.trim();
+        if (text.isEmpty()) return false;
+        if (isOpenTodoManager(text) || isReminderList(text) || isTodoList(text)
+                || isReminderIntent(text) || isTodoIntent(text)) return true;
+        String lower = text.toLowerCase(Locale.ROOT);
+        return lower.matches("^(?:mark|complete|finish)\\s+(?:the\\s+)?(?:task|to-?do)\\s+.+")
+                || text.matches("^(.+?)\\s+(?:কাজ|টাস্ক)(?:টি|টা)?\\s+(?:সম্পন্ন|শেষ|complete).*")
+                || lower.matches("^(?:delete|remove|cancel)\\s+(?:the\\s+)?(?:task|to-?do)\\s+.+")
+                || text.matches("^(.+?)\\s+(?:কাজ|টাস্ক)(?:টি|টা)?\\s+(?:বাদ|মুছে|ডিলিট).*")
+                || lower.matches("^(?:rename|update|edit)\\s+(?:the\\s+)?task\\s+.+\\s+to\\s+.+")
+                || lower.matches("^(?:cancel|delete|remove)\\s+(?:the\\s+)?reminder\\s+.+")
+                || text.matches("^(.+?)\\s+রিমাইন্ডার\\s+(?:বাতিল|মুছে|ডিলিট).*");
+    }
+
     public static AssistantReply tryHandle(Context context, String raw) {
         if (context == null || raw == null) return null;
         Context app = context.getApplicationContext();
