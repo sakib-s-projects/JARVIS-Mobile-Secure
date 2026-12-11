@@ -362,6 +362,7 @@ public final class OrbitRequestManager {
                 || DeviceStatusRouter.canHandle(prompt)
                 || AccessibilityCommandRouter.canHandle(prompt)
                 || LocalCommandRouter.canHandle(prompt)
+                || LocalCommandRouter.isUnsupportedMultiAction(prompt)
                 || (context != null && (CustomCommandRouter.canHandle(context, prompt)
                         || NotificationQueryHelper.canAnswerLocally(context, prompt)))
                 || KitchenMathRouter.canHandle(prompt)
