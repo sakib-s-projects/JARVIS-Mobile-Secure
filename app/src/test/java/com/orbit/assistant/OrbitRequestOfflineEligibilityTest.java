@@ -9,8 +9,7 @@ import org.junit.Test;
 public final class OrbitRequestOfflineEligibilityTest {
 
     @Test public void bengaliFlashlightCommandIsEligibleWithoutNetworkEvenWithCloudProviderSelected() {
-        RecentActionContext.clear();
-        assertTrue("LocalCommandRouter must recognize the Bengali flashlight phrase",
+        assertTrue("canonical input changed: [" + LanguageNormalizer.canonical("টর্চ জ্বালাও") + "]",
                 LocalCommandRouter.canHandle("টর্চ জ্বালাও"));
         assertTrue("Offline eligibility must include deterministic local commands",
                 OrbitRequestManager.offlineEligible("টর্চ জ্বালাও", false, false));
@@ -18,7 +17,8 @@ public final class OrbitRequestOfflineEligibilityTest {
 
     @Test public void bengaliMultiActionDeviceCommandIsEligibleWithoutNetwork() {
         RecentActionContext.clear();
-        assertTrue("LocalCommandRouter must recognize the Bengali multi-action phrase",
+        assertTrue("canonical multi-action input changed: [" +
+                        LanguageNormalizer.canonical("টর্চ জ্বালাও তারপর ভলিউম ৩০% করো") + "]",
                 LocalCommandRouter.canHandle("টর্চ জ্বালাও তারপর ভলিউম ৩০% করো"));
         assertTrue("Offline eligibility must include deterministic local commands",
                 OrbitRequestManager.offlineEligible(
