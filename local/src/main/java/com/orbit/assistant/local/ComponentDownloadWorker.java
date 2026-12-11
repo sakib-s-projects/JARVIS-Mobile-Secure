@@ -88,17 +88,12 @@ public final class ComponentDownloadWorker extends Worker {
      * is per slot, because a chat download and an action download touch different files and have no
      * reason to block each other.
      */
-    private static final Map<ComponentModelSpec.Slot, ReentrantLock> DOWNLOAD_LOCKS =
-            new EnumMap<>(ComponentModelSpec.Slot.class);
+    /** One shared lock prevents simultaneous chat/action streams from racing for disk space. */
+    private static final ReentrantLock DOWNLOAD_LOCK = new ReentrantLock();
     private static final long LOCK_WAIT_SECONDS = 20L;
 
-    private static synchronized ReentrantLock lockFor(ComponentModelSpec spec) {
-        ReentrantLock lock = DOWNLOAD_LOCKS.get(spec.slot);
-        if (lock == null) {
-            lock = new ReentrantLock();
-            DOWNLOAD_LOCKS.put(spec.slot, lock);
-        }
-        return lock;
+    private static ReentrantLock lockFor(ComponentModelSpec spec) {
+        return DOWNLOAD_LOCK;
     }
 
     /** What WorkManager was able to tell us — including that it could not tell us anything. */
@@ -343,6 +338,14 @@ public final class ComponentDownloadWorker extends Worker {
             return Result.retry();
         }
         try {
+            // Recheck after acquiring the shared lock. Another model may have consumed storage
+            // since this work was enqueued; never trust the earlier UI/start-time estimate.
+            if (!ComponentModelStore.enoughStorageToDownload(c, spec)) {
+                ComponentModelStore.recordFailure(c, spec, ComponentModelStore.FAILURE_STORAGE);
+                ComponentModelStore.setState(c, spec, ComponentModelStore.State.ERROR,
+                        "Not enough free storage for this model after another download. Free space and resume.");
+                return Result.failure();
+            }
             return download(c, spec);
         } finally {
             lock.unlock();
