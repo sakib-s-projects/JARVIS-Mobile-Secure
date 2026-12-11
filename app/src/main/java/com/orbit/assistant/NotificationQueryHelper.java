@@ -87,6 +87,13 @@ public final class NotificationQueryHelper {
         return new Prepared(true, context, null);
     }
 
+    /** True only when the notification router can finish locally without a model summary. */
+    static boolean canAnswerLocally(Context context, String prompt) {
+        if (context == null || !looksLikeNotificationQuery(prompt)) return false;
+        Prepared prepared = prepare(context, prompt, false);
+        return prepared.recognized && prepared.localReply != null;
+    }
+
     public static boolean looksLikeNotificationQuery(String prompt) {
         String p = normalize(prompt);
         if (p.isEmpty()) return false;
