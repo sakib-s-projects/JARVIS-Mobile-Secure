@@ -372,9 +372,14 @@ public final class LocalActions2Test {
         assertEquals("FLASHLIGHT", thenReply.actions.get(0).type);
         assertEquals("SET_VOLUME", thenReply.actions.get(1).type);
 
-        assertNull("an incomplete second command must reject the whole chain",
-                LocalCommandRouter.tryHandle(context, "টর্চ জ্বালাও এবং ভলিউম কমাও"));
-        assertFalse(LocalCommandRouter.canHandle("টর্চ জ্বালাও এবং ভলিউম কমাও"));
+        String unsupportedChain = "টর্চ জ্বালাও এবং অজানা কাজটি করো";
+        assertFalse("an unknown second action must not be claimed as supported",
+                LocalCommandRouter.canHandle(unsupportedChain));
+        assertTrue("an unknown second action must be blocked locally",
+                LocalCommandRouter.isUnsupportedMultiAction(unsupportedChain));
+        AssistantReply refusal = LocalCommandRouter.tryHandle(context, unsupportedChain);
+        assertNotNull("unsupported device chains need a local refusal, not a cloud handoff", refusal);
+        assertTrue(refusal.text.contains("No device actions were performed"));
     }
 
     // ---- the gate ------------------------------------------------------------------------------------
