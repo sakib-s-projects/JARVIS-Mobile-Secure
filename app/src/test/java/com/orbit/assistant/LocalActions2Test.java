@@ -356,6 +356,27 @@ public final class LocalActions2Test {
         }
     }
 
+    @Test public void bengaliConjunctionSupportsAtomicMultiActionCommands() {
+        AssistantReply andReply = LocalCommandRouter.tryHandle(context,
+                "ডিএনডি চালু করো এবং ব্রাইটনেস ৩০%");
+        assertNotNull("both Bengali commands should be recognized", andReply);
+        assertEquals(2, andReply.actions.size());
+        assertEquals("SET_DND", andReply.actions.get(0).type);
+        assertEquals("SET_BRIGHTNESS", andReply.actions.get(1).type);
+        assertTrue(LocalCommandRouter.canHandle("ডিএনডি চালু করো এবং ব্রাইটনেস ৩০%"));
+
+        AssistantReply thenReply = LocalCommandRouter.tryHandle(context,
+                "টর্চ জ্বালাও তারপর ভলিউম ২০%");
+        assertNotNull("তারপর should separate two complete commands", thenReply);
+        assertEquals(2, thenReply.actions.size());
+        assertEquals("FLASHLIGHT", thenReply.actions.get(0).type);
+        assertEquals("SET_VOLUME", thenReply.actions.get(1).type);
+
+        assertNull("an incomplete second command must reject the whole chain",
+                LocalCommandRouter.tryHandle(context, "টর্চ জ্বালাও এবং ভলিউম কমাও"));
+        assertFalse(LocalCommandRouter.canHandle("টর্চ জ্বালাও এবং ভলিউম কমাও"));
+    }
+
     // ---- the gate ------------------------------------------------------------------------------------
 
     @Test public void anUndoSentenceIsOfferedToTheModelOnlyWhileThereIsSomethingToUndo() {
