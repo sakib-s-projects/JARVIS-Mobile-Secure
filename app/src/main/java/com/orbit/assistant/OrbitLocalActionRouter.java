@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
 /**
- * Orbit Local's semantic device actions: the last stop before a request reaches a provider.
+ * JARVIS Local AI's semantic device actions: a local-only path for device instructions.
  *
  * <p>Orbit's deterministic parsers are fast, offline and exact, and they will never cover every way
  * a person phrases something. "Kill the torch", "this is way too loud, bring it down some" and
@@ -21,8 +21,8 @@ import java.util.regex.Pattern;
  * a cloud model to do something the phone could have done itself.
  *
  * <p>So there is now a small model on the device whose only job is to turn one short instruction
- * into normalized Orbit actions - one, or since v0.8.2.0 up to three, or a request to undo what
- * Orbit just changed. It is a <em>fallback</em>, in the strict sense:
+ * into normalized JARVIS actions - one, or up to three, or a request to undo what JARVIS just
+ * changed. It is a local semantic helper, not a cloud-routing fallback:
  *
  * <ol>
  *   <li>{@link LocalCommandRouter} and the other deterministic routers run first and keep every
@@ -33,7 +33,8 @@ import java.util.regex.Pattern;
  *       action from checked values or rejects the output entirely.</li>
  *   <li>The action runs on the same {@link DeviceActionExecutor} every other path uses. There is no
  *       second implementation of anything.</li>
- *   <li>Anything that fails, at any step, falls through to the provider exactly as before.</li>
+ *   <li>Any refusal, malformed output, component failure or timeout remains local and reports
+ *       that the device command could not be safely interpreted. It is never forwarded to Cloud AI.</li>
  * </ol>
  *
  * <p>The model never sees a conversation, never produces prose the user reads, and never controls
