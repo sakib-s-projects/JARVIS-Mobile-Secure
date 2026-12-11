@@ -714,3 +714,11 @@ Coverage:
 - The handle API no longer accepts a provider fallback Runnable. The caller sends non-action requests directly to the provider only when the local action route was not selected.
 - P1 #6 status: **IMPLEMENTED; CI VERIFICATION PENDING**. Latest code SHA must pass the native unit-test and Java-compilation workflow before this can be closed.
 - P1 #1-4 and #7 remain open. No APK, physical-device test, model download, merge, PR, release or deployment was performed.
+
+
+## 35. Local action routing CI and explicit provider preservation — 2026-12-11
+
+- P1 #6 (local semantic device-action failure must not silently fall through to Cloud AI): **CI VERIFIED** by Run #165, SHA `d278895af7c7829405b2ae82a2ac564803d06f5a`. The native unit-test and Java compilation job completed successfully. Run #164 was cancelled when a subsequent commit superseded it; it is not counted as evidence.
+- P1 #7 (unavailable saved Local provider silently replaced by ChatGPT for new chats): source change now preserves the exact explicit provider selection in `AiProviders.active()` and `AiSelections.globalDefault()`. If Local is unavailable, its own provider error is returned; no implicit cloud substitution occurs. Added a regression test covering active/default/new-chat selection and the Local-unavailable error path.
+- P1 #7 status: **IMPLEMENTED; CI VERIFICATION PENDING** on the latest source/test commit. The preceding intermediate run #167 is not final evidence for the final regression-test commit.
+- P1 #1-4 remain open: real Android 10 inference evidence; single-model/RAM policy; combined storage safety; Bengali-first inference quality. No model download, APK build, device test, merge, PR, release or deployment was performed.
