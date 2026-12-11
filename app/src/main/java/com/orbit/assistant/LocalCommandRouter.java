@@ -24,6 +24,33 @@ public final class LocalCommandRouter {
         return parseSingleCommand(raw.trim()) != null;
     }
 
+    /**
+     * True when a multi-part device instruction contains at least one unsupported part.
+     * Such a request must be refused locally rather than sent to a cloud model.
+     */
+    public static boolean isUnsupportedMultiAction(String raw) {
+        if (raw == null || raw.trim().isEmpty()) return false;
+        List<String> parts = splitIntoCommandParts(raw.trim());
+        if (parts.size() < 2) return false;
+        boolean recognized = false;
+        for (String part : parts) {
+            if (parseSingleCommand(part) == null) return recognized || looksLikeDeviceAction(parts);
+            recognized = true;
+        }
+        return false;
+    }
+
+    private static boolean looksLikeDeviceAction(List<String> parts) {
+        for (String part : parts) {
+            String q = LanguageNormalizer.canonical(part);
+            if (q.contains("torch") || q.contains("flashlight") || q.contains("টর্চ")
+                    || q.contains("ভলিউম") || q.contains("brightness")
+                    || q.contains("ব্রাইটনেস") || q.contains("do not disturb")
+                    || q.contains("ডিএনডি")) return true;
+        }
+        return false;
+    }
+
     public static AssistantReply tryHandle(Context context, String raw) {
         if (raw == null) return null;
         String normalized = raw.trim();
@@ -33,6 +60,10 @@ public final class LocalCommandRouter {
         if (clarify != null) return clarify;
 
         List<String> parts = splitIntoCommandParts(normalized);
+        if (isUnsupportedMultiAction(normalized)) {
+            return new AssistantReply("I can't safely complete that combined command because one part is unsupported. No device actions were performed. Please send the supported action separately.");
+        }
+
         if (parts.size() > 1) {
             List<AssistantReply.Action> actions = new ArrayList<>();
             List<String> spoken = new ArrayList<>();
