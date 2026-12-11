@@ -1,3 +1,4 @@
+# Manual dispatch is available after this workflow is added to the repository default branch.
 name: JARVIS Phone Test Debug APK
 
 on:
