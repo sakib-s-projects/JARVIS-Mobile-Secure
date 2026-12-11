@@ -705,3 +705,12 @@ Coverage:
 - Native test workflow runs currently visible: no run yet for latest HEAD. Earlier runs #159/#160 are on superseded SHAs and cannot verify the final cancellation-deadline race correction.
 - Status: **IMPLEMENTED; CI VERIFICATION PENDING**. Do not close P1 until a native unit-test + Java compilation run succeeds on the exact latest HEAD.
 - No model inference, APK build, Android device test, merge, PR, release or deployment was performed.
+
+
+## 34. P1 verification and local-action cloud-fallback correction — 2026-12-11
+
+- P1 #5 (generation timeout/cancellation): **CI VERIFIED** on Run #162, SHA `ada4646f24b1b582ee2ff748b21431bd0f2db8fa`. Native unit tests and Java compilation succeeded. This is not a physical Android inference test.
+- P1 #6 (local semantic device action failure silently falling through to Cloud AI): implementation changed in `OrbitLocalActionRouter` and `AssistantClient`. Once a device command is routed to the optional local action model, refusal, malformed output, unavailable component, model error or timeout now reports a local error; it does not call the cloud provider. Users can explicitly choose a cloud provider for a general question, but this device-command path does not silently forward the request.
+- The handle API no longer accepts a provider fallback Runnable. The caller sends non-action requests directly to the provider only when the local action route was not selected.
+- P1 #6 status: **IMPLEMENTED; CI VERIFICATION PENDING**. Latest code SHA must pass the native unit-test and Java-compilation workflow before this can be closed.
+- P1 #1-4 and #7 remain open. No APK, physical-device test, model download, merge, PR, release or deployment was performed.
