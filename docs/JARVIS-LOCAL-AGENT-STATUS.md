@@ -741,3 +741,14 @@ Coverage:
 - Local model unavailable বা action failure হলে নীরবে Cloud-এ forward নয়। Cloud Brain-এর সাধারণ Chat path আলাদা এবং primary থাকবে।
 - Delivery order অপরিবর্তিত: usable Brain/Chat → Voice Input/Output → Smart Vault expansion → incremental improvement. Existing MemoryStore ও Backup/Restore সংরক্ষিত থাকবে।
 - এই commit কেবল architecture/roadmap documentation update; কোনো model download, APK build, device action/test, merge, PR, release বা deployment নয়।
+
+
+## 38. Bengali deterministic Local Hands foundation — 2026-12-11
+
+- Extended the existing `LocalCommandRouter` with a small, exact-match Bengali command layer for phone actions. Supported forms include flashlight on/off, Do Not Disturb on/off, opening Settings, and explicit brightness/volume percentage settings.
+- Bengali decimal digits (০–৯) are normalized for numeric level commands. Brightness/volume values above 100 are refused instead of clamped or guessed.
+- The parser is deterministic, offline and model-free. Unsupported or ambiguous phrases return no action and continue through the existing routing policy; they are not guessed. Existing `DeviceActionExecutor`, action validation, preview/approval and execution flow remain the only execution path.
+- Added regression coverage in `LocalActions2Test` for Bengali commands, Bengali digit parsing, unsupported/ambiguous phrases, and deterministic handling. These tests have been committed but **CI verification is pending**.
+- This work strengthens Local AI as Hands and does not make the large Qwen chat model a requirement. The optional semantic action model remains only a fallback candidate for short, ambiguous phrasings; the deterministic Android action path is preferred.
+- No model was downloaded, no APK was built, no physical-device action/test was run, and no merge, PR, release or deployment occurred.
+- Source commits: `24fe16856db2ac42efdd51177745edc7300bbcad`; test commits `ceb6b1ad7a23144ed4199ca81b8de443ffaaeac1` and `b90882154b319f9365a905833163db08d33ac4fd`.
