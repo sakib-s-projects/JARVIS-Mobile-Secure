@@ -60,6 +60,33 @@ public final class OrbitRequestOfflineEligibilityTest {
                 context, "convert 5 km to m", false, false));
     }
 
+    @Test public void pendingReminderConfirmationAndLocalNotificationReplyStayOffline() {
+        android.content.Context context =
+                org.robolectric.RuntimeEnvironment.getApplication();
+        String pending = new org.json.JSONObject()
+                .put("type", "todo_add")
+                .put("id", "")
+                .put("title", "inspect foundation")
+                .put("triggerAt", 0L)
+                .put("expiresAt", System.currentTimeMillis() + 60_000L)
+                .toString();
+        context.getSharedPreferences("jarvis_local_task_confirmation_v1",
+                android.content.Context.MODE_PRIVATE).edit().putString("pending", pending).commit();
+
+        assertTrue("pending task confirmation",
+                OrbitRequestManager.offlineEligible(context, "Confirm", false, false));
+        assertTrue("notification query with local-only reply",
+                NotificationQueryHelper.canAnswerLocally(context, "show my notifications"));
+    }
+
+    @Test public void unsupportedDeviceChainDoesNotBecomeOfflineEligibleThroughOtherRouters() {
+        android.content.Context context =
+                org.robolectric.RuntimeEnvironment.getApplication();
+        RecentActionContext.clear();
+        assertFalse(OrbitRequestManager.offlineEligible(context,
+                "টর্চ জ্বালাও এবং অজানা কাজটি করো", false, false));
+    }
+
     @Test public void offlineProviderRemainsEligible() {
         RecentActionContext.clear();
         assertTrue(OrbitRequestManager.offlineEligible("Explain quantum physics", false, true));
