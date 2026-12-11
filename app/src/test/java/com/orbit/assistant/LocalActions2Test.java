@@ -276,6 +276,44 @@ public final class LocalActions2Test {
         assertEquals(RecentActionContext.Target.VOLUME, RecentActionContext.current());
     }
 
+
+    @Test public void coreBengaliPhoneCommandsUseDeterministicLocalRouting() {
+        AssistantReply torchOn = LocalCommandRouter.tryHandle(context, "টর্চ জ্বালাও");
+        assertNotNull(torchOn);
+        assertEquals("FLASHLIGHT", torchOn.actions.get(0).type);
+        assertTrue(torchOn.actions.get(0).params.optBoolean("on"));
+
+        AssistantReply torchOff = LocalCommandRouter.tryHandle(context, "লাইট বন্ধ করো");
+        assertNotNull(torchOff);
+        assertEquals("FLASHLIGHT", torchOff.actions.get(0).type);
+        assertFalse(torchOff.actions.get(0).params.optBoolean("on"));
+
+        AssistantReply dnd = LocalCommandRouter.tryHandle(context, "ডিএনডি চালু করো");
+        assertNotNull(dnd);
+        assertEquals("SET_DND", dnd.actions.get(0).type);
+        assertTrue(dnd.actions.get(0).params.optBoolean("enabled"));
+
+        AssistantReply brightness = LocalCommandRouter.tryHandle(context, "স্ক্রিনের আলো ৩০%");
+        assertNotNull(brightness);
+        assertEquals("SET_BRIGHTNESS", brightness.actions.get(0).type);
+        assertEquals(30, brightness.actions.get(0).params.optInt("percent"));
+
+        AssistantReply volume = LocalCommandRouter.tryHandle(context, "ভলিউম ৪০ শতাংশ করো".replace(" শতাংশ", ""));
+        assertNotNull(volume);
+        assertEquals("SET_VOLUME", volume.actions.get(0).type);
+        assertEquals(40, volume.actions.get(0).params.optInt("percent"));
+
+        assertTrue(LocalCommandRouter.canHandle("টর্চ জ্বালাও"));
+        assertTrue(LocalCommandRouter.canHandle("ব্রাইটনেস ২৫%"));
+    }
+
+    @Test public void ambiguousOrUnsupportedBengaliCommandsAreNotGuessed() {
+        assertNull(LocalCommandRouter.tryHandle(context, "কেন টর্চ কাজ করে"));
+        assertNull(LocalCommandRouter.tryHandle(context, "ভলিউম কমাও"));
+        assertNull(LocalCommandRouter.tryHandle(context, "ব্রাইটনেস ১৫০%"));
+        assertNull(LocalCommandRouter.tryHandle(context, "আজ আলো সুন্দর"));
+    }
+
     // ---- the gate ------------------------------------------------------------------------------------
 
     @Test public void anUndoSentenceIsOfferedToTheModelOnlyWhileThereIsSomethingToUndo() {
