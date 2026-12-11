@@ -97,6 +97,8 @@ public final class CalculatorRouter {
     static String clean(String raw) {
         String value = LanguageNormalizer.stripPoliteness(normalizeKeepingParentheses(raw));
         if (value.isEmpty() || value.length() > MAX_LENGTH) return "";
+        value = toAsciiDigits(value);
+        value = value.replaceAll("\\s+(?:কত(?:\\s+হবে)?|হবে|এর\\s+উত্তর\\s+কত)$", "").trim();
         value = LEAD_IN.matcher(value).replaceAll("");
         // The conceptual-question rule is applied to what is left, not to the whole message.
         // "What is 17 + 28" opens exactly like "what is a derivative", and only one of them is a
@@ -116,6 +118,17 @@ public final class CalculatorRouter {
      * 15.5 with complete confidence. Parentheses are grammar in an expression, so they survive and
      * the rest of the rule is unchanged.
      */
+    /** Converts Bengali decimal digits without changing operators or wording. */
+    private static String toAsciiDigits(String value) {
+        StringBuilder out = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            out.append(c >= '\u09E6' && c <= '\u09EF'
+                    ? (char) ('0' + c - '\u09E6') : c);
+        }
+        return out.toString();
+    }
+
     static String normalizeKeepingParentheses(String raw) {
         if (raw == null) return "";
         String value = raw.toLowerCase(java.util.Locale.US)
@@ -141,6 +154,10 @@ public final class CalculatorRouter {
     static String symbolize(String cleaned) {
         String value = cleaned;
         value = value.replace("−", "-").replace("–", "-").replace("—", "-");
+        value = value.replace("গুণফল", "*").replace("গুণ", "*")
+                .replace("গুন", "*").replace("যোগ", "+")
+                .replace("বিয়োগ", "-").replace("বিয়োগ", "-")
+                .replace("বাদ", "-").replace("ভাগ", "/");
         value = value.replace("×", "*").replace("÷", "/");
         value = value.replaceAll("\\bsquare root of\\b", "sqrt ");
         value = value.replaceAll("\\bsquare root\\b", "sqrt ");
