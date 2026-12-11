@@ -222,6 +222,18 @@ final class LocalLlmEngine {
 
     private static LlmInference ensureLoaded(Context context, ComponentModelSpec spec) {
         synchronized (LOCK) {
+            // The inference executor is single-threaded, so no other generation can be using
+            // the other slot while this model is loaded. Keep at most one native model resident:
+            // the 1.6 GB chat model and 547 MB action model must never coexist in RAM.
+            for (ComponentModelSpec.Slot other : ComponentModelSpec.Slot.values()) {
+                if (other == spec.slot) continue;
+                LlmInference previous = ENGINES.remove(other);
+                LOADED_PATHS.remove(other);
+                if (previous != null) {
+                    try { previous.close(); } catch (Throwable ignored) {}
+                }
+            }
+
             File model = ComponentModelStore.modelFile(context, spec);
             String path = model.getAbsolutePath();
             LlmInference existing = ENGINES.get(spec.slot);
