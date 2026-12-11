@@ -119,7 +119,6 @@ public final class UnitConversionRouter {
         return value.replaceAll("\\s+", " ").trim();
     }
 
-    /** "five miles" becomes "5 miles", but only directly in front of a measure. */
     private static String toAsciiDigits(String value) {
         StringBuilder out = new StringBuilder(value.length());
         for (int i = 0; i < value.length(); i++) {
@@ -129,6 +128,9 @@ public final class UnitConversionRouter {
         }
         return out.toString();
     }
+
+    /** "five miles" becomes "5 miles", but only directly in front of a measure. */
+
 
     private static String replaceWordNumbers(String value) {
         Matcher m = WORD_NUMBER_BEFORE_UNIT.matcher(value);
