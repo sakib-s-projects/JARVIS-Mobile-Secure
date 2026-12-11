@@ -164,13 +164,9 @@ public final class AiSelections {
         AiSelection stored = resolve(AiSelection.of(p.getString(Prefs.PROVIDER, Prefs.PROVIDER_GEMINI),
                 p.getString(Prefs.AI_DEFAULT_MODEL, OrbitModelCatalog.GEMINI_38_FLASH),
                 AiStrength.fromId(p.getString(Prefs.AI_DEFAULT_STRENGTH, ""))));
-        // A default provider that can no longer answer (Orbit Local after its model was removed)
-        // starts new chats on ChatGPT instead, the same rule AiProviders.active() follows, so
-        // Settings and new chats agree. New chats show the model they use, so this is never
-        // silent; existing chats keep their own selection and say plainly if it cannot run.
-        if (!AiProviders.byId(stored.provider).selectable(c)) {
-            return withProvider(stored, Prefs.PROVIDER_CHATGPT);
-        }
+        // Preserve the exact provider the user selected. If it is unavailable (for example,
+        // Orbit Local without its model), the provider itself returns a clear availability error.
+        // Never substitute a different provider without an explicit user choice.
         return stored;
     }
 
