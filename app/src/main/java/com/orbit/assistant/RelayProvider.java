@@ -77,11 +77,15 @@ final class RelayProvider implements AiProvider {
         String backend = Prefs.backendUrl(context);
         if (backend.isEmpty()) { cb.onError(NOT_CONFIGURED_ERROR); return; }
         if (!backend.startsWith("https://")) { cb.onError(HTTPS_ERROR); return; }
+        if (Prefs.token(context).length() < 32) {
+            cb.onError("Relay authentication is not configured. Add the staging relay token before using this provider.");
+            return;
+        }
 
         EXEC.execute(() -> {
             HttpURLConnection conn = null;
             try {
-                URL url = new URL(backend.endsWith("/") ? backend + "assistant" : backend + "/assistant");
+                URL url = new URL(backend.endsWith("/") ? backend + "v1/assistant" : backend + "/v1/assistant");
                 conn = (HttpURLConnection) url.openConnection();
                 disableRedirects(conn);
                 conn.setRequestMethod("POST");
@@ -91,7 +95,7 @@ final class RelayProvider implements AiProvider {
                 conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
                 conn.setRequestProperty("Accept", "application/json");
                 String token = Prefs.token(context);
-                if (!token.isEmpty()) conn.setRequestProperty("Authorization", "Bearer " + token);
+                conn.setRequestProperty("Authorization", "Bearer " + token);
 
                 JSONObject payload = new JSONObject();
                 // The relay's payload carries one image field. When the user attached more, the
@@ -184,7 +188,7 @@ final class RelayProvider implements AiProvider {
         EXEC.execute(() -> {
             HttpURLConnection conn = null;
             try {
-                URL url = new URL(backend.endsWith("/") ? backend + "assistant" : backend + "/assistant");
+                URL url = new URL(backend.endsWith("/") ? backend + "v1/assistant" : backend + "/v1/assistant");
                 conn = (HttpURLConnection) url.openConnection();
                 disableRedirects(conn);
                 conn.setRequestMethod("POST");
@@ -194,7 +198,7 @@ final class RelayProvider implements AiProvider {
                 conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
                 conn.setRequestProperty("Accept", "application/json");
                 String token = Prefs.token(context);
-                if (!token.isEmpty()) conn.setRequestProperty("Authorization", "Bearer " + token);
+                conn.setRequestProperty("Authorization", "Bearer " + token);
 
                 // Planning carries the description and safe action metadata only: no history,
                 // screen text, screenshot, notifications, or memory context.
