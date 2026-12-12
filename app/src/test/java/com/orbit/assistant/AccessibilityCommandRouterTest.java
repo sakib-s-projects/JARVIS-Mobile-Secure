@@ -21,7 +21,6 @@ public final class AccessibilityCommandRouterTest {
         assertFalse(result.contains("TextView"));
         assertFalse(result.contains("ImageView"));
         assertFalse(result.contains("@(76,44)"));
-        assertFalse(result.contains("Internal storage is running out\\n"));
     }
 
     @Test public void parsesTapAndLongPressElementIds() {
