@@ -10,10 +10,10 @@ public final class AccessibilityCommandRouterTest {
     }
 
     @Test public void screenReadFormatterHidesAccessibilityImplementationDetails() {
-        String raw = "-- System window: com.android.systemui --\\n"
-                + "0 [1] TextView \\"9:31\\" desc=\\"9:31 Status Bar Item\\" @(76,44)\\n"
-                + "0 [2] ImageView desc=\\"Internal storage is running out\\" @(159,44)\\n"
-                + "0 [3] ImageView desc=\\"Internal storage is running out\\" @(159,44)\\n";
+        String raw = "-- System window: com.android.systemui --\n"
+                + "0 [1] TextView \"9:31\" desc=\"9:31 Status Bar Item\" @(76,44)\n"
+                + "0 [2] ImageView desc=\"Internal storage is running out\" @(159,44)\n"
+                + "0 [3] ImageView desc=\"Internal storage is running out\" @(159,44)\n";
         String result = AccessibilityCommandRouter.formatScreenText(raw);
         assertTrue(result.contains("Android সিস্টেম"));
         assertTrue(result.contains("9:31 Status Bar Item"));
