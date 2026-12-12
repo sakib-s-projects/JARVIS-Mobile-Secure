@@ -125,3 +125,16 @@ This is the append-only evidence log for `feature/jarvis-local-agent-2026-12-08`
 - Added harness README in commit `5ede23000132f52b9e0047abdea3175e5430faaa`.
 - The GitHub connector does not expose a workflow-dispatch action. The corrected workflow has not yet produced a new run in the available run listing; manual `workflow_dispatch` is therefore still required from GitHub Actions unless a push-triggered run appears.
 - Status: first attempt FAIL (CI setup only); corrected dependency resolution/AAR inspection/Java compilation PENDING. No APK task, install, model load, or device inference was run.
+
+
+## 2026-12-12 — Screen Read and Privacy & Security Gateway
+
+- Confirmed the Screen Read formatter fix with GitHub Actions: Build JARVIS APK run #368 and JARVIS Local Native Tests run #211 both SUCCESS on commit `81b51ec2a3546365b768633bac9ad04fc83b83e6`.
+- Added `PrivacySecurityGateway` at the Android provider boundary. Cloud providers receive the user prompt and chat history, while optional notification, memory, trusted-task and kept-context data are stripped by default.
+- Screen text and images are forwarded only for an explicitly attached turn; screen text additionally requires the Screen Context setting. Local/offline providers bypass the cloud filter and keep local functionality.
+- Updated Android Relay client to call the staging adapter's documented `/v1/assistant` endpoint and require a bearer token with at least 32 characters. Redirects remain disabled.
+- Added `docs/PRIVACY-SECURITY-GATEWAY.md` and updated the status handoff with implemented controls, data-flow rules, limitations and remaining verification.
+- The adapter's existing Cloudflare staging Service Binding and secret validation are reused; no Production Worker, secret, billing setting, or deployment was changed.
+- New Gateway/Relay changes await fresh CI. No new APK was built or installed, and no live Android device verification was run for these changes.
+- Remaining: add per-category sharing controls and a per-request sharing preview; run Android CI and staging adapter contract tests; then verify a real Android client request against the staging adapter.
+
