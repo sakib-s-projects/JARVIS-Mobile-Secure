@@ -126,6 +126,56 @@ public final class AccessibilityCommandRouter {
         return null;
     }
 
+    /** Turns the internal Accessibility tree into a concise, user-facing list. */
+    static String formatScreenText(String raw) {
+        if (raw == null || raw.trim().isEmpty()) return "";
+        StringBuilder out = new StringBuilder();
+        java.util.LinkedHashSet<String> seen = new java.util.LinkedHashSet<>();
+        String currentWindow = "";
+        for (String line : raw.split("\\r?\\n")) {
+            String trimmed = line.trim();
+            if (trimmed.startsWith("-- ") && trimmed.endsWith(" --")) {
+                int colon = trimmed.indexOf(':');
+                int end = trimmed.lastIndexOf(" --");
+                String type = colon > 0 ? trimmed.substring(3, colon).trim() : "অন্য";
+                String pkg = colon > 0 ? trimmed.substring(colon + 1, end).trim() : "";
+                currentWindow = friendlyWindow(type, pkg);
+                continue;
+            }
+            if (trimmed.startsWith("(") || trimmed.isEmpty()) continue;
+            Matcher item = Pattern.compile("^\\d+\\s+\\[(\\d+)]\\s+\\S+(.*)$").matcher(trimmed);
+            if (!item.matches()) continue;
+            int id;
+            try { id = Integer.parseInt(item.group(1)); }
+            catch (NumberFormatException ignored) { continue; }
+            String tail = item.group(2);
+            Matcher desc = Pattern.compile("desc=\\\"([^\\\"]*)\\\"").matcher(tail);
+            Matcher text = Pattern.compile("\\\"([^\\\"]*)\\\"").matcher(tail);
+            String label = "";
+            if (text.find()) label = text.group(1).trim();
+            if (desc.find() && (label.isEmpty() || desc.group(1).length() > label.length()))
+                label = desc.group(1).trim();
+            if (label.isEmpty()) continue;
+            label = label.replaceAll("\\s+", " ");
+            String key = label.toLowerCase(Locale.ROOT);
+            if (!seen.add(key)) continue;
+            if (out.length() > 0) out.append('\\n');
+            if (!currentWindow.isEmpty()) out.append(currentWindow).append(": ");
+            out.append("• ").append(label).append(" (আইটেম ").append(id).append(')');
+            if (seen.size() >= 60) break;
+        }
+        return out.toString();
+    }
+
+    private static String friendlyWindow(String type, String packageName) {
+        if ("com.android.systemui".equals(packageName)) return "Android সিস্টেম";
+        if (packageName.contains("coloros")) return "ColorOS";
+        if ("com.android.settings".equals(packageName)) return "ফোনের সেটিংস";
+        if ("application".equalsIgnoreCase(type)) return "খোলা অ্যাপ";
+        if ("system".equalsIgnoreCase(type)) return "সিস্টেম";
+        return "অন্য উইন্ডো";
+    }
+
     static boolean isReadScreen(String raw) {
         String s = raw.toLowerCase(Locale.ROOT).trim();
         return s.matches("(?:read|inspect|show me|look at) (?:the |this |current )?screen")
