@@ -9,6 +9,21 @@ public final class AccessibilityCommandRouterTest {
         assertTrue(AccessibilityCommandRouter.isReadScreen("স্ক্রিনে কী আছে"));
     }
 
+    @Test public void screenReadFormatterHidesAccessibilityImplementationDetails() {
+        String raw = "-- System window: com.android.systemui --\\n"
+                + "0 [1] TextView \\"9:31\\" desc=\\"9:31 Status Bar Item\\" @(76,44)\\n"
+                + "0 [2] ImageView desc=\\"Internal storage is running out\\" @(159,44)\\n"
+                + "0 [3] ImageView desc=\\"Internal storage is running out\\" @(159,44)\\n";
+        String result = AccessibilityCommandRouter.formatScreenText(raw);
+        assertTrue(result.contains("Android সিস্টেম"));
+        assertTrue(result.contains("9:31 Status Bar Item"));
+        assertTrue(result.contains("Internal storage is running out"));
+        assertFalse(result.contains("TextView"));
+        assertFalse(result.contains("ImageView"));
+        assertFalse(result.contains("@(76,44)"));
+        assertFalse(result.contains("Internal storage is running out\\n"));
+    }
+
     @Test public void parsesTapAndLongPressElementIds() {
         assertEquals(Integer.valueOf(12), AccessibilityCommandRouter.parseTapId("tap element 12"));
         assertEquals(Integer.valueOf(3), AccessibilityCommandRouter.parseTapId("এলিমেন্ট ৩ এ ট্যাপ"));
