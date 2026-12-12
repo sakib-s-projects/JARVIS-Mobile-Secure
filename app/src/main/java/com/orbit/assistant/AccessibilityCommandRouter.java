@@ -73,9 +73,10 @@ public final class AccessibilityCommandRouter {
             if (service == null) return disabledReply();
             try {
                 JarvisAccessibilityService.ScreenSnapshot snapshot = service.readScreen(120);
-                String result = snapshot.text == null ? "" : snapshot.text;
-                if (result.length() > 8000) result = result.substring(0, 8000) + "\\n(screen text shortened)";
-                return new AssistantReply(result.isEmpty() ? "No readable screen content was found." : result);
+                String result = formatScreenText(snapshot.text);
+                return new AssistantReply(result.isEmpty()
+                        ? "স্ক্রিনে পড়ার মতো কোনো লেখা পাওয়া যায়নি।"
+                        : "স্ক্রিনে যা দেখা যাচ্ছে:\\n" + result);
             } catch (Exception e) {
                 return new AssistantReply("I couldn't read the screen: " + safeMessage(e));
             }
