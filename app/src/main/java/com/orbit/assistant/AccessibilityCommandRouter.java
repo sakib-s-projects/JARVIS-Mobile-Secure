@@ -160,7 +160,7 @@ public final class AccessibilityCommandRouter {
             label = label.replaceAll("\\s+", " ");
             String key = label.toLowerCase(Locale.ROOT);
             if (!seen.add(key)) continue;
-            if (out.length() > 0) out.append('\\n');
+            if (out.length() > 0) out.append('\n');
             if (!currentWindow.isEmpty()) out.append(currentWindow).append(": ");
             out.append("• ").append(label).append(" (আইটেম ").append(id).append(')');
             if (seen.size() >= 60) break;
