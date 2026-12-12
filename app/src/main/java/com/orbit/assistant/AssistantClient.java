@@ -594,6 +594,7 @@ public final class AssistantClient {
                 .cancelled(cancelled)
                 .thinkingUpdates(thinkingUpdates)
                 .build();
+        request = PrivacySecurityGateway.forCloud(context, request);
         AiProviders.forSelection(context, resolved).send(context, request, responseCallback);
     }
 
