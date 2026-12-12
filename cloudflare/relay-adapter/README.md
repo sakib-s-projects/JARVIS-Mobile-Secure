@@ -1,5 +1,7 @@
 # JARVIS Cloudflare Relay Adapter (staging)
 
+Android client contract: HTTPS `POST /v1/assistant` with `Authorization: Bearer <JARVIS_RELAY_SHARED_SECRET>` and a JSON body. The Android client must keep redirects disabled and must not send provider API keys.
+
 This is a separate, staging-only adapter. It does not modify either existing JARVIS AI Worker.
 
 ## Configuration
@@ -39,3 +41,10 @@ Staging-only deployment. The adapter uses a zero-cost Service Binding to the exi
 - Passed: public staging health, unauthenticated and invalid-token rejection, and direct text-only staging chat checks: [run #45643058453](https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/45643058453).
 - Vision remains disabled. Production resources and secrets were not changed.
 - Still required before H-3 can be marked fully complete: a real Android client request authenticated with the app-held `JARVIS_RELAY_TOKEN` through FastAPI. The server-to-server test above does not substitute for that device-side test.
+
+
+## Android privacy boundary (2026-12-12)
+
+The Android `PrivacySecurityGateway` strips notification, memory, trusted-task and kept-context fields before cloud dispatch. Screen text and image data are included only for a user-explicit attachment; screen text also requires the Screen Context setting. Local Screen Read itself remains on-device and does not call this adapter.
+
+The Android Relay provider now calls `/v1/assistant` and refuses to send if its saved bearer token is shorter than 32 characters. The adapter still validates the configured Worker secret independently. This source update does not deploy the adapter or modify any Cloudflare secret.
