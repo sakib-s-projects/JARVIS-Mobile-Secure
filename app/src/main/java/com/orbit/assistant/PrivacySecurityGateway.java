@@ -4,6 +4,7 @@ import android.content.Context;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.ArrayList;
 
 /**
  * Privacy boundary between Android-local context and remote AI providers.
@@ -25,12 +26,20 @@ final class PrivacySecurityGateway {
         boolean allowScreen = userAttached && Prefs.screenContext(context);
         List<android.graphics.Bitmap> images = userAttached
                 ? request.images : Collections.emptyList();
+        List<AssistantClient.History> safeHistory = new ArrayList<>();
+        for (AssistantClient.History entry : request.history) {
+            if (entry != null) {
+                // Preserve conversational text, but never replay old screen/image attachments
+                // or their metadata into a later cloud request without fresh user action.
+                safeHistory.add(new AssistantClient.History(entry.role, entry.content));
+            }
+        }
 
         return AiRequest.builder()
                 .prompt(request.prompt)
                 .screenText(allowScreen ? request.screenText : "")
                 .images(images)
-                .history(request.history)
+                .history(safeHistory)
                 .selection(request.selection)
                 .explicitAttachment(userAttached)
                 // Phone notifications, vault memory and task records are private local data.
