@@ -400,6 +400,9 @@ public final class AiProvidersActivity extends Activity {
         // already owns those flows.
         Intent intent = new Intent(this, SettingsActivity.class);
         intent.putExtra(SettingsActivity.EXTRA_SECTION, SettingsActivity.SECTION_AI);
+        if (Prefs.PROVIDER_RELAY.equals(id)) {
+            intent.putExtra(SettingsActivity.EXTRA_PROVIDER_DETAILS_FOR, Prefs.PROVIDER_RELAY);
+        }
         startActivity(intent);
     }
 
