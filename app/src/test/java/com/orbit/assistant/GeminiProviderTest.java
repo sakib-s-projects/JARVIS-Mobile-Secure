@@ -50,7 +50,8 @@ public final class GeminiProviderTest {
         AiCapabilities caps = AiProviders.byId(Prefs.PROVIDER_GEMINI).capabilities();
         assertFalse(caps.streaming);
         assertFalse(caps.deviceActions);
-        assertFalse(caps.images);
+        assertTrue(caps.images);
+        assertTrue(caps.multipleImages);
         assertTrue(caps.needsCredentials);
     }
 
