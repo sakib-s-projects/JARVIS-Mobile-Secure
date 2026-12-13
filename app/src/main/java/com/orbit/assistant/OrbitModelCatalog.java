@@ -126,7 +126,7 @@ public final class OrbitModelCatalog {
 
     private static AiModelSpec gemini(String id, String name, String descriptor) {
         return new AiModelSpec(id, name, "Gemini Flash", Prefs.PROVIDER_GEMINI, descriptor,
-                null, true, 1_000_000, false, false, true, false, false, false,
+                null, true, 1_000_000, true, false, true, false, false, false,
                 "static_official", "active", new AiStrength[0]);
     }
 
