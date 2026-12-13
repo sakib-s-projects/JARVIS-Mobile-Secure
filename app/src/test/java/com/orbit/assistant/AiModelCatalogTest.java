@@ -52,7 +52,7 @@ public final class AiModelCatalogTest {
         assertEquals("Orbit Local", OrbitModelCatalog.displayName(OrbitModelCatalog.ORBIT_LOCAL));
     }
 
-    @Test public void lunaAcceptsEveryStrengthIncludingNone() {
+    @Test public void everyGeminiFlashModelIsVisionCapable() {\n        for (AiModelSpec spec : OrbitModelCatalog.modelsFor(Prefs.PROVIDER_GEMINI)) {\n            assertTrue(spec.id + " must accept image attachments", spec.vision);\n        }\n    }\n\n    @Test public void lunaAcceptsEveryStrengthIncludingNone() {
         AiModelSpec luna = OrbitModelCatalog.spec(Prefs.PROVIDER_CHATGPT, OrbitModelCatalog.LUNA);
         assertEquals(Arrays.asList(AiStrength.NONE, AiStrength.LOW, AiStrength.MEDIUM,
                 AiStrength.HIGH, AiStrength.XHIGH, AiStrength.MAX), luna.strengths);
