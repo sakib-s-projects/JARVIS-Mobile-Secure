@@ -184,10 +184,10 @@ final class GeminiProvider implements AiProvider {
             JSONArray candidates = root.optJSONArray("candidates");
             JSONObject candidate = candidates == null ? null : candidates.optJSONObject(0);
             JSONObject content = candidate == null ? null : candidate.optJSONObject("content");
-            JSONArray parts = content == null ? null : content.optJSONArray("parts");
+            JSONArray responseParts = content == null ? null : content.optJSONArray("parts");
             StringBuilder answer = new StringBuilder();
-            if (parts != null) for (int i=0;i<parts.length();i++) {
-                JSONObject part=parts.optJSONObject(i);
+            if (responseParts != null) for (int i=0;i<responseParts.length();i++) {
+                JSONObject part=responseParts.optJSONObject(i);
                 if (part != null) answer.append(part.optString("text", ""));
             }
             return answer.toString();
