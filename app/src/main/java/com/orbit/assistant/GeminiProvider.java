@@ -1,11 +1,13 @@
 package com.orbit.assistant;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -30,7 +32,7 @@ final class GeminiProvider implements AiProvider {
     };
     private static final ExecutorService EXEC = Executors.newCachedThreadPool();
     private static final AiCapabilities CAPS = AiCapabilities.builder()
-            .streaming(false).deviceActions(false).images(false).multipleImages(false)
+            .streaming(false).deviceActions(false).images(true).multipleImages(true)
             .offline(false).needsCredentials(true).reasoningLevels(false)
             .hostedWebSearch(false).routinePlanning(true).reasoningSummaries(false).build();
 
@@ -58,7 +60,7 @@ final class GeminiProvider implements AiProvider {
             String lastError = "Gemini did not return a response.";
             for (String model : models) {
                 try {
-                    String answer = generate(key, model, systemPrompt(request), conversationPrompt(request));
+                    String answer = generate(key, model, systemPrompt(request), conversationPrompt(request), request.explicitAttachment ? request.images : java.util.Collections.emptyList());
                     if (!answer.trim().isEmpty()) {
                         ResponseDetails details = ResponseDetails.sentWith(
                                 AiSelection.of(Prefs.PROVIDER_GEMINI, model, null));
@@ -141,6 +143,11 @@ final class GeminiProvider implements AiProvider {
     }
 
     private static String generate(String key, String model, String system, String prompt) throws Exception {
+        return generate(key, model, system, prompt, java.util.Collections.emptyList());
+    }
+
+    private static String generate(String key, String model, String system, String prompt,
+                                   List<Bitmap> images) throws Exception {
         HttpURLConnection conn = (HttpURLConnection) new URL(ENDPOINT + model + ":generateContent").openConnection();
         try {
             conn.setRequestMethod("POST");
@@ -150,11 +157,21 @@ final class GeminiProvider implements AiProvider {
             conn.setDoOutput(true);
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
             conn.setRequestProperty("x-goog-api-key", key);
+            JSONArray parts = new JSONArray().put(new JSONObject().put("text", prompt));
+            if (images != null) for (Bitmap bitmap : images) {
+                if (bitmap == null || bitmap.isRecycled()) continue;
+                ByteArrayOutputStream imageBytes = new ByteArrayOutputStream();
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 85, imageBytes);
+                String encoded = android.util.Base64.encodeToString(
+                        imageBytes.toByteArray(), android.util.Base64.NO_WRAP);
+                parts.put(new JSONObject().put("inlineData", new JSONObject()
+                        .put("mimeType", "image/jpeg").put("data", encoded)));
+            }
             JSONObject body = new JSONObject()
                     .put("systemInstruction", new JSONObject().put("parts", new JSONArray()
                             .put(new JSONObject().put("text", system))))
                     .put("contents", new JSONArray().put(new JSONObject().put("role", "user")
-                            .put("parts", new JSONArray().put(new JSONObject().put("text", prompt)))))
+                            .put("parts", parts)))
                     .put("generationConfig", new JSONObject().put("maxOutputTokens", 4096));
             byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
             conn.setFixedLengthStreamingMode(bytes.length);
