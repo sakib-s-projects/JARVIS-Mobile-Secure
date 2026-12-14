@@ -131,6 +131,35 @@ public final class GeminiProviderTest {
         historyCopy.recycle();
         source.recycle();
     }
+    @Test public void automaticFailoverUsesGemini35AfterGemini38TransientFailure() {
+        java.util.List<String> attempted = new java.util.ArrayList<>();
+        java.util.List<String> models = Arrays.asList(OrbitModelCatalog.GEMINI_38_FLASH,
+                GeminiProvider.fallbackModels());
+        GeminiProvider.ModelResult result = GeminiProvider.runModelFallback(models, model -> {
+            attempted.add(model);
+            if (OrbitModelCatalog.GEMINI_38_FLASH.equals(model))
+                throw new IOException("simulated Gemini 3.8 service unavailable");
+            return "বাংলায় ছবির বিশ্লেষণ";
+        });
+        assertEquals(OrbitModelCatalog.GEMINI_35_FLASH, result.model);
+        assertEquals("বাংলায় ছবির বিশ্লেষণ", result.answer);
+        assertEquals(OrbitModelCatalog.GEMINI_38_FLASH, attempted.get(0));
+        assertEquals(OrbitModelCatalog.GEMINI_35_FLASH, attempted.get(1));
+        assertEquals(2, attempted.size());
+    }
+
+    @Test public void automaticFailoverStopsOnNonRetryableFailure() {
+        java.util.List<String> attempted = new java.util.ArrayList<>();
+        java.util.List<String> models = Arrays.asList(OrbitModelCatalog.GEMINI_38_FLASH,
+                GeminiProvider.fallbackModels());
+        GeminiProvider.ModelResult result = GeminiProvider.runModelFallback(models, model -> {
+            attempted.add(model);
+            throw new IllegalArgumentException("invalid request");
+        });
+        assertEquals(null, result.model);
+        assertEquals(1, attempted.size());
+        assertEquals(OrbitModelCatalog.GEMINI_38_FLASH, attempted.get(0));
+    }
     @Test public void fallbackRetriesOnlyTransientTransportAndServiceFailures() throws Exception {
         assertTrue(GeminiProvider.retryable(new IOException("temporary network failure")));
         assertFalse(GeminiProvider.retryable(new SSLHandshakeException("certificate rejected")));
