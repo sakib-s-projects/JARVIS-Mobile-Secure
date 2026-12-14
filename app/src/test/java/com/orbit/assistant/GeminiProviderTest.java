@@ -56,6 +56,11 @@ public final class GeminiProviderTest {
         assertTrue(caps.needsCredentials);
     }
 
+    @Test public void gemini38UsesGemini35FlashAsFirstBackup() {
+        assertEquals(Arrays.asList(OrbitModelCatalog.GEMINI_35_FLASH,
+                        OrbitModelCatalog.GEMINI_35_FLASH_LITE, OrbitModelCatalog.GEMINI_31_FLASH_LITE),
+                Arrays.asList(GeminiProvider.fallbackModels()));
+    }
     @Test public void geminiKeyIsEncryptedIsolatedAndExcludedFromBackup() {
         String secret = "AIza-test-gemini-secret";
         boolean saved = SecureStore.saveGeminiKey(context, secret);
