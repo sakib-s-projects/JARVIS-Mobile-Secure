@@ -30,6 +30,8 @@ final class GeminiProvider implements AiProvider {
             OrbitModelCatalog.GEMINI_35_FLASH_LITE,
             OrbitModelCatalog.GEMINI_31_FLASH_LITE
     };
+    private static final int MAX_IMAGE_EDGE = 1536;
+    private static final int IMAGE_JPEG_QUALITY = 80;
     private static final ExecutorService EXEC = Executors.newCachedThreadPool();
     private static final AiCapabilities CAPS = AiCapabilities.builder()
             .streaming(false).deviceActions(false).images(true).multipleImages(true)
@@ -160,10 +162,9 @@ final class GeminiProvider implements AiProvider {
             JSONArray parts = new JSONArray().put(new JSONObject().put("text", prompt));
             if (images != null) for (Bitmap bitmap : images) {
                 if (bitmap == null || bitmap.isRecycled()) continue;
-                ByteArrayOutputStream imageBytes = new ByteArrayOutputStream();
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 85, imageBytes);
-                String encoded = android.util.Base64.encodeToString(
-                        imageBytes.toByteArray(), android.util.Base64.NO_WRAP);
+                byte[] imageData = encodeImageForRequest(bitmap);
+                if (imageData.length == 0) continue;
+                String encoded = android.util.Base64.encodeToString(imageData, android.util.Base64.NO_WRAP);
                 parts.put(new JSONObject().put("inlineData", new JSONObject()
                         .put("mimeType", "image/jpeg").put("data", encoded)));
             }
@@ -194,6 +195,28 @@ final class GeminiProvider implements AiProvider {
         } finally { conn.disconnect(); }
     }
 
+    /** Downscales oversized phone photos before Base64 transport to reduce upload time and memory. */
+    static byte[] encodeImageForRequest(Bitmap source) throws IOException {
+        if (source == null || source.isRecycled()) return new byte[0];
+        int width = source.getWidth();
+        int height = source.getHeight();
+        if (width <= 0 || height <= 0) return new byte[0];
+        float scale = Math.min(1f, (float) MAX_IMAGE_EDGE / Math.max(width, height));
+        Bitmap transport = source;
+        boolean scaled = scale < 1f;
+        if (scaled) {
+            int targetWidth = Math.max(1, Math.round(width * scale));
+            int targetHeight = Math.max(1, Math.round(height * scale));
+            transport = Bitmap.createScaledBitmap(source, targetWidth, targetHeight, true);
+        }
+        try {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            if (!transport.compress(Bitmap.CompressFormat.JPEG, IMAGE_JPEG_QUALITY, out)) return new byte[0];
+            return out.toByteArray();
+        } finally {
+            if (scaled && transport != source && !transport.isRecycled()) transport.recycle();
+        }
+    }
     private static String read(InputStream input) throws Exception {
         if (input == null) return "";
         StringBuilder out = new StringBuilder();
