@@ -151,8 +151,9 @@ public final class GeminiProviderTest {
 
     @Test public void automaticFailoverStopsOnNonRetryableFailure() {
         java.util.List<String> attempted = new java.util.ArrayList<>();
-        java.util.List<String> models = Arrays.asList(OrbitModelCatalog.GEMINI_38_FLASH,
-                GeminiProvider.fallbackModels());
+        java.util.List<String> models = new java.util.ArrayList<>();
+        models.add(OrbitModelCatalog.GEMINI_38_FLASH);
+        models.addAll(Arrays.asList(GeminiProvider.fallbackModels()));
         GeminiProvider.ModelResult result = GeminiProvider.runModelFallback(models, model -> {
             attempted.add(model);
             throw new IllegalArgumentException("invalid request");
