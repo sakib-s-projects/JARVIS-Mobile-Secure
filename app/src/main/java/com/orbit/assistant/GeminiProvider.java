@@ -59,24 +59,20 @@ final class GeminiProvider implements AiProvider {
             List<String> models = new ArrayList<>();
             models.add(request.selection.model);
             for (String fallback : FALLBACKS) if (!models.contains(fallback)) models.add(fallback);
-            String lastError = "Gemini did not return a response.";
-            for (String model : models) {
-                try {
-                    String answer = generate(key, model, systemPrompt(request), conversationPrompt(request), request.explicitAttachment ? request.images : java.util.Collections.emptyList());
-                    if (!answer.trim().isEmpty()) {
-                        ResponseDetails details = ResponseDetails.sentWith(
-                                AiSelection.of(Prefs.PROVIDER_GEMINI, model, null));
-                        callback.onSuccess(new AssistantReply(answer.replace("—", "-"),
-                                new ArrayList<>()).withDetails(details));
-                        return;
-                    }
-                    lastError = "Gemini " + model + " returned no text.";
-                } catch (Exception e) {
-                    lastError = safeError(e);
-                    if (!retryable(e)) break;
-                }
+            final String system = systemPrompt(request);
+            final String prompt = conversationPrompt(request);
+            final List<Bitmap> images = request.explicitAttachment
+                    ? request.images : java.util.Collections.emptyList();
+            ModelResult result = runModelFallback(models, model ->
+                    generate(key, model, system, prompt, images));
+            if (result.answer != null && !result.answer.trim().isEmpty()) {
+                ResponseDetails details = ResponseDetails.sentWith(
+                        AiSelection.of(Prefs.PROVIDER_GEMINI, result.model, null));
+                callback.onSuccess(new AssistantReply(result.answer.replace("—", "-"),
+                        new ArrayList<>()).withDetails(details));
+            } else {
+                callback.onError(result.error);
             }
-            callback.onError(lastError);
         });
     }
 
@@ -212,6 +208,33 @@ final class GeminiProvider implements AiProvider {
         }
         return out.toString();
     }
+    interface ModelCall { String generate(String model) throws Exception; }
+
+    static final class ModelResult {
+        final String model;
+        final String answer;
+        final String error;
+        ModelResult(String model, String answer, String error) {
+            this.model = model; this.answer = answer; this.error = error;
+        }
+    }
+
+    /** Runs the requested model first, then configured backups only for transient failures. */
+    static ModelResult runModelFallback(List<String> models, ModelCall call) {
+        String lastError = "Gemini did not return a response.";
+        for (String model : models) {
+            try {
+                String answer = call.generate(model);
+                if (answer != null && !answer.trim().isEmpty()) return new ModelResult(model, answer, null);
+                lastError = "Gemini " + model + " returned no text.";
+            } catch (Exception e) {
+                lastError = safeError(e);
+                if (!retryable(e)) break;
+            }
+        }
+        return new ModelResult(null, null, lastError);
+    }
+
     static boolean retryable(Exception e) {
         if (e instanceof HttpFailure) return retryableHttpStatus(((HttpFailure)e).code);
         // Retry transient transport failures, but do not retry certificate/TLS failures or
