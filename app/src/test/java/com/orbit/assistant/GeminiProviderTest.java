@@ -5,6 +5,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -94,6 +96,17 @@ public final class GeminiProviderTest {
         assertTrue(user.contains(injectedTask));
     }
 
+    @Test public void imageTransportDownscalesLargePhotosWithoutRecyclingSource() throws Exception {
+        Bitmap source = Bitmap.createBitmap(2000, 1000, Bitmap.Config.ARGB_8888);
+        byte[] encoded = GeminiProvider.encodeImageForRequest(source);
+        Bitmap decoded = BitmapFactory.decodeByteArray(encoded, 0, encoded.length);
+        assertTrue(encoded.length > 0);
+        assertTrue(decoded != null);
+        assertTrue(Math.max(decoded.getWidth(), decoded.getHeight()) <= 1536);
+        assertFalse(source.isRecycled());
+        decoded.recycle();
+        source.recycle();
+    }
     @Test public void fallbackRetriesOnlyTransientTransportAndServiceFailures() throws Exception {
         assertTrue(GeminiProvider.retryable(new IOException("temporary network failure")));
         assertFalse(GeminiProvider.retryable(new SSLHandshakeException("certificate rejected")));
