@@ -50,6 +50,8 @@ final class GeminiProvider implements AiProvider {
     }
     @Override public boolean selectable(Context c) { return true; }
 
+    static String[] fallbackModels() { return FALLBACKS.clone(); }
+
     @Override public void send(Context c, AiRequest request, AssistantClient.Callback callback) {
         String key = SecureStore.loadGeminiKey(c);
         if (key.isEmpty()) { callback.onError("Add a Gemini API key in AI Providers first."); return; }
