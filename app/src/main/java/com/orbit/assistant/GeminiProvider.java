@@ -161,9 +161,7 @@ final class GeminiProvider implements AiProvider {
             JSONArray parts = new JSONArray().put(new JSONObject().put("text", prompt));
             if (images != null) for (Bitmap bitmap : images) {
                 if (bitmap == null || bitmap.isRecycled()) continue;
-                ByteArrayOutputStream imageBytes = new ByteArrayOutputStream();
-                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, IMAGE_JPEG_QUALITY, imageBytes)) continue;
-                byte[] imageData = imageBytes.toByteArray();
+                byte[] imageData = encodeImageForRequest(bitmap);
                 if (imageData.length == 0) continue;
                 String encoded = android.util.Base64.encodeToString(imageData, android.util.Base64.NO_WRAP);
                 parts.put(new JSONObject().put("inlineData", new JSONObject()
@@ -196,6 +194,13 @@ final class GeminiProvider implements AiProvider {
         } finally { conn.disconnect(); }
     }
 
+    /** Encodes the supplied bitmap without resizing it; full pixel dimensions are retained. */
+    static byte[] encodeImageForRequest(Bitmap source) throws IOException {
+        if (source == null || source.isRecycled()) return new byte[0];
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        if (!source.compress(Bitmap.CompressFormat.JPEG, IMAGE_JPEG_QUALITY, out)) return new byte[0];
+        return out.toByteArray();
+    }
     private static String read(InputStream input) throws Exception {
         if (input == null) return "";
         StringBuilder out = new StringBuilder();
