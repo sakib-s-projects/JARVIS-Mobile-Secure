@@ -19,13 +19,13 @@ public final class AttachmentStore {
 
     public static String savePendingScreen(Context c, Bitmap bitmap) {
         if (bitmap == null) return "";
-        return save(c, bitmap, "pending", 1280, 78);
+        return save(c, bitmap, "pending", 0, 95);
     }
 
     /** Explicit user attachments are always retained privately for local chat history. */
     public static String saveHistoryAttachment(Context c, Bitmap bitmap) {
         if (bitmap == null) return "";
-        return save(c, bitmap, "history", 1280, 80);
+        return save(c, bitmap, "history", 0, 95);
     }
 
     /** Most recent assistant-captured screen, used by the full app's Current screen action. */
@@ -40,7 +40,7 @@ public final class AttachmentStore {
             if (!dir.exists() && !dir.mkdirs()) return "";
             File outFile = new File(dir, UUID.randomUUID().toString() + ".jpg");
             Bitmap source = bitmap;
-            if (bitmap.getWidth() > maxPx || bitmap.getHeight() > maxPx) {
+            if (maxPx > 0 && (bitmap.getWidth() > maxPx || bitmap.getHeight() > maxPx)) {
                 float scale = Math.min(maxPx / (float) bitmap.getWidth(), maxPx / (float) bitmap.getHeight());
                 source = Bitmap.createScaledBitmap(bitmap,
                         Math.max(1, Math.round(bitmap.getWidth() * scale)),
