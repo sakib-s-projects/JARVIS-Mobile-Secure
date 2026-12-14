@@ -116,8 +116,9 @@ public final class OrbitRequestWorker extends Worker {
             return Result.success();
         }
 
+        int requestTimeoutSeconds = item.explicitAttachment && !images.isEmpty() ? 150 : 45;
         RequestOutcome outcome = performRequest(c, item, images, history,
-                item.selection, id, true, 45);
+                item.selection, id, true, requestTimeoutSeconds);
         if (cancelled(c, id)) return Result.success();
 
         // Hosted search can occasionally return a short-lived capacity error even when ordinary
