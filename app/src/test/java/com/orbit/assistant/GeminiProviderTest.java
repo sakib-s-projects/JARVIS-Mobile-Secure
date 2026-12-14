@@ -41,14 +41,13 @@ public final class GeminiProviderTest {
 
     @Test public void officialFlashFallbackModelsAreOrderedAndHaveNoUnsupportedFeatures() {
         assertEquals(Arrays.asList(OrbitModelCatalog.GEMINI_38_FLASH,
-                        OrbitModelCatalog.GEMINI_36_FLASH, OrbitModelCatalog.GEMINI_35_FLASH,
+                        OrbitModelCatalog.GEMINI_35_FLASH,
                         OrbitModelCatalog.GEMINI_35_FLASH_LITE, OrbitModelCatalog.GEMINI_31_FLASH_LITE),
                 Arrays.asList(
                         OrbitModelCatalog.modelsFor(Prefs.PROVIDER_GEMINI).get(0).id,
                         OrbitModelCatalog.modelsFor(Prefs.PROVIDER_GEMINI).get(1).id,
                         OrbitModelCatalog.modelsFor(Prefs.PROVIDER_GEMINI).get(2).id,
-                        OrbitModelCatalog.modelsFor(Prefs.PROVIDER_GEMINI).get(3).id,
-                        OrbitModelCatalog.modelsFor(Prefs.PROVIDER_GEMINI).get(4).id));
+                        OrbitModelCatalog.modelsFor(Prefs.PROVIDER_GEMINI).get(3).id));
         AiCapabilities caps = AiProviders.byId(Prefs.PROVIDER_GEMINI).capabilities();
         assertFalse(caps.streaming);
         assertFalse(caps.deviceActions);
@@ -96,13 +95,14 @@ public final class GeminiProviderTest {
         assertTrue(user.contains(injectedTask));
     }
 
-    @Test public void imageTransportDownscalesLargePhotosWithoutRecyclingSource() throws Exception {
-        Bitmap source = Bitmap.createBitmap(2000, 1000, Bitmap.Config.ARGB_8888);
+    @Test public void imageTransportPreservesFullPhotoResolution() throws Exception {
+        Bitmap source = Bitmap.createBitmap(4000, 3000, Bitmap.Config.ARGB_8888);
         byte[] encoded = GeminiProvider.encodeImageForRequest(source);
         Bitmap decoded = BitmapFactory.decodeByteArray(encoded, 0, encoded.length);
         assertTrue(encoded.length > 0);
         assertTrue(decoded != null);
-        assertTrue(Math.max(decoded.getWidth(), decoded.getHeight()) <= 1536);
+        assertEquals(4000, decoded.getWidth());
+        assertEquals(3000, decoded.getHeight());
         assertFalse(source.isRecycled());
         decoded.recycle();
         source.recycle();
