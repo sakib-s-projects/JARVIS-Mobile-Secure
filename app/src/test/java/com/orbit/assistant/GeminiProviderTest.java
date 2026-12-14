@@ -113,6 +113,24 @@ public final class GeminiProviderTest {
         decoded.recycle();
         source.recycle();
     }
+    @Test public void userAttachmentsAreStoredWithoutResolutionDownscaling() {
+        Bitmap source = Bitmap.createBitmap(4000, 3000, Bitmap.Config.ARGB_8888);
+        String pending = AttachmentStore.savePendingScreen(context, source);
+        String history = AttachmentStore.saveHistoryAttachment(context, source);
+        Bitmap pendingCopy = AttachmentStore.load(pending);
+        Bitmap historyCopy = AttachmentStore.load(history);
+        assertTrue(pendingCopy != null);
+        assertTrue(historyCopy != null);
+        assertEquals(4000, pendingCopy.getWidth());
+        assertEquals(3000, pendingCopy.getHeight());
+        assertEquals(4000, historyCopy.getWidth());
+        assertEquals(3000, historyCopy.getHeight());
+        AttachmentStore.delete(pending);
+        AttachmentStore.delete(history);
+        pendingCopy.recycle();
+        historyCopy.recycle();
+        source.recycle();
+    }
     @Test public void fallbackRetriesOnlyTransientTransportAndServiceFailures() throws Exception {
         assertTrue(GeminiProvider.retryable(new IOException("temporary network failure")));
         assertFalse(GeminiProvider.retryable(new SSLHandshakeException("certificate rejected")));
