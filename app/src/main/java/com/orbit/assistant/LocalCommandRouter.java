@@ -270,6 +270,40 @@ public final class LocalCommandRouter {
                     "ফোনের রিং চালু করছি।", "রিং চালু করো");
         }
 
+        Matcher bengaliTimer = Pattern.compile(
+                "^(\\d{1,3})\\s*(সেকেন্ড|মিনিট|ঘণ্টা|ঘন্টা)(?:\\s+এর)?\\s+টাইমার\\s+(?:দাও|সেট\\s+করো|চালু\\s+করো)$")
+                .matcher(q);
+        if (bengaliTimer.matches()) {
+            int amount = Integer.parseInt(bengaliTimer.group(1));
+            String unit = bengaliTimer.group(2);
+            long seconds = amount * ("সেকেন্ড".equals(unit) ? 1L
+                    : ("মিনিট".equals(unit) ? 60L : 3600L));
+            if (seconds <= 0 || seconds > 86400) return null;
+            return new ParsedCommand(action("SET_TIMER",
+                    new JSONObject().put("seconds", (int) seconds).put("label", "JARVIS timer")),
+                    " " + amount + " " + unit + " এর টাইমার দিচ্ছি।", "টাইমার " + amount + " " + unit);
+        }
+
+        Matcher bengaliAlarm = Pattern.compile(
+                "^(সকাল|দুপুর|বিকাল|বিকেল|সন্ধ্যা|রাত)\\s*(\\d{1,2})(?:[:.]([0-5]\\d))?\\s*(?:টায়|টায়|টা)?\\s+অ্যালার্ম\\s+(?:দাও|সেট\\s+করো)$")
+                .matcher(q);
+        if (bengaliAlarm.matches()) {
+            String period = bengaliAlarm.group(1);
+            int hour = Integer.parseInt(bengaliAlarm.group(2));
+            int minute = bengaliAlarm.group(3) == null ? 0 : Integer.parseInt(bengaliAlarm.group(3));
+            if (hour < 1 || hour > 12) return null;
+            if ("দুপুর".equals(period) || "বিকাল".equals(period)
+                    || "বিকেল".equals(period) || "সন্ধ্যা".equals(period) || "রাত".equals(period)) {
+                if (hour != 12) hour += 12;
+            } else if (hour == 12) {
+                hour = 0;
+            }
+            return new ParsedCommand(action("SET_ALARM", new JSONObject()
+                    .put("hour", hour).put("minute", minute).put("label", "JARVIS alarm")),
+                    "অ্যালার্ম " + hour + ":" + String.format(Locale.US, "%02d", minute) + " এ দিচ্ছি।",
+                    "অ্যালার্ম " + hour + ":" + minute);
+        }
+
         if (q.matches("^(?:গান|মিউজিক)(?:টা)?\\s+(?:থামাও|পজ\\s+করো|বন্ধ\\s+করো)$")) {
             return new ParsedCommand(action("MEDIA_CONTROL", new JSONObject().put("command", "PAUSE")),
                     "গান থামাচ্ছি।", "গান থামাও");
