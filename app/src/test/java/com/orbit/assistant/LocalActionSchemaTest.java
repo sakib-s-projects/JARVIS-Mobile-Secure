@@ -80,10 +80,11 @@ public final class LocalActionSchemaTest {
                 accepted("{\"action\":\"OPEN_SETTINGS\",\"params\":{}}").type);
         assertEquals("SET_BLUETOOTH",
                 accepted("{\"action\":\"SET_BLUETOOTH\",\"params\":{\"enabled\":true}}").type);
+        assertEquals("GO_HOME", accepted("{\"action\":\"GO_HOME\",\"params\":{}}").type);
     }
 
     @Test public void theAllowlistIsTheOneOrbitDocuments() {
-        assertEquals(11, LocalActionSchema.ALLOWED_ACTIONS.size());
+        assertEquals(12, LocalActionSchema.ALLOWED_ACTIONS.size());
         for (String dangerous : new String[]{"SMS", "SMS_CONTACT", "DIAL", "DIAL_CONTACT",
                 "OPEN_URL", "WEB_SEARCH", "SHARE", "COPY", "CREATE_EVENT", "ADD_CALENDAR_EVENTS",
                 "SET_REMINDER", "NAVIGATE", "EXTENSION_ACTION"}) {
