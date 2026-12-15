@@ -4,7 +4,9 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import android.app.Application;
+import android.app.Activity;
+import android.content.pm.ActivityInfo;
+import android.content.pm.ResolveInfo;
 import android.content.Intent;
 import android.bluetooth.BluetoothAdapter;
 import android.provider.Settings;
@@ -15,7 +17,7 @@ import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
-import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Robolectric;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 
@@ -41,7 +43,13 @@ public final class BluetoothActionPlatformTest {
     }
 
     private static void assertSystemHandoff(boolean enabled, String expectedAction) throws Exception {
-        Application context = RuntimeEnvironment.getApplication();
+        Activity context = Robolectric.buildActivity(Activity.class).setup().get();
+        ResolveInfo handler = new ResolveInfo();
+        handler.activityInfo = new ActivityInfo();
+        handler.activityInfo.packageName = context.getPackageName();
+        handler.activityInfo.name = "PlatformSettingsHandler";
+        Shadows.shadowOf(context.getPackageManager()).addResolveInfoForIntent(
+                new Intent(expectedAction), handler);
         AssistantReply.Action action = new AssistantReply.Action("SET_BLUETOOTH",
                 new JSONObject().put("enabled", enabled), false);
 
