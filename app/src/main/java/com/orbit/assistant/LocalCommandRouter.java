@@ -257,7 +257,7 @@ public final class LocalCommandRouter {
                     spoken, lower ? "১০ শতাংশ কমাও" : "১০ শতাংশ বাড়াও");
         }
 
-        if (q.matches("^(?:ফোনের\\s+)?(?:সাইলেন্ট|নীরব)(?:\\s+মোড)?\\s+করো$")) {
+        if (q.matches("^(?:ফোনের?|মোবাইলের)?\\s*(?:সাইলেন্ট|নীরব)(?:\\s+মোড)?\\s+করো$")) {
             return new ParsedCommand(action("SET_RINGER_MODE", new JSONObject().put("mode", "silent")),
                     "ফোন সাইলেন্ট করছি।", "ফোন সাইলেন্ট করো");
         }
