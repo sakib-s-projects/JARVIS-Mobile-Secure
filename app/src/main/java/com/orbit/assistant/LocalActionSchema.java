@@ -296,7 +296,8 @@ public final class LocalActionSchema {
 
     /** Actions that take the user to another screen, so at most one may run and it must be last. */
     static final Set<String> FOREGROUND_ACTIONS = keys("OPEN_APP", "OPEN_SETTINGS",
-            "OPEN_INTERNET_PANEL", "OPEN_BLUETOOTH_SETTINGS", "OPEN_SETTINGS_PAGE", "SET_ALARM");
+            "OPEN_INTERNET_PANEL", "OPEN_BLUETOOTH_SETTINGS", "OPEN_SETTINGS_PAGE",
+            "SET_BLUETOOTH", "GO_HOME", "SET_ALARM");
 
     /**
      * Validates a whole response that may hold one action, several, or an undo request.
