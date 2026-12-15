@@ -31,6 +31,9 @@ public final class ActionSchema {
             case "OPEN_INTERNET_PANEL":
             case "OPEN_BLUETOOTH_SETTINGS":
                 return only(p);
+            case "OPEN_SETTINGS_PAGE":
+                return only(p, "page") && string(p, "page", 32)
+                        && isSettingsPage(p.optString("page", ""));
             case "OPEN_APP":
                 return only(p, "app", "package") && stringIfPresent(p, "app", 100)
                         && stringIfPresent(p, "package", 160)
@@ -123,6 +126,7 @@ public final class ActionSchema {
         if (rawType == null) return false;
         switch (rawType.trim().toUpperCase(Locale.US)) {
             case "OPEN_SETTINGS": case "OPEN_INTERNET_PANEL": case "OPEN_BLUETOOTH_SETTINGS":
+            case "OPEN_SETTINGS_PAGE":
             case "OPEN_APP": case "SET_TIMER": case "SET_ALARM": case "SET_REMINDER":
             case "CREATE_EVENT": case "ADD_CALENDAR_EVENTS": case "NAVIGATE":
             case "DIAL": case "DIAL_CONTACT": case "SMS": case "SMS_CONTACT":
@@ -206,6 +210,19 @@ public final class ActionSchema {
         // Samsung owns its own recurrence vocabulary. Preserve an explicit, bounded repeat
         // instruction for Samsung handoff; Orbit's local scheduler remains daily/weekly only.
         return destination != null && destination.trim().toLowerCase(Locale.US).contains("samsung");
+    }
+
+    private static boolean isSettingsPage(String value) {
+        if (value == null) return false;
+        switch (value.trim().toLowerCase(Locale.US)) {
+            case "display": case "screen": case "sound": case "audio": case "apps":
+            case "applications": case "app info": case "notifications": case "location":
+            case "battery": case "battery saver": case "storage": case "date and time":
+            case "time": case "security": case "privacy": case "accessibility":
+            case "language": case "keyboard":
+                return true;
+            default: return false;
+        }
     }
 
     private static boolean validMediaCommand(String value) {
