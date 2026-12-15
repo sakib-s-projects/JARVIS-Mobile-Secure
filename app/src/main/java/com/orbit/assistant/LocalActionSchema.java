@@ -66,7 +66,8 @@ public final class LocalActionSchema {
                     "SET_TIMER",
                     "SET_ALARM",
                     "OPEN_APP",
-                    "OPEN_SETTINGS")));
+                    "OPEN_SETTINGS",
+                    "SET_BLUETOOTH")));
 
     /**
      * Field names that have no business in a local action.
@@ -172,6 +173,7 @@ public final class LocalActionSchema {
         m.put("SET_ALARM", keys("hour", "hours", "minute", "minutes", "label"));
         m.put("OPEN_APP", keys("app", "name"));
         m.put("OPEN_SETTINGS", keys("page"));
+        m.put("SET_BLUETOOTH", keys("enabled", "on", "state"));
         m.put(UNDO_LAST, keys());
         ALLOWED_PARAMS = Collections.unmodifiableMap(m);
     }
@@ -406,6 +408,7 @@ public final class LocalActionSchema {
         m.put("OPEN_INTERNET_PANEL", evidence("wi-?fi|internet|mobile data|network",
                 "ওয়াই-?ফাই|ওয়াই-?ফাই|ইন্টারনেট|মোবাইল\\s+ডাটা|মোবাইল\\s+ডেটা"));
         m.put("OPEN_BLUETOOTH_SETTINGS", evidence("bluetooth", "ব্লুটুথ"));
+        m.put("SET_BLUETOOTH", evidence("bluetooth", "ব্লুটুথ"));
         EVIDENCE = Collections.unmodifiableMap(m);
     }
 
@@ -534,6 +537,11 @@ public final class LocalActionSchema {
                         return Validation.reject(REJECT_UNKNOWN_APP);
                     }
                     return accept(type, new JSONObject().put("app", resolved.trim()), "app");
+                }
+                case "SET_BLUETOOTH": {
+                    Boolean enabled = readBoolean(params, "enabled", "on", "state");
+                    if (enabled == null) return Validation.reject(REJECT_BAD_PARAMS);
+                    return accept(type, new JSONObject().put("enabled", enabled.booleanValue()), "bluetooth");
                 }
                 case "OPEN_SETTINGS": {
                     // A page is a word from a fixed list that maps onto an action Orbit already
