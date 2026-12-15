@@ -347,10 +347,9 @@ public final class LocalCommandRouter {
 
         if (q.matches("^ব্লুটুথ(?:টা)?\\s+(?:চালু\\s+করো|অন\\s+করো|বন্ধ\\s+করো|অফ\\s+করো)$")) {
             boolean enable = q.contains("চালু") || q.contains("অন");
-            return new ParsedCommand(action("OPEN_BLUETOOTH_SETTINGS", new JSONObject()),
-                    enable ? "ব্লুটুথ সেটিংস খুলছি—Android-এর অনুমতি/নিয়ন্ত্রণ থেকে চালু করুন।"
-                            : "ব্লুটুথ সেটিংস খুলছি—সেখান থেকে বন্ধ করুন।",
-                    enable ? "ব্লুটুথ চালু করার সেটিংস খোলো" : "ব্লুটুথ বন্ধ করার সেটিংস খোলো");
+            return new ParsedCommand(action("SET_BLUETOOTH", new JSONObject().put("enabled", enable)),
+                    enable ? "ব্লুটুথ চালু করার অনুরোধ পাঠাচ্ছি।" : "ব্লুটুথ বন্ধ করার অনুরোধ পাঠাচ্ছি।",
+                    enable ? "ব্লুটুথ চালু করো" : "ব্লুটুথ বন্ধ করো");
         }
 
         Matcher app = Pattern.compile("^(.{2,40}?)\\s+অ্যাপ\\s+(?:খোলো|চালু\\s+করো|ওপেন\\s+করো)$").matcher(q);
