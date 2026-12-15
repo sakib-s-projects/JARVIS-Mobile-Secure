@@ -34,6 +34,8 @@ public final class ActionSchema {
             case "OPEN_SETTINGS_PAGE":
                 return only(p, "page") && string(p, "page", 32)
                         && isSettingsPage(p.optString("page", ""));
+            case "SET_BLUETOOTH":
+                return only(p, "enabled") && p.has("enabled") && p.opt("enabled") instanceof Boolean;
             case "OPEN_APP":
                 return only(p, "app", "package") && stringIfPresent(p, "app", 100)
                         && stringIfPresent(p, "package", 160)
