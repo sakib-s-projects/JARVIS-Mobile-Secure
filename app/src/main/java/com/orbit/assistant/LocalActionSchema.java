@@ -67,7 +67,8 @@ public final class LocalActionSchema {
                     "SET_ALARM",
                     "OPEN_APP",
                     "OPEN_SETTINGS",
-                    "SET_BLUETOOTH")));
+                    "SET_BLUETOOTH",
+                    "GO_HOME")));
 
     /**
      * Field names that have no business in a local action.
@@ -174,6 +175,7 @@ public final class LocalActionSchema {
         m.put("OPEN_APP", keys("app", "name"));
         m.put("OPEN_SETTINGS", keys("page"));
         m.put("SET_BLUETOOTH", keys("enabled", "on", "state"));
+        m.put("GO_HOME", keys());
         m.put(UNDO_LAST, keys());
         ALLOWED_PARAMS = Collections.unmodifiableMap(m);
     }
@@ -409,6 +411,7 @@ public final class LocalActionSchema {
                 "ওয়াই-?ফাই|ওয়াই-?ফাই|ইন্টারনেট|মোবাইল\\s+ডাটা|মোবাইল\\s+ডেটা"));
         m.put("OPEN_BLUETOOTH_SETTINGS", evidence("bluetooth", "ব্লুটুথ"));
         m.put("SET_BLUETOOTH", evidence("bluetooth", "ব্লুটুথ"));
+        m.put("GO_HOME", evidence("home screen|go home|exit app|close app", "হোম|হোম স্ক্রিন|অ্যাপ থেকে বের"));
         EVIDENCE = Collections.unmodifiableMap(m);
     }
 
@@ -538,6 +541,8 @@ public final class LocalActionSchema {
                     }
                     return accept(type, new JSONObject().put("app", resolved.trim()), "app");
                 }
+                case "GO_HOME":
+                    return accept(type, new JSONObject(), "navigation");
                 case "SET_BLUETOOTH": {
                     Boolean enabled = readBoolean(params, "enabled", "on", "state");
                     if (enabled == null) return Validation.reject(REJECT_BAD_PARAMS);
