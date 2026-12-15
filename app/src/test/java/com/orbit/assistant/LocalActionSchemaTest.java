@@ -159,6 +159,19 @@ public final class LocalActionSchemaTest {
                         + "\"params\":{\"on\":true}}]}").type);
     }
 
+    @Test public void relativeBrightnessAndVolumeDeltasAreTypedAndBounded() {
+        assertEquals(-10, accepted("{\"action\":\"SET_VOLUME\",\"params\":{\"delta\":-10}}")
+                .params.optInt("delta"));
+        assertEquals(10, accepted("{\"action\":\"SET_BRIGHTNESS\",\"params\":{\"delta\":10}}")
+                .params.optInt("delta"));
+        rejected(LocalActionSchema.REJECT_OUT_OF_RANGE,
+                "{\"action\":\"SET_VOLUME\",\"params\":{\"delta\":0}}");
+        rejected(LocalActionSchema.REJECT_OUT_OF_RANGE,
+                "{\"action\":\"SET_BRIGHTNESS\",\"params\":{\"delta\":101}}");
+        rejected(LocalActionSchema.REJECT_BAD_PARAMS,
+                "{\"action\":\"SET_VOLUME\",\"params\":{\"delta\":\"a little\"}}");
+    }
+
     @Test public void outOfRangeValuesAreRejectedRatherThanClamped() {
         rejected(LocalActionSchema.REJECT_OUT_OF_RANGE,
                 "{\"action\":\"SET_BRIGHTNESS\",\"params\":{\"percent\":-1}}");
