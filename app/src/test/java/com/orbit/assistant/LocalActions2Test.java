@@ -371,6 +371,8 @@ public final class LocalActions2Test {
                 LocalCommandRouter.tryHandle(context, "ভলিউম কমাও"));
         assertNotNull("an explicit relative brightness command is actionable",
                 LocalCommandRouter.tryHandle(context, "ব্রাইটনেস বাড়াও"));
+        assertNotNull("an explicit relative brightness command is actionable",
+                LocalCommandRouter.tryHandle(context, "ব্রাইটনেস বাড়াও"));
         assertNull(LocalCommandRouter.tryHandle(context, "ব্রাইটনেস ১৫০%"));
         assertNull(LocalCommandRouter.tryHandle(context, "আজ আলো সুন্দর"));
     }
@@ -384,8 +386,8 @@ public final class LocalActions2Test {
                 "ডিএনডি চালু করো", "ডিএনডি মোড অন করো", "বিরক্ত করো না চালু করো",
                 "ডিএনডি বন্ধ করো", "বিরক্ত করো না মোড অফ করো",
                 "ব্রাইটনেস ৩০%", "উজ্জ্বলতা ৫০ করো", "স্ক্রিনের আলো ২৫%",
-                "ব্রাইটনেস সেট ৬০ করো", "ব্রাইটনেস বাড়াও", "ব্রাইটনেস কমাও",
-                "ভলিউম ৪০%", "শব্দের মাত্রা ২০ করো", "ভলিউম কমাও", "শব্দের মাত্রা বাড়াও"
+                "ব্রাইটনেস সেট ৬০ করো", "ব্রাইটনেস বাড়াও", "ব্রাইটনেস কমাও", "ব্রাইটনেস বাড়াও", "ব্রাইটনেস কমাও",
+                "ভলিউম ৪০%", "শব্দের মাত্রা ২০ করো", "ভলিউম কমাও", "শব্দের মাত্রা বাড়াও", "ভলিউম কমাও", "শব্দের মাত্রা বাড়াও"
         };
         String[] rejected = {
                 "কেন টর্চ কাজ করে", "কীভাবে টর্চ জ্বালাবো", "টর্চ কি জ্বালাবো",
