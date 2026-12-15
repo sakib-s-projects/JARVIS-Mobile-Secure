@@ -81,6 +81,8 @@ public final class LocalActionRoutingTest {
         assertAction("ব্লুটুথ চালু করো", "OPEN_BLUETOOTH_SETTINGS", null, null);
         assertAction("ব্লুটুথ বন্ধ করো", "OPEN_BLUETOOTH_SETTINGS", null, null);
         assertAction("ক্যালকুলেটর অ্যাপ খোলো", "OPEN_APP", "app", "ক্যালকুলেটর");
+        assertAction("ডিসপ্লে সেটিংস খোলো", "OPEN_SETTINGS_PAGE", "page", "display");
+        assertAction("নোটিফিকেশন সেটিংস খোলো", "OPEN_SETTINGS_PAGE", "page", "notifications");
     }
 
     private static void assertAction(String phrase, String expectedType, String parameter, Object value) {
