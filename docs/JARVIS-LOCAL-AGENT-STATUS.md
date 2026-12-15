@@ -37,3 +37,14 @@
 
 1. বিদ্যমান Reminder, To-do, Routine, Memory, Smart Vault, Accessibility, Backup/Restore ও action approval ব্যবস্থা অক্ষত রাখতে হবে।
 2. নতুন action engine, router, tool registry বা parallel execution system তৈরি করা যাবে না।
+
+## 3. Bengali Action / Device Control extension — 2026-12-15
+
+- Bengali deterministic command routing was extended for relative brightness/volume, ringer modes, media controls, timers, alarms, app launch, Bluetooth, selected Settings pages, and Home navigation.
+- Relative brightness/volume deltas are validated as integers in the range -100..100 (zero is rejected) before reaching the existing executor.
+- Bluetooth is a guarded platform-aware action: Android 10/11 uses the legacy adapter API with permissions capped at API 30; Android 12+ hands control to Android's own enable confirmation or Bluetooth Settings. This is not a bypass of newer Android restrictions.
+- The safe Settings allowlist opens common system pages only (display, sound, apps, this app's notifications/info, location, battery, storage, date/time, security, privacy, accessibility, language and keyboard). It does not claim to control every Android/OEM setting.
+- App launch uses the existing installed-app resolver. `GO_HOME` returns to the launcher but does not force-stop or kill the previous app; Android does not expose a general third-party force-stop API.
+- Offline Function Calling continues to use the existing optional on-device action model, strict `LocalActionSchema`, and the existing executor. No second engine or tool registry was added. Model installation/readiness and real inference on the phone remain separate runtime gates.
+- Multi-action plans remain capped at three steps, all-or-nothing, reject unrequested steps and repeated targets, and allow at most one foreground handoff as the final step.
+- CI verification for this section: PENDING until the latest Build and Native Tests runs complete. No physical Android device verification is claimed here.
