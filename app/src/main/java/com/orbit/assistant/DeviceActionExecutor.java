@@ -709,24 +709,10 @@ public final class DeviceActionExecutor {
     }
 
     /**
-     * Direct Bluetooth control is limited to Android 10-11 where the public adapter API permits it.
-     * Newer Android versions require the system-owned confirmation/settings UI; JARVIS never
-     * attempts to bypass that platform boundary.
+     * The app targets API 36. Android 10+ restricts ordinary apps from changing adapter state
+     * directly, so every supported version must hand control to Android's own UI.
      */
     private static Result setBluetooth(Context c, boolean enabled) {
-        if (android.os.Build.VERSION.SDK_INT <= 30) {
-            BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
-            if (adapter == null) return Result.unavailable("This device has no Bluetooth adapter");
-            if (adapter.isEnabled() == enabled) {
-                return Result.success(enabled ? "Bluetooth is already on" : "Bluetooth is already off");
-            }
-            boolean accepted = enabled ? adapter.enable() : adapter.disable();
-            return accepted
-                    ? Result.success(enabled
-                        ? "Android accepted the Bluetooth enable request; wait for the status icon to update"
-                        : "Android accepted the Bluetooth disable request; wait for the status icon to update")
-                    : Result.failed("Android did not accept the Bluetooth state change");
-        }
         if (enabled) {
             start(c, new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE));
             return Result.handedOff("Android's Bluetooth confirmation was opened; approve it to turn Bluetooth on");
