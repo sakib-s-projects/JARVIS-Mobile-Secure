@@ -338,6 +338,52 @@ public final class LocalActionSchemaTest {
         assertEquals(LocalActionSchema.REJECT_UNREQUESTED, extra.rejection);
     }
 
+    @Test public void threeStepMultiActionPlanIsAllowedButFourStepsAreRejected() {
+        String three = "{\"actions\":["
+                + "{\"action\":\"FLASHLIGHT\",\"params\":{\"on\":true}},"
+                + "{\"action\":\"SET_VOLUME\",\"params\":{\"percent\":30}},"
+                + "{\"action\":\"SET_BRIGHTNESS\",\"params\":{\"percent\":40}}]}";
+        LocalActionSchema.Plan accepted = LocalActionSchema.validatePlan(
+                three, APPS, "টর্চ জ্বালাও, ভলিউম কমাও, স্ক্রিনের আলো বাড়াও");
+        assertTrue(accepted.rejection, accepted.accepted());
+        assertEquals(LocalActionSchema.MAX_PLAN_ACTIONS, accepted.actions.size());
+
+        String four = three.substring(0, three.length() - 2)
+                + ",{\"action\":\"SET_RINGER_MODE\",\"params\":{\"mode\":\"silent\"}}]}";
+        LocalActionSchema.Plan rejected = LocalActionSchema.validatePlan(
+                four, APPS, "টর্চ জ্বালাও, ভলিউম কমাও, স্ক্রিনের আলো বাড়াও, রিং সাইলেন্ট করো");
+        assertFalse(rejected.accepted());
+        assertEquals(LocalActionSchema.REJECT_BAD_PLAN, rejected.rejection);
+    }
+
+    @Test public void multiActionPlanRejectsRepeatedTargetsAndForegroundActionsBeforeTheEnd() {
+        String repeated = "{\"actions\":["
+                + "{\"action\":\"FLASHLIGHT\",\"params\":{\"on\":true}},"
+                + "{\"action\":\"FLASHLIGHT\",\"params\":{\"on\":false}}]}";
+        LocalActionSchema.Plan duplicate = LocalActionSchema.validatePlan(
+                repeated, APPS, "টর্চ জ্বালাও এবং টর্চ বন্ধ করো");
+        assertFalse(duplicate.accepted());
+        assertEquals(LocalActionSchema.REJECT_BAD_PLAN, duplicate.rejection);
+
+        String foregroundFirst = "{\"actions\":["
+                + "{\"action\":\"OPEN_APP\",\"params\":{\"app\":\"Spotify\"}},"
+                + "{\"action\":\"SET_VOLUME\",\"params\":{\"percent\":30}}]}";
+        LocalActionSchema.Plan unsafeOrder = LocalActionSchema.validatePlan(
+                foregroundFirst, APPS, "Spotify অ্যাপ খোলো এবং ভলিউম কমাও");
+        assertFalse(unsafeOrder.accepted());
+        assertEquals(LocalActionSchema.REJECT_BAD_PLAN, unsafeOrder.rejection);
+    }
+
+    @Test public void foregroundHandoffIsAllowedOnlyAsTheFinalMultiActionStep() {
+        String valid = "{\"actions\":["
+                + "{\"action\":\"SET_VOLUME\",\"params\":{\"percent\":30}},"
+                + "{\"action\":\"OPEN_APP\",\"params\":{\"app\":\"Spotify\"}}]}";
+        LocalActionSchema.Plan accepted = LocalActionSchema.validatePlan(
+                valid, APPS, "ভলিউম কমাও এবং Spotify অ্যাপ খোলো");
+        assertTrue(accepted.rejection, accepted.accepted());
+        assertEquals(2, accepted.actions.size());
+    }
+
     @Test public void bengaliEvidenceDoesNotMatchUnrelatedWords() {
         assertFalse(LocalActionSchema.mentions("ভালো লাগছে", "FLASHLIGHT"));
         assertFalse(LocalActionSchema.mentions("ভলিউম কমাও", "FLASHLIGHT"));
