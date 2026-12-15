@@ -406,7 +406,9 @@ public final class OrbitLocalActionRouter {
         p.append("{\"action\":\"SET_TIMER\",\"params\":{\"seconds\":1-86400,\"label\":\"short name\"}}\n");
         p.append("{\"action\":\"SET_ALARM\",\"params\":{\"hour\":0-23,\"minute\":0-59}}\n");
         p.append("{\"action\":\"OPEN_APP\",\"params\":{\"app\":\"app name\"}}\n");
-        p.append("{\"action\":\"OPEN_SETTINGS\",\"params\":{\"page\":\"main|internet|bluetooth\"}}\n");
+        p.append("{\"action\":\"OPEN_SETTINGS\",\"params\":{\"page\":\"main|internet|bluetooth|display|sound|apps|notifications|location|battery|storage|date and time|security|privacy|accessibility|language|keyboard\"}}\n");
+        p.append("{\"action\":\"SET_BLUETOOTH\",\"params\":{\"enabled\":true}}\n");
+        p.append("{\"action\":\"GO_HOME\",\"params\":{}} // leave current app; does not force-stop it\n");
         p.append("Undo what Orbit just changed: {\"action\":\"UNDO_LAST\"}\n");
         p.append("Two or three requests in one sentence: {\"actions\":[{...},{...}]}\n");
         p.append("Anything else: {\"action\":\"NONE\"}\n");
