@@ -367,7 +367,10 @@ public final class LocalActions2Test {
 
     @Test public void ambiguousOrUnsupportedBengaliCommandsAreNotGuessed() {
         assertNull(LocalCommandRouter.tryHandle(context, "কেন টর্চ কাজ করে"));
-        assertNull(LocalCommandRouter.tryHandle(context, "ভলিউম কমাও"));
+        assertNotNull("an explicit relative volume command is actionable",
+                LocalCommandRouter.tryHandle(context, "ভলিউম কমাও"));
+        assertNotNull("an explicit relative brightness command is actionable",
+                LocalCommandRouter.tryHandle(context, "ব্রাইটনেস বাড়াও"));
         assertNull(LocalCommandRouter.tryHandle(context, "ব্রাইটনেস ১৫০%"));
         assertNull(LocalCommandRouter.tryHandle(context, "আজ আলো সুন্দর"));
     }
@@ -381,17 +384,17 @@ public final class LocalActions2Test {
                 "ডিএনডি চালু করো", "ডিএনডি মোড অন করো", "বিরক্ত করো না চালু করো",
                 "ডিএনডি বন্ধ করো", "বিরক্ত করো না মোড অফ করো",
                 "ব্রাইটনেস ৩০%", "উজ্জ্বলতা ৫০ করো", "স্ক্রিনের আলো ২৫%",
-                "ব্রাইটনেস সেট ৬০ করো",
-                "ভলিউম ৪০%", "শব্দের মাত্রা ২০ করো"
+                "ব্রাইটনেস সেট ৬০ করো", "ব্রাইটনেস বাড়াও", "ব্রাইটনেস কমাও",
+                "ভলিউম ৪০%", "শব্দের মাত্রা ২০ করো", "ভলিউম কমাও", "শব্দের মাত্রা বাড়াও"
         };
         String[] rejected = {
                 "কেন টর্চ কাজ করে", "কীভাবে টর্চ জ্বালাবো", "টর্চ কি জ্বালাবো",
                 "টর্চ জ্বালাবে", "টর্চ একটু জ্বালাও", "টর্চ চালু",
                 "লাইট অন", "ফোনের লাইট বন্ধ",
                 "ডিএনডি", "ডিএনডি চালু", "বিরক্ত করো না", "ডিএনডি মোড",
-                "ব্রাইটনেস", "ব্রাইটনেস বাড়াও", "ব্রাইটনেস কমাও",
+                "ব্রাইটনেস",
                 "ব্রাইটনেস ১০১%", "উজ্জ্বলতা ১৫০", "স্ক্রিনের আলো ২০০%",
-                "ভলিউম", "ভলিউম কমাও", "শব্দের মাত্রা বাড়াও",
+                "ভলিউম",
                 "ভলিউম ১০১%", "ভলিউম ১৫০",
                 "আগামীকাল ভলিউম ৪০%", "আমার ফোনে টর্চ জ্বালাও এখন",
                 "সেটিংস খুলে দাও", "সেটিংস খুলুন",
