@@ -761,23 +761,34 @@ public final class DeviceActionExecutor {
             start(c, direct);
             return Result.success("Opened app");
         }
-        // A dotted identifier is a package name, not an app label. Never fuzzy-match it
-        // against unrelated installed apps: a typo or unavailable package must fail closed.
-        if (w.matches("[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+")) {
-            return Result.unavailable("Could not find app package " + wanted);
-        }
+
+        // Resolve visible launcher activities explicitly as a fallback. This also supports
+        // Android package-visibility cases where getLaunchIntentForPackage returns null.
         Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
         List<ResolveInfo> infos = pm.queryIntentActivities(launcher, 0);
         ResolveInfo best = null;
+        boolean packageIdentifier = w.matches("[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+");
         for (ResolveInfo info : infos) {
+            if (info == null || info.activityInfo == null || !info.activityInfo.exported) continue;
+            String packageName = info.activityInfo.packageName;
             String label = info.loadLabel(pm).toString().toLowerCase(Locale.US);
-            if (label.equals(w)) { best = info; break; }
-            if (best == null && (label.contains(w) || w.contains(label))) best = info;
+            if (packageIdentifier) {
+                if (packageName != null && packageName.equalsIgnoreCase(wanted.trim())) {
+                    best = info;
+                    break;
+                }
+            } else {
+                if (label.equals(w)) { best = info; break; }
+                if (best == null && (label.contains(w) || w.contains(label))) best = info;
+            }
         }
-        if (best == null) return Result.unavailable("Could not find " + wanted);
-        Intent i = pm.getLaunchIntentForPackage(best.activityInfo.packageName);
-        if (i == null) return Result.unavailable("Could not launch " + wanted);
-        start(c, i);
+        if (best == null) {
+            return Result.unavailable(packageIdentifier
+                    ? "Could not find app package " + wanted : "Could not find " + wanted);
+        }
+        Intent launch = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                .setClassName(best.activityInfo.packageName, best.activityInfo.name);
+        start(c, launch);
         return Result.success("Opened " + best.loadLabel(pm));
     }
 
