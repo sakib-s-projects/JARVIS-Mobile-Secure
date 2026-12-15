@@ -78,6 +78,9 @@ public final class LocalActionRoutingTest {
         assertAction("গান চালাও", "MEDIA_CONTROL", "command", "PLAY");
         assertAction("পরের গান", "MEDIA_CONTROL", "command", "NEXT");
         assertAction("আগের গান", "MEDIA_CONTROL", "command", "PREVIOUS");
+        assertAction("১০ মিনিটের টাইমার দাও", "SET_TIMER", "seconds", 600);
+        assertAction("সকাল ৭টায় অ্যালার্ম দাও", "SET_ALARM", "hour", 7);
+        assertAction("রাত ৮টায় অ্যালার্ম দাও", "SET_ALARM", "hour", 20);
         assertAction("ব্লুটুথ চালু করো", "OPEN_BLUETOOTH_SETTINGS", null, null);
         assertAction("ব্লুটুথ বন্ধ করো", "OPEN_BLUETOOTH_SETTINGS", null, null);
         assertAction("ক্যালকুলেটর অ্যাপ খোলো", "OPEN_APP", "app", "ক্যালকুলেটর");
