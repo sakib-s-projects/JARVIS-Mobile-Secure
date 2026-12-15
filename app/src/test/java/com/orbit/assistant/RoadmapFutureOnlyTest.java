@@ -249,6 +249,19 @@ public final class RoadmapFutureOnlyTest {
         assertFalse(text.contains("account to test it with"));
     }
 
+    @Test public void v09LocalAgentWorkIsClearlyFutureWork() {
+        String text = roadmapText();
+        assertTrue(text.contains("Lightweight Local Brain"));
+        assertTrue(text.contains("Qwen3-0.6B INT4"));
+        assertTrue(text.contains("FunctionGemma-270M"));
+        assertTrue(text.contains("Bengali Voice Input & Offline Voice Output"));
+        assertTrue(text.contains("Sherpa-based Bengali speech"));
+        assertTrue(text.contains("small TTS engine"));
+        assertTrue(text.contains("Full Local Agent Integration"));
+        assertTrue(text.contains("existing Action System"));
+        assertTrue(text.contains("No always-listening microphone"));
+    }
+
     @Test public void thePageStillSaysItIsFutureOnly() {
         assertTrue(roadmapText().contains("future-only"));
     }
