@@ -66,6 +66,15 @@ public final class LocalActionRoutingTest {
                 LocalCommandRouter.tryHandle(context, "what's my battery at"));
     }
 
+    @Test public void BengaliTorchAndDoNotDisturbCommandsRouteDeterministically() {
+        assertAction("টর্চ জ্বালাও", "FLASHLIGHT", "on", true);
+        assertAction("টর্চ নিভাও", "FLASHLIGHT", "on", false);
+        assertAction("ডিএনডি চালু করো", "SET_DND", "enabled", true);
+        assertAction("ডিএনডি বন্ধ করো", "SET_DND", "enabled", false);
+        assertAction("ব্রাইটনেস ৪০ করো", "SET_BRIGHTNESS", "percent", 40);
+        assertAction("ভলিউম ৩০ করো", "SET_VOLUME", "percent", 30);
+    }
+
     @Test public void BengaliCommandsRouteToTheExistingValidatedDeviceActions() {
         assertAction("ভলিউম কমাও", "SET_VOLUME", "delta", -10);
         assertAction("ভলিউম বাড়াও", "SET_VOLUME", "delta", 10);
