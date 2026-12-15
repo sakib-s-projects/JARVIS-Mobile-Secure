@@ -374,6 +374,8 @@ public final class OrbitLocalActionRouter {
             case "SET_BLUETOOTH":
                 return p.optBoolean("enabled", false)
                         ? "Requesting Bluetooth on." : "Requesting Bluetooth off.";
+            case "GO_HOME":
+                return "Returning to the Home screen; the previous app will remain running.";
             case "OPEN_SETTINGS_PAGE":
                 return "Opening " + p.optString("page", "phone") + " settings.";
             default:
