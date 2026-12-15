@@ -400,6 +400,9 @@ public final class LocalActionSchema {
         m.put("OPEN_APP", evidence("open|launch|start|pull up|bring up|fire up|go to",
                 "খোলো|চালু\\s+করো|ওপেন\\s+করো|অ্যাপ"));
         m.put("OPEN_SETTINGS", evidence("settings?", "সেটিংস"));
+        m.put("OPEN_SETTINGS_PAGE", evidence(
+                "display|screen|sound|audio|apps|applications|notifications?|location|battery|storage|date and time|security|privacy|accessibility|language|keyboard",
+                "ডিসপ্লে|স্ক্রিন|সাউন্ড|অ্যাপ|নোটিফিকেশন|লোকেশন|অবস্থান|ব্যাটারি|স্টোরেজ|তারিখ|সময়|সময়|নিরাপত্তা|প্রাইভেসি|অ্যাক্সেসিবিলিটি|ভাষা|কিবোর্ড"));
         m.put("OPEN_INTERNET_PANEL", evidence("wi-?fi|internet|mobile data|network",
                 "ওয়াই-?ফাই|ওয়াই-?ফাই|ইন্টারনেট|মোবাইল\\s+ডাটা|মোবাইল\\s+ডেটা"));
         m.put("OPEN_BLUETOOTH_SETTINGS", evidence("bluetooth", "ব্লুটুথ"));
