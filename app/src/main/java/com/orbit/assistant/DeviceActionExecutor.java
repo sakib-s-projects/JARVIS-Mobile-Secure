@@ -147,6 +147,9 @@ public final class DeviceActionExecutor {
                     start(c, new Intent(Settings.ACTION_SETTINGS));
                     result = Result.success("Opened Settings");
                     break;
+                case "OPEN_SETTINGS_PAGE":
+                    result = openSettingsPage(c, p.optString("page", ""));
+                    break;
                 case "OPEN_APP":
                     result = openApp(c, p.optString("app", p.optString("package", "")));
                     break;
@@ -693,6 +696,35 @@ public final class DeviceActionExecutor {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if (intent.resolveActivity(c.getPackageManager()) == null) throw new IllegalStateException("No compatible app installed");
         c.startActivity(intent);
+    }
+
+    /** Opens only a fixed, public Android Settings destination; never mutates a setting. */
+    private static Result openSettingsPage(Context c, String rawPage) {
+        if (rawPage == null) return Result.failed("No Settings page specified");
+        String action;
+        switch (rawPage.trim().toLowerCase(Locale.US)) {
+            case "display": case "screen": action = Settings.ACTION_DISPLAY_SETTINGS; break;
+            case "sound": case "audio": action = Settings.ACTION_SOUND_SETTINGS; break;
+            case "apps": case "applications": action = Settings.ACTION_APPLICATION_SETTINGS; break;
+            case "app info": action = Settings.ACTION_APPLICATION_DETAILS_SETTINGS; break;
+            case "notifications": action = Settings.ACTION_NOTIFICATION_SETTINGS; break;
+            case "location": action = Settings.ACTION_LOCATION_SOURCE_SETTINGS; break;
+            case "battery": case "battery saver": action = Settings.ACTION_BATTERY_SAVER_SETTINGS; break;
+            case "storage": action = Settings.ACTION_INTERNAL_STORAGE_SETTINGS; break;
+            case "date and time": case "time": action = Settings.ACTION_DATE_SETTINGS; break;
+            case "security": action = Settings.ACTION_SECURITY_SETTINGS; break;
+            case "privacy": action = Settings.ACTION_PRIVACY_SETTINGS; break;
+            case "accessibility": action = Settings.ACTION_ACCESSIBILITY_SETTINGS; break;
+            case "language": action = Settings.ACTION_LOCALE_SETTINGS; break;
+            case "keyboard": action = Settings.ACTION_INPUT_METHOD_SETTINGS; break;
+            default: return Result.unavailable("That Settings page is not in JARVIS's safe allowlist");
+        }
+        Intent intent = new Intent(action);
+        if ("app info".equalsIgnoreCase(rawPage.trim())) {
+            intent.setData(Uri.parse("package:" + c.getPackageName()));
+        }
+        start(c, intent);
+        return Result.success("Opened " + rawPage.trim() + " settings");
     }
 
     private static Result openApp(Context c, String wanted) {
