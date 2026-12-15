@@ -69,13 +69,13 @@ public final class RoadmapActivity extends Activity {
         titles.setOrientation(LinearLayout.VERTICAL);
         titles.setPadding(UiKit.dp(this, 13), 0, 0, 0);
         titles.addView(UiKit.text(this, "Roadmap", 24, UiKit.TEXT, true));
-        titles.addView(UiKit.text(this, "What's next for Orbit", 13, UiKit.MUTED, false));
+        titles.addView(UiKit.text(this, "What's next for JARVIS", 13, UiKit.MUTED, false));
         header.addView(titles, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         page.addView(header);
 
         TextView intro = UiKit.text(this,
-                "Orbit's roadmap is a direction, not a promise of dates or release numbers. It starts with what is being built now. Shipped features stay in What's New; this page remains future-only.",
+                "JARVIS's roadmap is a direction, not a promise of dates or release numbers. It starts with what is being built now. Shipped features stay in What's New; this page remains future-only.",
                 13, UiKit.MUTED, false);
         intro.setLineSpacing(0, 1.14f);
         LinearLayout.LayoutParams introLp = new LinearLayout.LayoutParams(
@@ -127,10 +127,10 @@ public final class RoadmapActivity extends Activity {
                 {OrbitRoadmap.CURRENT, "Direct control over the AI that answers you. Still ahead "
                         + "in later Betas: a visual view of a chat's branches and comparing models "
                         + "side by side."},
-                {OrbitRoadmap.ORBIT_LOCAL_2, "More of Orbit working privately on your phone. Still "
+                {OrbitRoadmap.ORBIT_LOCAL_2, "More of JARVIS working privately on your phone. Still "
                         + "ahead: a choice of a larger Enhanced model on capable phones, and more "
                         + "on-device abilities as they can be done honestly. A request sent to "
-                        + "Orbit Local always stays on the phone."},
+                        + "JARVIS Local always stays on the phone."},
                 {OrbitRoadmap.SMART_VAULT, "What comes next for the Vault's search and suggestions: "
                         + "suggestions from more AI providers, tappable sources in Ask Vault "
                         + "answers, Ask Vault from the Side button, richer retrieval across whole "
