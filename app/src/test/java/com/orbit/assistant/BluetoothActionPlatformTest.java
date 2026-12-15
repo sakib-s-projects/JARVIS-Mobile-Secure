@@ -20,14 +20,14 @@ import org.robolectric.annotation.Config;
 
 /** Bluetooth changes are always handed to Android's system-owned UI on supported API levels. */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = {29, 35})
+@Config(sdk = 29)
 public final class BluetoothActionPlatformTest {
 
     @Test public void enablingBluetoothUsesAndroidConfirmationOnApi29() throws Exception {
         assertSystemHandoff(true, Intent.ACTION_REQUEST_ENABLE);
     }
 
-    @Test public void enablingBluetoothUsesAndroidConfirmationOnApi35() throws Exception {
+    @Test @Config(sdk = 35) public void enablingBluetoothUsesAndroidConfirmationOnApi35() throws Exception {
         assertSystemHandoff(true, Intent.ACTION_REQUEST_ENABLE);
     }
 
@@ -35,7 +35,7 @@ public final class BluetoothActionPlatformTest {
         assertSystemHandoff(false, Settings.ACTION_BLUETOOTH_SETTINGS);
     }
 
-    @Test public void disablingBluetoothUsesSettingsOnApi35() throws Exception {
+    @Test @Config(sdk = 35) public void disablingBluetoothUsesSettingsOnApi35() throws Exception {
         assertSystemHandoff(false, Settings.ACTION_BLUETOOTH_SETTINGS);
     }
 
