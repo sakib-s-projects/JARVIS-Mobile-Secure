@@ -175,6 +175,22 @@ public final class LocalActions2Test {
         assertEquals("OPEN_SETTINGS_PAGE", p.actions.get(2).type);
     }
 
+    @Test public void BluetoothAndHomeActionsPassTheSharedExecutorSchema() throws Exception {
+        AssistantReply.Action bluetoothOn = new AssistantReply.Action("SET_BLUETOOTH",
+                new org.json.JSONObject().put("enabled", true), false);
+        AssistantReply.Action bluetoothOff = new AssistantReply.Action("SET_BLUETOOTH",
+                new org.json.JSONObject().put("enabled", false), false);
+        AssistantReply.Action home = new AssistantReply.Action("GO_HOME",
+                new org.json.JSONObject(), false);
+        assertTrue(ActionSchema.isKnownType("SET_BLUETOOTH"));
+        assertTrue(ActionSchema.isValid(bluetoothOn));
+        assertTrue(ActionSchema.isValid(bluetoothOff));
+        assertTrue(ActionSchema.isKnownType("GO_HOME"));
+        assertTrue(ActionSchema.isValid(home));
+        assertFalse(ActionSchema.isValid(new AssistantReply.Action("SET_BLUETOOTH",
+                new org.json.JSONObject().put("enabled", "yes"), false)));
+    }
+
     @Test public void theModelVocabularyGainedNothingDangerous() {
         for (String dangerous : new String[]{"SMS", "DIAL", "OPEN_URL", "WEB_SEARCH", "SHARE",
                 "COPY", "CREATE_EVENT", "ADD_CALENDAR_EVENTS", "NAVIGATE", "EXTENSION_ACTION",
