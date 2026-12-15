@@ -93,7 +93,10 @@ public final class AppNavigationActionPlatformTest {
         handler.activityInfo = new ActivityInfo();
         handler.activityInfo.packageName = expected.getComponent() == null
                 ? context.getPackageName() : expected.getComponent().getPackageName();
-        handler.activityInfo.name = "PlatformLaunchHandler";
+        handler.activityInfo.name = expected.getComponent() == null
+                ? "PlatformLaunchHandler" : expected.getComponent().getClassName();
+        handler.activityInfo.exported = true;
+        handler.activityInfo.applicationInfo = context.getApplicationInfo();
         Shadows.shadowOf(context.getPackageManager()).addResolveInfoForIntent(expected, handler);
     }
 }
