@@ -66,6 +66,32 @@ public final class LocalActionRoutingTest {
                 LocalCommandRouter.tryHandle(context, "what's my battery at"));
     }
 
+    @Test public void BengaliCommandsRouteToTheExistingValidatedDeviceActions() {
+        assertAction("ভলিউম কমাও", "SET_VOLUME", "delta", -10);
+        assertAction("ভলিউম বাড়াও", "SET_VOLUME", "delta", 10);
+        assertAction("স্ক্রিনের আলো কমাও", "SET_BRIGHTNESS", "delta", -10);
+        assertAction("উজ্জ্বলতা বাড়াও", "SET_BRIGHTNESS", "delta", 10);
+        assertAction("ফোন সাইলেন্ট করো", "SET_RINGER_MODE", "mode", "silent");
+        assertAction("ফোন ভাইব্রেট করো", "SET_RINGER_MODE", "mode", "vibrate");
+        assertAction("রিং চালু করো", "SET_RINGER_MODE", "mode", "normal");
+        assertAction("গান থামাও", "MEDIA_CONTROL", "command", "PAUSE");
+        assertAction("গান চালাও", "MEDIA_CONTROL", "command", "PLAY");
+        assertAction("পরের গান", "MEDIA_CONTROL", "command", "NEXT");
+        assertAction("আগের গান", "MEDIA_CONTROL", "command", "PREVIOUS");
+        assertAction("ব্লুটুথ চালু করো", "OPEN_BLUETOOTH_SETTINGS", null, null);
+        assertAction("ব্লুটুথ বন্ধ করো", "OPEN_BLUETOOTH_SETTINGS", null, null);
+        assertAction("ক্যালকুলেটর অ্যাপ খোলো", "OPEN_APP", "app", "ক্যালকুলেটর");
+    }
+
+    private static void assertAction(String phrase, String expectedType, String parameter, Object value) {
+        AssistantReply reply = LocalCommandRouter.tryHandle(
+                org.robolectric.RuntimeEnvironment.getApplication(), phrase);
+        assertNotNull("Expected Bengali command to be handled: " + phrase, reply);
+        assertEquals(1, reply.actions.size());
+        assertEquals(expectedType, reply.actions.get(0).type);
+        if (parameter != null) assertEquals(value, reply.actions.get(0).params.opt(parameter));
+    }
+
     // ---- the gate ------------------------------------------------------------------------------
 
     /** Instructions about things Orbit can control are worth one attempt. */
