@@ -97,6 +97,8 @@ public final class AppNavigationActionPlatformTest {
                 ? "PlatformLaunchHandler" : expected.getComponent().getClassName();
         handler.activityInfo.exported = true;
         handler.activityInfo.applicationInfo = context.getApplicationInfo();
+        Shadows.shadowOf(context.getPackageManager()).addResolveInfoForIntent(
+                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), handler);
         Shadows.shadowOf(context.getPackageManager()).addResolveInfoForIntent(expected, handler);
     }
 }
