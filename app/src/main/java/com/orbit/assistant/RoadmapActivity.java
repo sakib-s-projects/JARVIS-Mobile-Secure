@@ -127,10 +127,13 @@ public final class RoadmapActivity extends Activity {
                 {OrbitRoadmap.CURRENT, "Direct control over the AI that answers you. Still ahead "
                         + "in later Betas: a visual view of a chat's branches and comparing models "
                         + "side by side."},
-                {OrbitRoadmap.ORBIT_LOCAL_2, "More of JARVIS working privately on your phone. Still "
-                        + "ahead: a choice of a larger Enhanced model on capable phones, and more "
-                        + "on-device abilities as they can be done honestly. A request sent to "
-                        + "JARVIS Local always stays on the phone."},
+                {OrbitRoadmap.ORBIT_LOCAL_2, "More of JARVIS working privately on your phone. Still ahead: "
+                        + "Lightweight Local Brain using Qwen3-0.6B INT4 and FunctionGemma-270M; "
+                        + "Bengali Voice Input & Offline Voice Output with Sherpa-based Bengali "
+                        + "speech recognition and a small TTS engine; and Full Local Agent "
+                        + "Integration: voice input through the local brain to the existing "
+                        + "Action System and back through voice output. No always-listening "
+                        + "microphone. A request sent to JARVIS Local always stays on the phone."},
                 {OrbitRoadmap.SMART_VAULT, "What comes next for the Vault's search and suggestions: "
                         + "suggestions from more AI providers, tappable sources in Ask Vault "
                         + "answers, Ask Vault from the Side button, richer retrieval across whole "
