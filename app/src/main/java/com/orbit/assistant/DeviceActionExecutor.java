@@ -151,6 +151,12 @@ public final class DeviceActionExecutor {
                 case "OPEN_SETTINGS_PAGE":
                     result = openSettingsPage(c, p.optString("page", ""));
                     break;
+                case "GO_HOME": {
+                    Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+                    start(c, home);
+                    result = Result.success("Returned to the Home screen; the previous app remains running");
+                    break;
+                }
                 case "OPEN_APP":
                     result = openApp(c, p.optString("app", p.optString("package", "")));
                     break;
