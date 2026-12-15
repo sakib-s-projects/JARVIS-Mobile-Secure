@@ -199,6 +199,14 @@ public final class LocalActionSchema {
         m.put("wi-fi", "OPEN_INTERNET_PANEL");
         m.put("mobile data", "OPEN_INTERNET_PANEL");
         m.put("bluetooth", "OPEN_BLUETOOTH_SETTINGS");
+        // Fixed, public Android Settings destinations. These open system-owned screens;
+        // JARVIS never changes protected settings behind the user's back.
+        for (String page : new String[]{"display", "screen", "sound", "audio", "apps",
+                "applications", "app info", "notifications", "location", "battery",
+                "battery saver", "storage", "date and time", "time", "security",
+                "privacy", "accessibility", "language", "keyboard"}) {
+            m.put(page, "OPEN_SETTINGS_PAGE");
+        }
         SETTINGS_PAGES = Collections.unmodifiableMap(m);
     }
 
@@ -284,7 +292,7 @@ public final class LocalActionSchema {
 
     /** Actions that take the user to another screen, so at most one may run and it must be last. */
     static final Set<String> FOREGROUND_ACTIONS = keys("OPEN_APP", "OPEN_SETTINGS",
-            "OPEN_INTERNET_PANEL", "OPEN_BLUETOOTH_SETTINGS", "SET_ALARM");
+            "OPEN_INTERNET_PANEL", "OPEN_BLUETOOTH_SETTINGS", "OPEN_SETTINGS_PAGE", "SET_ALARM");
 
     /**
      * Validates a whole response that may hold one action, several, or an undo request.
@@ -532,7 +540,9 @@ public final class LocalActionSchema {
                     if (page.isEmpty()) return accept(type, new JSONObject(), "settings");
                     String mapped = SETTINGS_PAGES.get(page);
                     if (mapped == null) return Validation.reject(REJECT_BAD_PARAMS);
-                    return accept(mapped, new JSONObject(), "OPEN_SETTINGS".equals(mapped)
+                    JSONObject mappedParams = "OPEN_SETTINGS_PAGE".equals(mapped)
+                            ? new JSONObject().put("page", page) : new JSONObject();
+                    return accept(mapped, mappedParams, "OPEN_SETTINGS".equals(mapped)
                             ? "settings" : "settings-page");
                 }
                 default:
