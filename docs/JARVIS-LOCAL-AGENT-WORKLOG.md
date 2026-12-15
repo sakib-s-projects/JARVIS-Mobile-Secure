@@ -149,3 +149,15 @@ This is the append-only evidence log for `feature/jarvis-local-agent-2026-12-08`
 - Clarified the offline boundary: deterministic existing router/executor actions work without network; optional semantic local model remains an existing, separately gated path. No v0.9 Local Brain/ASR/TTS work was introduced.
 - Confirmed app-close wording maps to Home navigation only; it does not force-stop the previous app. Three-step multi-action schema tests exist; physical multi-action behavior remains pending.
 - Next engineering task: add reliable executor-level app launch/Home tests without weakening current assertions, then run Native Tests and APK Build on the resulting same commit. No merge, production deployment, secret change, or phone action performed.
+
+
+## 2026-12-15 — v0.8.5.2 Action System latest CI verification
+
+- Rechecked the six Action System areas against source and tests: Bengali deterministic action routing (`LocalActionRoutingTest`); Bluetooth Android-owned handoff on API 29/35 (`BluetoothActionPlatformTest`); fixed Settings allowlist (`SettingsActionPlatformTest`); app launch and Home navigation (`DeviceActionExecutor` plus platform navigation tests); deterministic offline routing and the optional model readiness gate (`LocalActionRoutingTest`); bounded multi-action schema and execution/approval behavior (`LocalActionSchemaTest`, `OrbitActionEngineTest`, `ActionConfirmationPreviewTest`, `ActionExecutionGrantTest`).
+- Current branch HEAD `3407599042da79ebbb0eff39fcb911108e104371` passed Native Tests #303 / run `49587991257` and APK Build #468 / run `49587991221`.
+- Native workflow completed unit tests and Java compilation. APK workflow completed unit tests, Debug APK build and artifact upload.
+- Artifact: `JARVIS-Integration-v0.8.5.2-debug`, 15,275,275 bytes; SHA-256 `6017a03fdf009ce51101cd18a39d5223b4e7ff11636eea285e1012f3ee8d524d`.
+- No source assertions were removed or weakened for this verification. The only code change in commit `3407599` was the Robolectric HOME resolver fixture correction in `AppNavigationActionPlatformTest`.
+- Remaining: physical Android 10 device checks (system handoff, supported Settings destinations, installed-app launch/Home behavior), deterministic offline commands in airplane mode, and real end-to-end multi-action execution/preview/approval/cancellation. CI/Robolectric results do not replace these checks.
+- Not included in v0.8.5.2: Sherpa Bengali ASR, microphone voice pipeline, TTS, and new local model/runtime work (deferred to v0.9). Optional semantic local action-model inference was not run because the test suite validates the gate/schema without loading a model.
+- No merge, release, production deployment, secrets change, or physical-device test was performed.
