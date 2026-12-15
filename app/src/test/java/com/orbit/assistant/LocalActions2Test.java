@@ -145,6 +145,36 @@ public final class LocalActions2Test {
                 .action.params.length());
     }
 
+    @Test public void commonSettingsPagesAreFixedAndValidated() {
+        for (String page : new String[]{"display", "sound", "apps", "notifications", "location",
+                "battery", "storage", "date and time", "security", "privacy", "accessibility",
+                "language", "keyboard"}) {
+            LocalActionSchema.Validation v = LocalActionSchema.validate(
+                    "{\"action\":\"OPEN_SETTINGS\",\"params\":{\"page\":\"" + page + "\"}}", APPS);
+            assertTrue("page " + page + " should be mapped", v.accepted());
+            assertEquals("OPEN_SETTINGS_PAGE", v.action.type);
+            assertEquals(page, v.action.params.optString("page"));
+            assertTrue("executor schema should accept " + page, ActionSchema.isValid(v.action));
+        }
+        assertEquals(LocalActionSchema.REJECT_BAD_PARAMS, LocalActionSchema.validate(
+                "{\"action\":\"OPEN_SETTINGS\",\"params\":{\"page\":\"arbitrary intent\"}}", APPS)
+                .rejection);
+    }
+
+    @Test public void threeBengaliActionsCanBeValidatedAsOneBoundedPlan() {
+        String actions = "{\"actions\":["
+                + "{\"action\":\"SET_VOLUME\",\"params\":{\"delta\":-10}},"
+                + "{\"action\":\"SET_BRIGHTNESS\",\"params\":{\"delta\":10}},"
+                + "{\"action\":\"OPEN_SETTINGS\",\"params\":{\"page\":\"display\"}}]}";
+        LocalActionSchema.Plan p = plan(actions,
+                "ভলিউম কমাও, স্ক্রিনের আলো বাড়াও এবং ডিসপ্লে সেটিংস খোলো");
+        assertTrue(p.rejection, p.accepted());
+        assertEquals(3, p.actions.size());
+        assertEquals("SET_VOLUME", p.actions.get(0).type);
+        assertEquals("SET_BRIGHTNESS", p.actions.get(1).type);
+        assertEquals("OPEN_SETTINGS_PAGE", p.actions.get(2).type);
+    }
+
     @Test public void theModelVocabularyGainedNothingDangerous() {
         for (String dangerous : new String[]{"SMS", "DIAL", "OPEN_URL", "WEB_SEARCH", "SHARE",
                 "COPY", "CREATE_EVENT", "ADD_CALENDAR_EVENTS", "NAVIGATE", "EXTENSION_ACTION",
