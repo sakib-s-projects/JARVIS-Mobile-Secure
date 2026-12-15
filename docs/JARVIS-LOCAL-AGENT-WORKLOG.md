@@ -138,3 +138,14 @@ This is the append-only evidence log for `feature/jarvis-local-agent-2026-12-08`
 - New Gateway/Relay changes await fresh CI. No new APK was built or installed, and no live Android device verification was run for these changes.
 - Remaining: add per-category sharing controls and a per-request sharing preview; run Android CI and staging adapter contract tests; then verify a real Android client request against the staging adapter.
 
+
+
+## 2026-12-15 — v0.8.5.2 platform and action verification update
+
+- Verified Native Tests run #296 (`49538153586`) and APK Build run #459 (`49538153580`) both SUCCESS on commit `007f5dd9a2f7a96b61d9a77ca7929adf15ecec3a`.
+- APK workflow artifact `JARVIS-Integration-v0.8.5.2-debug` was produced (15,275,167 bytes); this is a CI artifact, not a physical-device install/test result.
+- Inspected existing `SettingsActionPlatformTest`: it tests the Settings destination allowlist, app-scoped App Info/Notifications, and rejection of an unsupported Settings page without launching an Intent. No duplicate test was needed.
+- Corrected the status document's stale Bluetooth description: current executor hands ON/OFF control to Android system UI on all supported API levels and does not call `BluetoothAdapter.enable()`/`disable()`.
+- Clarified the offline boundary: deterministic existing router/executor actions work without network; optional semantic local model remains an existing, separately gated path. No v0.9 Local Brain/ASR/TTS work was introduced.
+- Confirmed app-close wording maps to Home navigation only; it does not force-stop the previous app. Three-step multi-action schema tests exist; physical multi-action behavior remains pending.
+- Next engineering task: add reliable executor-level app launch/Home tests without weakening current assertions, then run Native Tests and APK Build on the resulting same commit. No merge, production deployment, secret change, or phone action performed.
