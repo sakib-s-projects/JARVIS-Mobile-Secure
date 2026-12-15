@@ -34,6 +34,8 @@ public final class ActionSchema {
             case "OPEN_SETTINGS_PAGE":
                 return only(p, "page") && string(p, "page", 32)
                         && isSettingsPage(p.optString("page", ""));
+            case "GO_HOME":
+                return only(p);
             case "SET_BLUETOOTH":
                 return only(p, "enabled") && p.has("enabled") && p.opt("enabled") instanceof Boolean;
             case "GO_HOME":
@@ -131,6 +133,7 @@ public final class ActionSchema {
         switch (rawType.trim().toUpperCase(Locale.US)) {
             case "OPEN_SETTINGS": case "OPEN_INTERNET_PANEL": case "OPEN_BLUETOOTH_SETTINGS":
             case "OPEN_SETTINGS_PAGE":
+            case "GO_HOME": case "SET_BLUETOOTH":
             case "OPEN_APP": case "SET_TIMER": case "SET_ALARM": case "SET_REMINDER":
             case "CREATE_EVENT": case "ADD_CALENDAR_EVENTS": case "NAVIGATE":
             case "DIAL": case "DIAL_CONTACT": case "SMS": case "SMS_CONTACT":
