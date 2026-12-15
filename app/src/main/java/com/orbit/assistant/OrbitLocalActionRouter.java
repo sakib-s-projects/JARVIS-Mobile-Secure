@@ -370,7 +370,9 @@ public final class OrbitLocalActionRouter {
             case "OPEN_INTERNET_PANEL":
                 return "Opening your internet controls.";
             case "OPEN_BLUETOOTH_SETTINGS":
-                return "Opening Bluetooth settings.";
+                return "Opening Bluetooth settings. Android will ask you to make the change there.";
+            case "OPEN_SETTINGS_PAGE":
+                return "Opening " + p.optString("page", "phone") + " settings.";
             default:
                 return "Working on it.";
         }
