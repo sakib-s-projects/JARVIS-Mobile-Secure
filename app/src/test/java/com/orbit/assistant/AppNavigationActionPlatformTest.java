@@ -6,11 +6,11 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.content.ComponentName;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
-import android.content.pm.PackageInfo;
-import android.content.pm.ResolveInfo;
 
 import org.json.JSONObject;
 import org.junit.Test;
@@ -29,18 +29,6 @@ public final class AppNavigationActionPlatformTest {
         Activity context = activity();
         String packageName = "com.example.musicplayer";
         String activityName = packageName + ".MainActivity";
-        PackageInfo installed = new PackageInfo();
-        installed.packageName = packageName;
-        installed.applicationInfo = new ApplicationInfo();
-        installed.applicationInfo.packageName = packageName;
-        ActivityInfo launcher = new ActivityInfo();
-        launcher.packageName = packageName;
-        launcher.name = activityName;
-        launcher.applicationInfo = installed.applicationInfo;
-        launcher.exported = true;
-        installed.activities = new ActivityInfo[]{launcher};
-        Shadows.shadowOf(context.getPackageManager()).installPackage(installed);
-
         Intent expectedLaunch = new Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_LAUNCHER)
                 .setClassName(packageName, activityName);
@@ -88,17 +76,32 @@ public final class AppNavigationActionPlatformTest {
         return Robolectric.buildActivity(Activity.class).setup().get();
     }
 
+    /**
+     * Register a real PackageManager activity plus its manifest-style intent filter.
+     * ShadowPackageManager's addResolveInfoForIntent() is deprecated and only adds an
+     * exact-intent resolution entry; it does not model a package's launcher manifest.
+     */
     private static void register(Activity context, Intent expected) {
-        ResolveInfo handler = new ResolveInfo();
-        handler.activityInfo = new ActivityInfo();
-        handler.activityInfo.packageName = expected.getComponent() == null
-                ? context.getPackageName() : expected.getComponent().getPackageName();
-        handler.activityInfo.name = expected.getComponent() == null
-                ? "PlatformLaunchHandler" : expected.getComponent().getClassName();
-        handler.activityInfo.exported = true;
-        handler.activityInfo.applicationInfo = context.getApplicationInfo();
-        Shadows.shadowOf(context.getPackageManager()).addResolveInfoForIntent(
-                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), handler);
-        Shadows.shadowOf(context.getPackageManager()).addResolveInfoForIntent(expected, handler);
+        ComponentName component = expected.getComponent() == null
+                ? new ComponentName(context.getPackageName(), "PlatformLaunchHandler")
+                : expected.getComponent();
+
+        ActivityInfo activity = new ActivityInfo();
+        activity.packageName = component.getPackageName();
+        activity.name = component.getClassName();
+        activity.exported = true;
+        activity.applicationInfo = new ApplicationInfo();
+        activity.applicationInfo.packageName = component.getPackageName();
+
+        Shadows.shadowOf(context.getPackageManager()).addOrUpdateActivity(activity);
+
+        IntentFilter filter = new IntentFilter(expected.getAction());
+        if (expected.getCategories() != null) {
+            for (String category : expected.getCategories()) {
+                filter.addCategory(category);
+            }
+        }
+        Shadows.shadowOf(context.getPackageManager())
+                .addIntentFilterForActivity(component, filter);
     }
 }
