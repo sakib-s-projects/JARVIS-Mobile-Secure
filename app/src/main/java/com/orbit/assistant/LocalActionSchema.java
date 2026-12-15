@@ -163,8 +163,8 @@ public final class LocalActionSchema {
     static {
         java.util.Map<String, Set<String>> m = new java.util.HashMap<>();
         m.put("FLASHLIGHT", keys("on", "enabled", "state"));
-        m.put("SET_BRIGHTNESS", keys("percent", "level", "value"));
-        m.put("SET_VOLUME", keys("percent", "level", "value"));
+        m.put("SET_BRIGHTNESS", keys("percent", "level", "value", "delta"));
+        m.put("SET_VOLUME", keys("percent", "level", "value", "delta"));
         m.put("SET_DND", keys("enabled", "on", "state"));
         m.put("SET_RINGER_MODE", keys("mode"));
         m.put("MEDIA_CONTROL", keys("command"));
@@ -430,12 +430,28 @@ public final class LocalActionSchema {
                     return accept(type, new JSONObject().put("on", on.booleanValue()), "flashlight");
                 }
                 case "SET_BRIGHTNESS": {
+                    if (params.has("delta")) {
+                        Integer delta = readInt(params, "delta");
+                        if (delta == null) return Validation.reject(REJECT_BAD_PARAMS);
+                        if (delta < -100 || delta > 100 || delta == 0) {
+                            return Validation.reject(REJECT_OUT_OF_RANGE);
+                        }
+                        return accept(type, new JSONObject().put("delta", delta.intValue()), "brightness");
+                    }
                     Integer percent = readInt(params, "percent", "level", "value");
                     if (percent == null) return Validation.reject(REJECT_BAD_PARAMS);
                     if (percent < 0 || percent > 100) return Validation.reject(REJECT_OUT_OF_RANGE);
                     return accept(type, new JSONObject().put("percent", percent.intValue()), "brightness");
                 }
                 case "SET_VOLUME": {
+                    if (params.has("delta")) {
+                        Integer delta = readInt(params, "delta");
+                        if (delta == null) return Validation.reject(REJECT_BAD_PARAMS);
+                        if (delta < -100 || delta > 100 || delta == 0) {
+                            return Validation.reject(REJECT_OUT_OF_RANGE);
+                        }
+                        return accept(type, new JSONObject().put("delta", delta.intValue()), "volume");
+                    }
                     Integer percent = readInt(params, "percent", "level", "value");
                     if (percent == null) return Validation.reject(REJECT_BAD_PARAMS);
                     if (percent < 0 || percent > 100) return Validation.reject(REJECT_OUT_OF_RANGE);
