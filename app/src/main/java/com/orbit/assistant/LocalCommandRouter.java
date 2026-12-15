@@ -287,6 +287,30 @@ public final class LocalCommandRouter {
                     "আগের গান চালাচ্ছি।", "আগের গান");
         }
 
+        Matcher settingsPage = Pattern.compile(
+                "^(ডিসপ্লে|স্ক্রিন|সাউন্ড|অডিও|অ্যাপ|নোটিফিকেশন|লোকেশন|অবস্থান|ব্যাটারি|স্টোরেজ|তারিখ|নিরাপত্তা|প্রাইভেসি|অ্যাক্সেসিবিলিটি|ভাষা|কিবোর্ড)\\s+সেটিংস\\s+(?:খোলো|ওপেন\\s+করো)$")
+                .matcher(q);
+        if (settingsPage.matches()) {
+            String page;
+            switch (settingsPage.group(1)) {
+                case "ডিসপ্লে": case "স্ক্রিন": page = "display"; break;
+                case "সাউন্ড": case "অডিও": page = "sound"; break;
+                case "অ্যাপ": page = "apps"; break;
+                case "নোটিফিকেশন": page = "notifications"; break;
+                case "লোকেশন": case "অবস্থান": page = "location"; break;
+                case "ব্যাটারি": page = "battery"; break;
+                case "স্টোরেজ": page = "storage"; break;
+                case "তারিখ": page = "date and time"; break;
+                case "নিরাপত্তা": page = "security"; break;
+                case "প্রাইভেসি": page = "privacy"; break;
+                case "অ্যাক্সেসিবিলিটি": page = "accessibility"; break;
+                case "ভাষা": page = "language"; break;
+                default: page = "keyboard"; break;
+            }
+            return new ParsedCommand(action("OPEN_SETTINGS_PAGE", new JSONObject().put("page", page)),
+                    page + " সেটিংস খুলছি।", page + " সেটিংস খোলো");
+        }
+
         if (q.matches("^ব্লুটুথ(?:টা)?\\s+(?:চালু\\s+করো|অন\\s+করো|বন্ধ\\s+করো|অফ\\s+করো)$")) {
             boolean enable = q.contains("চালু") || q.contains("অন");
             return new ParsedCommand(action("OPEN_BLUETOOTH_SETTINGS", new JSONObject()),
