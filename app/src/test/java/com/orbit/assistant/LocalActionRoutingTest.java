@@ -81,8 +81,8 @@ public final class LocalActionRoutingTest {
         assertAction("১০ মিনিটের টাইমার দাও", "SET_TIMER", "seconds", 600);
         assertAction("সকাল ৭টায় অ্যালার্ম দাও", "SET_ALARM", "hour", 7);
         assertAction("রাত ৮টায় অ্যালার্ম দাও", "SET_ALARM", "hour", 20);
-        assertAction("ব্লুটুথ চালু করো", "OPEN_BLUETOOTH_SETTINGS", null, null);
-        assertAction("ব্লুটুথ বন্ধ করো", "OPEN_BLUETOOTH_SETTINGS", null, null);
+        assertAction("ব্লুটুথ চালু করো", "SET_BLUETOOTH", "enabled", true);
+        assertAction("ব্লুটুথ বন্ধ করো", "SET_BLUETOOTH", "enabled", false);
         assertAction("ক্যালকুলেটর অ্যাপ খোলো", "OPEN_APP", "app", "ক্যালকুলেটর");
         assertAction("ডিসপ্লে সেটিংস খোলো", "OPEN_SETTINGS_PAGE", "page", "display");
         assertAction("নোটিফিকেশন সেটিংস খোলো", "OPEN_SETTINGS_PAGE", "page", "notifications");
