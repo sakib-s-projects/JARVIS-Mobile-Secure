@@ -60,3 +60,14 @@
 - Multi-action schema tests cover a three-step limit, four-step rejection, requested-action evidence, repeated-target rejection, and foreground handoff only as the final step. Device-level execution of multi-action scenarios is still pending.
 - Bengali text command routing is covered by deterministic routing tests. Bengali speech recognition (ASR) is v0.9 and is not part of v0.8.5.2.
 - Remaining gate: review/extend executor tests for app launch where the Robolectric package resolver supports a reliable installed-app fixture; then rerun Native Tests and APK Build. Physical Android validation remains deferred until all repository work and CI are complete.
+
+## 5. Latest CI re-verification — 2026-12-15
+
+- Latest feature-branch HEAD tested: `3407599042da79ebbb0eff39fcb911108e104371`.
+- Native Tests #303 (run ID `49587991257`) SUCCESS: full app/local unit-test task and Java compilation completed.
+- APK Build #468 (run ID `49587991221`) SUCCESS: unit tests, Debug APK build and artifact upload completed.
+- Artifact `JARVIS-Integration-v0.8.5.2-debug`: 15,275,275 bytes; SHA-256 `6017a03fdf009ce51101cd18a39d5223b4e7ff11636eea285e1012f3ee8d524d`.
+- The six v0.8.5.2 source/CI work areas (Bengali deterministic routing, Bluetooth handoff, allowlisted Settings pages, app launch/Home return, deterministic offline routing, and bounded multi-action validation) are implemented and covered by the current passing native test suite; this does not mean every feature has been exercised on a physical phone.
+- Remaining physical-device gate: Android 10/API 29 validation of supported actions and permission/system UI handoffs; airplane-mode execution of deterministic offline commands; and end-to-end multi-action preview/approval/cancel/stop behavior. Optional semantic model inference remains gated on model installation/readiness and is not claimed as verified.
+- Bengali ASR/microphone voice input and TTS are v0.9 scope, not v0.8.5.2 blockers. No force-stop of arbitrary apps is supported; `GO_HOME` only returns to the launcher.
+- No merge, release, production deployment, secrets change, or phone action was performed.
