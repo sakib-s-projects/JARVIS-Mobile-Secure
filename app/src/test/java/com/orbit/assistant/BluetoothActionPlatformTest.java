@@ -4,7 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import android.content.Context;
+import android.app.Application;
 import android.content.Intent;
 import android.bluetooth.BluetoothAdapter;
 import android.provider.Settings;
@@ -29,7 +29,7 @@ public final class BluetoothActionPlatformTest {
     }
 
     @Test @Config(sdk = 35) public void enablingBluetoothUsesAndroidConfirmationOnApi35() throws Exception {
-        assertSystemHandoff(true, Intent.ACTION_REQUEST_ENABLE);
+        assertSystemHandoff(true, BluetoothAdapter.ACTION_REQUEST_ENABLE);
     }
 
     @Test public void disablingBluetoothUsesSettingsOnApi29() throws Exception {
@@ -41,7 +41,7 @@ public final class BluetoothActionPlatformTest {
     }
 
     private static void assertSystemHandoff(boolean enabled, String expectedAction) throws Exception {
-        Context context = RuntimeEnvironment.getApplication();
+        Application context = RuntimeEnvironment.getApplication();
         AssistantReply.Action action = new AssistantReply.Action("SET_BLUETOOTH",
                 new JSONObject().put("enabled", enabled), false);
 
