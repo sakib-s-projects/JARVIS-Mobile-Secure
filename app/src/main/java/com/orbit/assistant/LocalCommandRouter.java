@@ -241,6 +241,66 @@ public final class LocalCommandRouter {
             return new ParsedCommand(action("SET_VOLUME", new JSONObject().put("percent", percent)),
                     "মিডিয়া ভলিউম " + percent + "% করছি।", "ভলিউম " + percent + "% করো");
         }
+
+        Matcher relativeLevel = Pattern.compile(
+                "^(?:ভলিউম|শব্দের\\s+মাত্রা|ব্রাইটনেস|উজ্জ্বলতা|স্ক্রিনের\\s+আলো)(?:টা)?\\s+(কমাও|কম\\s+করো|কমিয়ে\\s+দাও|কমিয়ে\\s+দাও|বাড়াও|বাড়াও|বাড়িয়ে\\s+দাও|বাড়িয়ে\\s+দাও)$")
+                .matcher(q);
+        if (relativeLevel.matches()) {
+            String subject = q.startsWith("ভলিউম") || q.startsWith("শব্দের") ? "SET_VOLUME" : "SET_BRIGHTNESS";
+            String verb = relativeLevel.group(1);
+            boolean lower = verb.startsWith("কম");
+            int delta = lower ? -10 : 10;
+            String spoken = "SET_VOLUME".equals(subject)
+                    ? (lower ? "মিডিয়া ভলিউম ১০% কমাচ্ছি।" : "মিডিয়া ভলিউম ১০% বাড়াচ্ছি।")
+                    : (lower ? "স্ক্রিনের উজ্জ্বলতা ১০% কমাচ্ছি।" : "স্ক্রিনের উজ্জ্বলতা ১০% বাড়াচ্ছি।");
+            return new ParsedCommand(action(subject, new JSONObject().put("delta", delta)),
+                    spoken, lower ? "১০ শতাংশ কমাও" : "১০ শতাংশ বাড়াও");
+        }
+
+        if (q.matches("^(?:ফোনের\\s+)?(?:সাইলেন্ট|নীরব)(?:\\s+মোড)?\\s+করো$")) {
+            return new ParsedCommand(action("SET_RINGER_MODE", new JSONObject().put("mode", "silent")),
+                    "ফোন সাইলেন্ট করছি।", "ফোন সাইলেন্ট করো");
+        }
+        if (q.matches("^(?:ফোন|রিংটোন)(?:টা)?\\s+ভাইব্রেট\\s+করো$")) {
+            return new ParsedCommand(action("SET_RINGER_MODE", new JSONObject().put("mode", "vibrate")),
+                    "ফোন ভাইব্রেট মোডে দিচ্ছি।", "ফোন ভাইব্রেট করো");
+        }
+        if (q.matches("^(?:ফোনের\\s+)?রিং(?:টোন)?\\s+চালু\\s+করো$")) {
+            return new ParsedCommand(action("SET_RINGER_MODE", new JSONObject().put("mode", "normal")),
+                    "ফোনের রিং চালু করছি।", "রিং চালু করো");
+        }
+
+        if (q.matches("^(?:গান|মিউজিক)(?:টা)?\\s+(?:থামাও|পজ\\s+করো|বন্ধ\\s+করো)$")) {
+            return new ParsedCommand(action("MEDIA_CONTROL", new JSONObject().put("command", "PAUSE")),
+                    "গান থামাচ্ছি।", "গান থামাও");
+        }
+        if (q.matches("^(?:গান|মিউজিক)(?:টা)?\\s+(?:চালাও|প্লে\\s+করো|আবার\\s+চালাও)$")) {
+            return new ParsedCommand(action("MEDIA_CONTROL", new JSONObject().put("command", "PLAY")),
+                    "গান চালাচ্ছি।", "গান চালাও");
+        }
+        if (q.matches("^(?:পরের\\s+গান|নেক্সট\\s+গান)$")) {
+            return new ParsedCommand(action("MEDIA_CONTROL", new JSONObject().put("command", "NEXT")),
+                    "পরের গান চালাচ্ছি।", "পরের গান");
+        }
+        if (q.matches("^(?:আগের\\s+গান|পূর্বের\\s+গান)$")) {
+            return new ParsedCommand(action("MEDIA_CONTROL", new JSONObject().put("command", "PREVIOUS")),
+                    "আগের গান চালাচ্ছি।", "আগের গান");
+        }
+
+        if (q.matches("^ব্লুটুথ(?:টা)?\\s+(?:চালু\\s+করো|অন\\s+করো|বন্ধ\\s+করো|অফ\\s+করো)$")) {
+            boolean enable = q.contains("চালু") || q.contains("অন");
+            return new ParsedCommand(action("OPEN_BLUETOOTH_SETTINGS", new JSONObject()),
+                    enable ? "ব্লুটুথ সেটিংস খুলছি—Android-এর অনুমতি/নিয়ন্ত্রণ থেকে চালু করুন।"
+                            : "ব্লুটুথ সেটিংস খুলছি—সেখান থেকে বন্ধ করুন।",
+                    enable ? "ব্লুটুথ চালু করার সেটিংস খোলো" : "ব্লুটুথ বন্ধ করার সেটিংস খোলো");
+        }
+
+        Matcher app = Pattern.compile("^(.{2,40}?)\\s+অ্যাপ\\s+(?:খোলো|চালু\\s+করো|ওপেন\\s+করো)$").matcher(q);
+        if (app.matches()) {
+            String name = app.group(1).trim();
+            return new ParsedCommand(action("OPEN_APP", new JSONObject().put("app", name)),
+                    name + " অ্যাপ খুলছি।", name + " অ্যাপ খোলো");
+        }
         return null;
     }
 
