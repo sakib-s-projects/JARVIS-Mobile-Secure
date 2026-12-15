@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.content.Intent;
+import android.bluetooth.BluetoothAdapter;
 import android.provider.Settings;
 
 import com.orbit.assistant.AssistantReply;
@@ -24,7 +25,7 @@ import org.robolectric.annotation.Config;
 public final class BluetoothActionPlatformTest {
 
     @Test public void enablingBluetoothUsesAndroidConfirmationOnApi29() throws Exception {
-        assertSystemHandoff(true, Intent.ACTION_REQUEST_ENABLE);
+        assertSystemHandoff(true, BluetoothAdapter.ACTION_REQUEST_ENABLE);
     }
 
     @Test @Config(sdk = 35) public void enablingBluetoothUsesAndroidConfirmationOnApi35() throws Exception {
