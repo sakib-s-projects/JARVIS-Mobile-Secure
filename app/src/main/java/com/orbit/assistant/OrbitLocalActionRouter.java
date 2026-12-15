@@ -371,6 +371,9 @@ public final class OrbitLocalActionRouter {
                 return "Opening your internet controls.";
             case "OPEN_BLUETOOTH_SETTINGS":
                 return "Opening Bluetooth settings. Android will ask you to make the change there.";
+            case "SET_BLUETOOTH":
+                return p.optBoolean("enabled", false)
+                        ? "Requesting Bluetooth on." : "Requesting Bluetooth off.";
             case "OPEN_SETTINGS_PAGE":
                 return "Opening " + p.optString("page", "phone") + " settings.";
             default:
