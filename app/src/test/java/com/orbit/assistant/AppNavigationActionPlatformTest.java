@@ -101,6 +101,13 @@ public final class AppNavigationActionPlatformTest {
                 filter.addCategory(category);
             }
         }
+        // Intent.resolveActivity() performs default-only resolution. Model the system
+        // HOME handler's DEFAULT eligibility as well as its HOME category so the
+        // Robolectric PackageManager behaves like Android's installed launcher registry.
+        if (Intent.ACTION_MAIN.equals(expected.getAction())
+                && expected.hasCategory(Intent.CATEGORY_HOME)) {
+            filter.addCategory(Intent.CATEGORY_DEFAULT);
+        }
         Shadows.shadowOf(context.getPackageManager())
                 .addIntentFilterForActivity(component, filter);
     }
