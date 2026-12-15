@@ -42,9 +42,21 @@
 
 - Bengali deterministic command routing was extended for relative brightness/volume, ringer modes, media controls, timers, alarms, app launch, Bluetooth, selected Settings pages, and Home navigation.
 - Relative brightness/volume deltas are validated as integers in the range -100..100 (zero is rejected) before reaching the existing executor.
-- Bluetooth is a guarded platform-aware action: Android 10/11 uses the legacy adapter API with permissions capped at API 30; Android 12+ hands control to Android's own enable confirmation or Bluetooth Settings. This is not a bypass of newer Android restrictions.
+- Bluetooth is a platform-owned handoff on all supported API levels: ON opens `BluetoothAdapter.ACTION_REQUEST_ENABLE` for Android confirmation; OFF opens `Settings.ACTION_BLUETOOTH_SETTINGS` for the user to switch it off. JARVIS does not call `BluetoothAdapter.enable()` or `.disable()` and does not claim the state changed until the user acts.
 - The safe Settings allowlist opens common system pages only (display, sound, apps, this app's notifications/info, location, battery, storage, date/time, security, privacy, accessibility, language and keyboard). It does not claim to control every Android/OEM setting.
 - App launch uses the existing installed-app resolver. `GO_HOME` returns to the launcher but does not force-stop or kill the previous app; Android does not expose a general third-party force-stop API.
-- Offline Function Calling continues to use the existing optional on-device action model, strict `LocalActionSchema`, and the existing executor. No second engine or tool registry was added. Model installation/readiness and real inference on the phone remain separate runtime gates.
+- Offline action execution in v0.8.5.2 uses the existing deterministic Bengali/English `LocalCommandRouter` and existing `DeviceActionExecutor`; supported deterministic commands do not require internet. The pre-existing optional semantic action-model path remains gated by model installation/readiness and strict `LocalActionSchema`; this release adds no new model, Local Brain, ASR, or TTS. Real inference on the phone remains a separate runtime gate.
 - Multi-action plans remain capped at three steps, all-or-nothing, reject unrequested steps and repeated targets, and allow at most one foreground handoff as the final step.
-- CI verification for this section: PENDING until the latest Build and Native Tests runs complete. No physical Android device verification is claimed here.
+- CI verification: Native Tests run #296 (run ID `49538153586`) SUCCESS and APK Build run #459 (run ID `49538153580`) SUCCESS on commit `007f5dd9a2f7a96b61d9a77ca7929adf15ecec3a`. The APK workflow produced artifact `JARVIS-Integration-v0.8.5.2-debug` (15,275,167 bytes). Existing `SettingsActionPlatformTest` covers the Settings allowlist and app-scoped App Info/Notifications intents; `BluetoothActionPlatformTest` covers platform handoff on API 29 and 35. No physical Android device verification is claimed.
+
+
+## 4. v0.8.5.2 verification boundary — 2026-12-15
+
+- Latest same-commit CI evidence: Native Tests #296 and APK Build #459 both SUCCESS on `007f5dd9a2f7a96b61d9a77ca7929adf15ecec3a`.
+- `SettingsActionPlatformTest` already exists and exercises the fixed Settings allowlist, including app-scoped App Info and Notifications, plus unsupported-page rejection without launching an intent. This was present in the tested source; no duplicate test was added.
+- `BluetoothActionPlatformTest` verifies Android-owned ON/OFF handoff on API 29 and 35. The user must confirm/operate system UI; this is not a direct adapter toggle.
+- Bengali `অ্যাপ বন্ধ করো` is intentionally mapped to `GO_HOME`; execution returns to the launcher and leaves the prior app running. Force-stopping arbitrary third-party apps is not supported by Android's ordinary app API.
+- Deterministic commands routed through the existing local router/executor are offline-capable. The optional semantic local action model is pre-existing and remains gated by installation/readiness; no new model/runtime was added for v0.8.5.2.
+- Multi-action schema tests cover a three-step limit, four-step rejection, requested-action evidence, repeated-target rejection, and foreground handoff only as the final step. Device-level execution of multi-action scenarios is still pending.
+- Bengali text command routing is covered by deterministic routing tests. Bengali speech recognition (ASR) is v0.9 and is not part of v0.8.5.2.
+- Remaining gate: review/extend executor tests for app launch where the Robolectric package resolver supports a reliable installed-app fixture; then rerun Native Tests and APK Build. Physical Android validation remains deferred until all repository work and CI are complete.
