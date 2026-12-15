@@ -271,7 +271,7 @@ public final class LocalCommandRouter {
         }
 
         Matcher bengaliTimer = Pattern.compile(
-                "^(\\d{1,3})\\s*(সেকেন্ড|মিনিট|ঘণ্টা|ঘন্টা)(?:\\s+এর)?\\s+টাইমার\\s+(?:দাও|সেট\\s+করো|চালু\\s+করো)$")
+                "^(\\d{1,3})\\s*(সেকেন্ড|মিনিট|ঘণ্টা|ঘন্টা)(?:ের)?\\s+টাইমার\\s+(?:দাও|সেট\\s+করো|চালু\\s+করো)$")
                 .matcher(q);
         if (bengaliTimer.matches()) {
             int amount = Integer.parseInt(bengaliTimer.group(1));
