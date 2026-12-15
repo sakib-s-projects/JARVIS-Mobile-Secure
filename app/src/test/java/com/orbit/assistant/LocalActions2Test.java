@@ -175,6 +175,18 @@ public final class LocalActions2Test {
         assertEquals("OPEN_SETTINGS_PAGE", p.actions.get(2).type);
     }
 
+    @Test public void BluetoothAndHomeHandoffsAreAllowedOnlyAsTheFinalStep() {
+        String bluetooth = "{\"action\":\"SET_BLUETOOTH\",\"params\":{\"enabled\":true}}";
+        String home = "{\"action\":\"GO_HOME\",\"params\":{}}";
+        assertTrue(plan(pair(DND_ON, bluetooth),
+                "ডিএনডি চালু করো এবং ব্লুটুথ চালু করো").accepted());
+        assertTrue(plan(pair(DIM_30, home),
+                "স্ক্রিনের আলো কমাও এবং হোম স্ক্রিনে যাও").accepted());
+        assertEquals(LocalActionSchema.REJECT_BAD_PLAN,
+                plan(pair(bluetooth, DND_ON),
+                        "ব্লুটুথ চালু করো এবং ডিএনডি চালু করো").rejection);
+    }
+
     @Test public void BluetoothAndHomeActionsPassTheSharedExecutorSchema() throws Exception {
         AssistantReply.Action bluetoothOn = new AssistantReply.Action("SET_BLUETOOTH",
                 new org.json.JSONObject().put("enabled", true), false);
