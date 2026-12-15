@@ -707,7 +707,7 @@ public final class DeviceActionExecutor {
             case "sound": case "audio": action = Settings.ACTION_SOUND_SETTINGS; break;
             case "apps": case "applications": action = Settings.ACTION_APPLICATION_SETTINGS; break;
             case "app info": action = Settings.ACTION_APPLICATION_DETAILS_SETTINGS; break;
-            case "notifications": action = Settings.ACTION_NOTIFICATION_SETTINGS; break;
+            case "notifications": action = Settings.ACTION_APP_NOTIFICATION_SETTINGS; break;
             case "location": action = Settings.ACTION_LOCATION_SOURCE_SETTINGS; break;
             case "battery": case "battery saver": action = Settings.ACTION_BATTERY_SAVER_SETTINGS; break;
             case "storage": action = Settings.ACTION_INTERNAL_STORAGE_SETTINGS; break;
@@ -722,6 +722,8 @@ public final class DeviceActionExecutor {
         Intent intent = new Intent(action);
         if ("app info".equalsIgnoreCase(rawPage.trim())) {
             intent.setData(Uri.parse("package:" + c.getPackageName()));
+        } else if ("notifications".equalsIgnoreCase(rawPage.trim())) {
+            intent.putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName());
         }
         start(c, intent);
         return Result.success("Opened " + rawPage.trim() + " settings");
