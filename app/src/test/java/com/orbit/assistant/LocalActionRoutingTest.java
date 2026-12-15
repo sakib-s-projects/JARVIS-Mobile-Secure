@@ -84,6 +84,7 @@ public final class LocalActionRoutingTest {
         assertAction("ব্লুটুথ চালু করো", "SET_BLUETOOTH", "enabled", true);
         assertAction("ব্লুটুথ বন্ধ করো", "SET_BLUETOOTH", "enabled", false);
         assertAction("ক্যালকুলেটর অ্যাপ খোলো", "OPEN_APP", "app", "ক্যালকুলেটর");
+        assertAction("হোম স্ক্রিনে যাও", "GO_HOME", null, null);
         assertAction("ডিসপ্লে সেটিংস খোলো", "OPEN_SETTINGS_PAGE", "page", "display");
         assertAction("নোটিফিকেশন সেটিংস খোলো", "OPEN_SETTINGS_PAGE", "page", "notifications");
     }
