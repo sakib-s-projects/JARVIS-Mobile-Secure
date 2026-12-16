@@ -1,6 +1,6 @@
 # Orbit roadmap
 
-> **JARVIS Local / Android Action active work:** the canonical progress log, completed commits, CI evidence, pending checks and next-step checklist for branch `feature/jarvis-local-agent-2026-12-08` are maintained in [docs/JARVIS-LOCAL-AGENT-STATUS.md](docs/JARVIS-LOCAL-AGENT-STATUS.md). Read that file before continuing this work. Update the same file after each verified change; do not create duplicate handoff logs.
+> **JARVIS Local / Android Action active work:** implementation status, physical validation and CI evidence are maintained in [docs/JARVIS-LOCAL-AGENT-STATUS.md](docs/JARVIS-LOCAL-AGENT-STATUS.md); accepted, rejected/cancelled and deferred user decisions are maintained in [docs/JARVIS-PROJECT-DECISIONS.md](docs/JARVIS-PROJECT-DECISIONS.md); append-only engineering evidence is in [docs/JARVIS-LOCAL-AGENT-WORKLOG.md](docs/JARVIS-LOCAL-AGENT-WORKLOG.md). Read these records before continuing. Do not create duplicate handoff logs or treat failed/pending CI as verified.
 
 
 This file has two halves and they are not the same thing. **The plan is at the top.** Everything
