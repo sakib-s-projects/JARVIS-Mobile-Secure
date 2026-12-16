@@ -92,6 +92,8 @@ public final class LocalCommandRouter {
         if (q.isEmpty()) return null;
         // A question about how something works is never a device command.
         if (LanguageNormalizer.isConceptualQuestion(q)) return null;
+        ParsedCommand clipboardCopy = parseClipboardCopy(raw);
+        if (clipboardCopy != null) return clipboardCopy;
         try {
             ParsedCommand bengali = parseBengaliCommand(q);
             if (bengali != null) return bengali;
@@ -195,6 +197,33 @@ public final class LocalCommandRouter {
      * Numeric levels require an explicit value, and all accepted actions still pass through the
      * shared DeviceActionExecutor and its normal preview/approval rules.
      */
+    /**
+     * Clipboard replacement is a protected action. Match the command prefix against the original
+     * text so punctuation and the exact payload survive normalization unchanged; the Action
+     * constructor enforces the confirmation requirement before the executor can consume it.
+     */
+    private static ParsedCommand parseClipboardCopy(String raw) {
+        if (raw == null) return null;
+        Matcher bengali = Pattern.compile(
+                "(?is)^\\s*(?:এই\\s+)?লেখাটি\\s+ক্লিপবোর্ডে\\s+কপি\\s+করো\\s*:\\s*(.+?)\\s*$")
+                .matcher(raw);
+        Matcher english = Pattern.compile(
+                "(?is)^\\s*copy\\s+(?:this\\s+)?(?:text\\s+)?to\\s+(?:the\\s+)?clipboard\\s*:\\s*(.+?)\\s*$")
+                .matcher(raw);
+        Matcher match = bengali.matches() ? bengali : (english.matches() ? english : null);
+        if (match == null) return null;
+        String payload = match.group(1).trim();
+        if (payload.isEmpty() || payload.length() > 10000) return null;
+        try {
+            return new ParsedCommand(
+                    action("COPY", new JSONObject().put("text", payload)),
+                    "ক্লিপবোর্ডে কপি করার আগে অনুমতি চাইছি।",
+                    "ক্লিপবোর্ডে নির্দিষ্ট লেখাটি কপি করো");
+        } catch (org.json.JSONException invalid) {
+            return null;
+        }
+    }
+
     private static ParsedCommand parseBengaliCommand(String raw) throws org.json.JSONException {
         if (raw == null || raw.isEmpty()) return null;
         String q = toAsciiDigits(raw);
