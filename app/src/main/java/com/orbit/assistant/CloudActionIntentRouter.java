@@ -106,6 +106,13 @@ public final class CloudActionIntentRouter {
                 && provider.supportsCompletion(context);
     }
 
+    /** Retry interpretation only when a native action-capable provider returned no actions. */
+    public static boolean shouldTryFallback(Context context, String prompt, AiSelection selection) {
+        if (context == null || !looksLikeActionRequest(prompt)) return false;
+        AiProvider provider = AiProviders.forSelection(context, selection);
+        return provider != null && provider.supportsCompletion(context);
+    }
+
     public static void handle(Context context, String prompt, AiSelection selection,
                               AssistantClient.Callback callback) {
         if (context == null || callback == null) return;
