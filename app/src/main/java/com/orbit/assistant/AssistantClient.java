@@ -503,6 +503,13 @@ public final class AssistantClient {
             OrbitLocalActionRouter.handle(context, prompt, cb);
             return;
         }
+        // Providers without native device-action output use a focused semantic interpreter.
+        // It returns only a validated ActionSchema proposal; the existing engine still owns
+        // preview, confirmation and execution.
+        if (CloudActionIntentRouter.shouldTry(context, prompt, selection)) {
+            CloudActionIntentRouter.handle(context, prompt, selection, cb);
+            return;
+        }
         sendToProvider(context, prompt, screenText, requestImages, history, selection,
                 explicitAttachment, trustedTaskContext, kept, cancelled,
                 resolvedNotificationContext, routing, cb);
