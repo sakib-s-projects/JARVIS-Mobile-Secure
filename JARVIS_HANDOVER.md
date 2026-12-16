@@ -3,6 +3,23 @@
 > Last updated: 2026-12-05  
 > Purpose: durable checkpoint for continuing work in a fresh ChatGPT conversation. Keep this file current and include it in source ZIPs.
 
+
+## Current JARVIS Local / Action System checkpoint — 2026-12-16
+
+> This dated checkpoint supersedes the older branch/CI snapshot below for the active Local Agent work. Older H-1/H-2/H-3 and candidate history is retained for traceability, not treated as the current branch state.
+
+- Active branch: `feature/jarvis-local-agent-2026-12-08`.
+- Canonical project decisions (accepted, rejected/cancelled, deferred and research-only): [docs/JARVIS-PROJECT-DECISIONS.md](docs/JARVIS-PROJECT-DECISIONS.md).
+- Current source/physical-test/CI status: [docs/JARVIS-LOCAL-AGENT-STATUS.md](docs/JARVIS-LOCAL-AGENT-STATUS.md).
+- Append-only work and run evidence: [docs/JARVIS-LOCAL-AGENT-WORKLOG.md](docs/JARVIS-LOCAL-AGENT-WORKLOG.md).
+- Roadmap: [ROADMAP.md](ROADMAP.md); local Brain plan: [docs/JARVIS-LOCAL-BRAIN-ROADMAP.md](docs/JARVIS-LOCAL-BRAIN-ROADMAP.md).
+- Architecture decision: Cloud AI = Brain; Local AI = lightweight Hands/helper; Smart Vault = Secure Memory. Local AI does not replace Cloud AI. Deterministic Android APIs and the existing Action System remain first for predictable phone actions.
+- Exact Local model research candidate, if reconsidered: `LFM2.5-230M QAD Q4_0` (~149 MB), research-only; not downloaded or installed. Do not substitute `Q4_K_M`.
+- Paid Claude/Anthropic audit/API-key workflow was rejected; do not restore it. Grok work was deferred, not permanently cancelled. Voice and Smart Vault expansion remain deferred; Reminder/To-do alarm and Backup/Restore practical validation remain paused.
+- The natural-language Action Interpreter proposal now has a Cloud adapter, but its current CI is failing: Native Tests #317 (run `49848382311`) has 3 failing tests out of 10,380; APK Build #484 (run `49848382291`) failed at the unit-test gate and skipped APK packaging. See status/worklog for exact tests. No current-commit APK is validated.
+- The prior v0.8.5.2 baseline at `3407599042da79ebbb0eff39fcb911108e104371` passed Native #303 and APK #468, but predates the semantic interpreter.
+- No merge, release, production deployment, secret change, or current-commit phone action is authorized/performed. Android package ID `com.orbit.assistant` remains unchanged for compatibility.
+
 ## Project identity and non-negotiable rules
 
 - Project: JARVIS Android Assistant.
