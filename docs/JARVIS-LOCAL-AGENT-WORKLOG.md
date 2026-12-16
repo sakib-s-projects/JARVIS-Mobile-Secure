@@ -161,3 +161,23 @@ This is the append-only evidence log for `feature/jarvis-local-agent-2026-12-08`
 - Remaining: physical Android 10 device checks (system handoff, supported Settings destinations, installed-app launch/Home behavior), deterministic offline commands in airplane mode, and real end-to-end multi-action execution/preview/approval/cancellation. CI/Robolectric results do not replace these checks.
 - Not included in v0.8.5.2: Sherpa Bengali ASR, microphone voice pipeline, TTS, and new local model/runtime work (deferred to v0.9). Optional semantic local action-model inference was not run because the test suite validates the gate/schema without loading a model.
 - No merge, release, production deployment, secrets change, or physical-device test was performed.
+
+## 2026-12-16 — Natural-language Action Interpreter proposal and CI evidence
+
+- User-reported trigger: exact Bengali `ডিসপ্লে সেটিংস খোলো` opened Display Settings, while mixed-language `Display Settings খোলো` did not. User requested an intent-translation layer so supported commands do not depend on one memorized phrase.
+- Added `CloudActionIntentRouter.java` and connected it inside the existing `AssistantClient` provider flow. For selected Cloud providers without structured device-action capability, it requests a constrained Action JSON proposal. If a provider with native action capability returns prose/no actions for a clear action request, it may retry through the same structured completion path.
+- This class is an interpreter/proposal adapter only. It does not execute Android actions. The existing `ActionSchema`, `OrbitActionEngine`, `DeviceActionExecutor`, preview/confirmation and execution grants remain the only validation/execution path.
+- Local-mode privacy boundary remains mandatory: no silent Local-to-Cloud/Relay fallback. Cloud interpretation is only for a user-selected Cloud route/provider policy. The optional Local semantic model path remains separate and requires its existing install/readiness gate.
+- Added `CloudActionIntentRouterTest` and `CloudActionIntentRouterSecurityTest` for mixed Bengali-English action phrasing, Display Settings mapping, Bluetooth Settings versus state toggle, target mismatch, unsupported/unknown action envelopes, and mandatory SMS confirmation.
+- Security hardening included target/action cross-checks so opening Bluetooth Settings cannot be translated into enabling Bluetooth, a generic open command cannot become an arbitrary URL, and a generic Bengali "go to settings" cannot become navigation.
+- Native Tests #317: run ID `49848382311`, commit `87a4511378e71451b16c83a8bd130d63a3228982`, **FAIL**. 10,380 tests completed; 3 failed; 42 skipped. Failing cases:
+  - `CloudActionIntentRouterTest.mandatorySmsConfirmationCannotBeDisabledByInterpreter` (line 71)
+  - `CloudActionIntentRouterTest.acceptsOnlySchemaValidDisplaySettingsProposal` (line 26)
+  - `CloudActionIntentRouterTest.acceptsExplicitBluetoothToggle` (line 44)
+  Root causes are not yet isolated. Do not weaken/remove assertions; inspect ActionSchema and AssistantReply construction, fix the actual contract mismatch, then rerun.
+- APK Build #484: run ID `49848382291`, same commit, **FAIL** because its unit-test step failed; Debug APK build and artifact upload were skipped. No APK from this interpreter commit is validated.
+- Earlier Native Tests #303 / APK Build #468 SUCCESS on `3407599042da79ebbb0eff39fcb911108e104371` remain valid only for the pre-interpreter v0.8.5.2 baseline.
+- User-reported physical v0.8.5.2 results are recorded in `docs/JARVIS-LOCAL-AGENT-STATUS.md`: Bluetooth ON/OFF, exact Bengali Display Settings, Sound Settings, Chrome launch, Home return, offline Torch ON/OFF, and two Torch + Display Settings multi-actions succeeded. Mixed Display Settings phrasing failed; combined Torch + Volume was safely rejected.
+- SMS draft attempt did not open the composer; COPY attempt did not reach a structured preview. Neither is counted as a confirmation-flow pass or a proven engine defect. Preview/cancel/approve, protected multi-action cancel/failure-stop, volume, brightness, DND, timer/alarm and reminder physical tests remain pending.
+- No source assertions were weakened. No model downloaded, no APK installed from this commit, no merge, release, production deployment, secret change, or new phone action performed.
+- Canonical accepted/rejected/deferred decision register added: `docs/JARVIS-PROJECT-DECISIONS.md`. It explicitly separates rejected proposals (paid Claude/Anthropic audit, mandatory large Local Chat model, rejected Anaya visual concept) from deferred work (Grok, voice, Smart Vault expansion, paused Reminder/To-do/Backup/Restore validation).
