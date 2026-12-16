@@ -6,6 +6,9 @@ Historical entries through v0.5.11.3 were reconstructed from the original Orbit 
 
 ## Unreleased / Candidate-only work (not Stable, not released)
 
+- **Natural-language Action Interpreter proposal — experimental / CI failing:** adds a Cloud structured-intent adapter that can translate unfamiliar Bengali/English device-action phrasing into the existing ActionSchema proposal format. It does not execute actions; existing schema validation, preview, confirmation and executor remain authoritative. Native Tests #317 failed 3 tests on commit `87a4511378e71451b16c83a8bd130d63a3228982`; APK Build #484 failed at the unit-test gate and skipped APK packaging. Not released, not device-validated, and not a verified feature. See [decision register](docs/JARVIS-PROJECT-DECISIONS.md), [status](docs/JARVIS-LOCAL-AGENT-STATUS.md), and [worklog](docs/JARVIS-LOCAL-AGENT-WORKLOG.md).
+
+
 The following work is under review on separate candidate branches. It is recorded here for continuity only; it has **not** been merged into this Integration branch or published as a GitHub Release.
 
 - **Offline Queue retention — PR #17 (Draft/Open):** expired terminal history older than seven days is pruned first; if the history still exceeds 100 records, excess terminal records are removed while queued/running requests are preserved. Regression coverage includes 105 active requests. Quality Gate #290 passed, including Android 10/API 29 emulator tests.
