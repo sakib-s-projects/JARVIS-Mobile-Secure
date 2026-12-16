@@ -180,7 +180,10 @@ public final class CloudActionIntentRouter {
     private static boolean matchesRequestedIntent(String prompt, AssistantReply.Action action) {
         String q = LanguageNormalizer.canonical(prompt);
         String type = action.type;
-        if ("OPEN_SETTINGS".equals(type)) return contains(q, "settings", "সেটিংস");
+        if ("OPEN_SETTINGS".equals(type)) return contains(q, "settings", "সেটিংস")
+                && !contains(q, "display", "screen", "sound", "audio", "notifications", "location",
+                "battery", "storage", "privacy", "security", "accessibility", "ডিসপ্লে", "স্ক্রিন",
+                "সাউন্ড", "নোটিফিকেশন", "ব্যাটারি", "স্টোরেজ");
         if ("OPEN_SETTINGS_PAGE".equals(type)) {
             String page = action.params.optString("page", "");
             if ("display".equals(page) || "screen".equals(page)) return contains(q, "display", "screen", "ডিসপ্লে", "স্ক্রিন", "উজ্জ্বলতা");
@@ -194,24 +197,24 @@ public final class CloudActionIntentRouter {
         if ("FLASHLIGHT".equals(type)) return contains(q, "torch", "flashlight", "টর্চ", "ফ্ল্যাশলাইট", "লাইট")
                 && hasStateChangeVerb(q);
         if ("SET_BRIGHTNESS".equals(type)) return contains(q, "brightness", "display", "screen", "ব্রাইটনেস", "উজ্জ্বলতা", "ডিসপ্লে", "স্ক্রিন")
-                && contains(q, "set", "change", "increase", "decrease", "raise", "lower", "dim", "bright", "কমাও", "বাড়াও", "বাড়াও", "সেট", "করো", "দাও");
+                && contains(q, "set", "change", "increase", "decrease", "raise", "lower", "dim", "bright", "dark", "কমাও", "কমিয়ে", "কমিয়ে", "অন্ধকার", "বাড়াও", "বাড়াও", "সেট", "করো", "দাও");
         if ("SET_VOLUME".equals(type)) return contains(q, "volume", "sound", "audio", "ভলিউম", "শব্দ", "সাউন্ড", "আওয়াজ", "আওয়াজ")
-                && contains(q, "set", "change", "increase", "decrease", "raise", "lower", "mute", "quiet", "কমাও", "বাড়াও", "বাড়াও", "সেট", "করো", "দাও");
+                && contains(q, "set", "change", "increase", "decrease", "raise", "lower", "mute", "quiet", "কমাও", "কমিয়ে", "কমিয়ে", "বাড়াও", "বাড়াও", "সেট", "করো", "দাও");
         if ("SET_DND".equals(type)) return contains(q, "do not disturb", "dnd", "ডিএনডি", "বিরক্ত করো না")
                 && hasStateChangeVerb(q);
         if ("SET_RINGER_MODE".equals(type)) return contains(q, "ringer", "silent", "vibrate", "রিং", "সাইলেন্ট", "নীরব", "ভাইব্রেট");
         if ("MEDIA_CONTROL".equals(type)) return contains(q, "music", "song", "play", "pause", "গান", "মিউজিক", "প্লে", "পজ");
         if ("SET_TIMER".equals(type)) return contains(q, "timer", "countdown", "টাইমার");
         if ("SET_ALARM".equals(type)) return contains(q, "alarm", "wake", "অ্যালার্ম", "এলার্ম");
-        if ("SET_REMINDER".equals(type)) return contains(q, "reminder", "মনে করিয়ে", "মনে করিয়ে", "রিমাইন্ডার");
+        if ("SET_REMINDER".equals(type)) return contains(q, "reminder", "remind", "মনে করিয়ে", "মনে করিয়ে", "রিমাইন্ডার");
         if ("CREATE_EVENT".equals(type) || "ADD_CALENDAR_EVENTS".equals(type)) return contains(q, "calendar", "event", "ক্যালেন্ডার", "ইভেন্ট");
         if ("DIAL".equals(type) || "DIAL_CONTACT".equals(type)) return contains(q, "call", "dial", "ফোন", "কল");
         if ("SMS".equals(type) || "SMS_CONTACT".equals(type)) return contains(q, "sms", "text", "message", "বার্তা", "মেসেজ");
         if ("COPY".equals(type)) return contains(q, "copy", "clipboard", "কপি", "ক্লিপবোর্ড");
         if ("SHARE".equals(type)) return contains(q, "share", "শেয়ার", "শেয়ার");
-        if ("NAVIGATE".equals(type)) return contains(q, "navigate", "direction", "map", "যাও", "রাস্তা", "ম্যাপ");
+        if ("NAVIGATE".equals(type)) return contains(q, "navigate", "direction", "directions", "route", "map", "রাস্তা", "ম্যাপ");
         if ("WEB_SEARCH".equals(type)) return contains(q, "search", "খুঁজে", "সার্চ");
-        if ("OPEN_URL".equals(type)) return contains(q, "open", "link", "url", "লিংক");
+        if ("OPEN_URL".equals(type)) return contains(q, "link", "url", "লিংক", "website", "ওয়েবসাইট", "ওয়েবসাইট");
         if ("OPEN_APP".equals(type)) {
             String app = action.params.optString("app", "");
             return !app.isEmpty() && contains(q, app);
