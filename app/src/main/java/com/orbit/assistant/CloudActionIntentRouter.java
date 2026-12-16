@@ -185,14 +185,20 @@ public final class CloudActionIntentRouter {
             String page = action.params.optString("page", "");
             if ("display".equals(page) || "screen".equals(page)) return contains(q, "display", "screen", "ডিসপ্লে", "স্ক্রিন", "উজ্জ্বলতা");
             if ("sound".equals(page) || "audio".equals(page)) return contains(q, "sound", "audio", "সাউন্ড", "শব্দ");
-            return contains(q, page, "settings", "সেটিংস");
+            return contains(q, page);
         }
         if ("OPEN_INTERNET_PANEL".equals(type)) return contains(q, "wifi", "wi-fi", "internet", "mobile data", "ওয়াই-ফাই", "ওয়াই-ফাই", "ইন্টারনেট");
-        if ("OPEN_BLUETOOTH_SETTINGS".equals(type) || "SET_BLUETOOTH".equals(type)) return contains(q, "bluetooth", "ব্লুটুথ");
-        if ("FLASHLIGHT".equals(type)) return contains(q, "torch", "flashlight", "টর্চ", "ফ্ল্যাশলাইট", "লাইট");
-        if ("SET_BRIGHTNESS".equals(type)) return contains(q, "brightness", "display", "screen", "ব্রাইটনেস", "উজ্জ্বলতা", "ডিসপ্লে", "স্ক্রিন");
-        if ("SET_VOLUME".equals(type)) return contains(q, "volume", "sound", "audio", "ভলিউম", "শব্দ", "সাউন্ড", "আওয়াজ", "আওয়াজ");
-        if ("SET_DND".equals(type)) return contains(q, "do not disturb", "dnd", "ডিএনডি", "বিরক্ত করো না");
+        if ("OPEN_BLUETOOTH_SETTINGS".equals(type)) return contains(q, "bluetooth", "ব্লুটুথ");
+        if ("SET_BLUETOOTH".equals(type)) return contains(q, "bluetooth", "ব্লুটুথ")
+                && hasStateChangeVerb(q);
+        if ("FLASHLIGHT".equals(type)) return contains(q, "torch", "flashlight", "টর্চ", "ফ্ল্যাশলাইট", "লাইট")
+                && hasStateChangeVerb(q);
+        if ("SET_BRIGHTNESS".equals(type)) return contains(q, "brightness", "display", "screen", "ব্রাইটনেস", "উজ্জ্বলতা", "ডিসপ্লে", "স্ক্রিন")
+                && contains(q, "set", "change", "increase", "decrease", "raise", "lower", "dim", "bright", "কমাও", "বাড়াও", "বাড়াও", "সেট", "করো", "দাও");
+        if ("SET_VOLUME".equals(type)) return contains(q, "volume", "sound", "audio", "ভলিউম", "শব্দ", "সাউন্ড", "আওয়াজ", "আওয়াজ")
+                && contains(q, "set", "change", "increase", "decrease", "raise", "lower", "mute", "quiet", "কমাও", "বাড়াও", "বাড়াও", "সেট", "করো", "দাও");
+        if ("SET_DND".equals(type)) return contains(q, "do not disturb", "dnd", "ডিএনডি", "বিরক্ত করো না")
+                && hasStateChangeVerb(q);
         if ("SET_RINGER_MODE".equals(type)) return contains(q, "ringer", "silent", "vibrate", "রিং", "সাইলেন্ট", "নীরব", "ভাইব্রেট");
         if ("MEDIA_CONTROL".equals(type)) return contains(q, "music", "song", "play", "pause", "গান", "মিউজিক", "প্লে", "পজ");
         if ("SET_TIMER".equals(type)) return contains(q, "timer", "countdown", "টাইমার");
@@ -212,6 +218,11 @@ public final class CloudActionIntentRouter {
         }
         if ("GO_HOME".equals(type)) return contains(q, "home", "হোম");
         return false;
+    }
+
+    private static boolean hasStateChangeVerb(String q) {
+        return contains(q, "turn on", "turn off", "switch on", "switch off", "enable", "disable",
+                "set", "on", "off", "চালু", "বন্ধ", "অন", "অফ", "জ্বালাও", "নিভাও", "করো", "দাও");
     }
 
     private static boolean contains(String text, String... needles) {
