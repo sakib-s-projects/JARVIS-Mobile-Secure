@@ -1,5 +1,10 @@
 # JARVIS Local Brain — ধাপভিত্তিক বাস্তবায়ন পরিকল্পনা
 
+> **Architecture decision update — 2026-12-16:** This roadmap is subordinate to [JARVIS-PROJECT-DECISIONS.md](JARVIS-PROJECT-DECISIONS.md). Cloud AI remains the primary reasoning Brain; Local AI is a lightweight Hands/helper for on-device actions, privacy-sensitive local work and offline assistance. A mandatory large local chat model is rejected. The exact optional model research candidate is `LFM2.5-230M QAD Q4_0` (~149 MB), not approved for download/install. Model-free Android APIs and deterministic routing take priority. Any semantic interpreter may produce only an untrusted proposal for the existing ActionSchema; the existing Action Engine remains the sole preview/approval/execution path. No Local-mode request may silently fall back to Cloud/Relay.
+>
+> Historical model comparisons and earlier architecture explorations below are retained as research history. They do not override the 2026-12-16 decision register.
+
+
 সর্বশেষ আপডেট: 2026-12-11  
 Repository: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure  
 Working branch: `feature/jarvis-local-agent-2026-12-08`
