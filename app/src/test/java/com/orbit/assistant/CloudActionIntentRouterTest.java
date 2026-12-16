@@ -29,6 +29,22 @@ public class CloudActionIntentRouterTest {
         assertEquals("display", reply.actions.get(0).params.optString("page"));
     }
 
+    @Test public void doesNotConfuseOpeningBluetoothSettingsWithChangingBluetoothState() {
+        assertNull(CloudActionIntentRouter.parseResponse(
+                "Bluetooth Settings খোলো",
+                "{\"text\":\"Bluetooth চালু করছি\",\"actions\":["
+                        + "{\"type\":\"SET_BLUETOOTH\",\"params\":{\"enabled\":true}}]}"));
+    }
+
+    @Test public void acceptsExplicitBluetoothToggle() {
+        AssistantReply reply = CloudActionIntentRouter.parseResponse(
+                "Bluetooth চালু করো",
+                "{\"text\":\"Bluetooth চালু করার প্রস্তুতি নিচ্ছি\",\"actions\":["
+                        + "{\"type\":\"SET_BLUETOOTH\",\"params\":{\"enabled\":true}}]}");
+        assertNotNull(reply);
+        assertEquals("SET_BLUETOOTH", reply.actions.get(0).type);
+    }
+
     @Test public void rejectsActionThatDoesNotMatchRequestedTarget() {
         assertNull(CloudActionIntentRouter.parseResponse(
                 "Display Settings খোলো",
