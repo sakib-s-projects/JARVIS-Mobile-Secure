@@ -225,7 +225,7 @@ public final class CloudActionIntentRouter {
 
     private static boolean hasStateChangeVerb(String q) {
         return contains(q, "turn on", "turn off", "switch on", "switch off", "enable", "disable",
-                "set", "on", "off", "চালু", "বন্ধ", "অন", "অফ", "জ্বালাও", "নিভাও", "করো", "দাও");
+                "set", "on", "off", "চালু", "বন্ধ", "অন", "অফ", "জ্বালাও", "নিভাও");
     }
 
     private static boolean contains(String text, String... needles) {
