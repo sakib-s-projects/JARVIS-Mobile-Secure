@@ -75,6 +75,21 @@ public final class LocalActionRoutingTest {
         assertAction("ভলিউম ৩০ করো", "SET_VOLUME", "percent", 30);
     }
 
+    @Test public void clipboardCopyRoutesWithExactPayloadAndMandatoryConfirmation() {
+        String payload = "JARVIS confirmation, TEST! Keep punctuation.";
+        AssistantReply reply = LocalCommandRouter.tryHandle(
+                org.robolectric.RuntimeEnvironment.getApplication(),
+                "এই লেখাটি ক্লিপবোর্ডে কপি করো: " + payload);
+        assertNotNull(reply);
+        assertEquals(1, reply.actions.size());
+        AssistantReply.Action action = reply.actions.get(0);
+        assertEquals("COPY", action.type);
+        assertEquals(payload, action.params.optString("text"));
+        assertTrue("clipboard replacement must always require explicit confirmation",
+                action.requiresConfirmation);
+        assertTrue(ActionConfirmationPreview.describe(action).contains(payload));
+    }
+
     @Test public void BengaliCommandsRouteToTheExistingValidatedDeviceActions() {
         assertAction("ভলিউম কমাও", "SET_VOLUME", "delta", -10);
         assertAction("ভলিউম বাড়াও", "SET_VOLUME", "delta", 10);
