@@ -1,5 +1,8 @@
 # JARVIS next development priorities — 2026-12-08
 
+> **Decision register update — 2026-12-16:** User-approved architecture, rejected proposals, deferred/paused work and current Action Interpreter proposal are tracked in [JARVIS-PROJECT-DECISIONS.md](JARVIS-PROJECT-DECISIONS.md). Current branch implementation, physical validation and CI truth are in [JARVIS-LOCAL-AGENT-STATUS.md](JARVIS-LOCAL-AGENT-STATUS.md). This older roadmap's historical model research must not override the accepted Cloud AI = Brain / lightweight Local AI = Hands decision. Smart Vault expansion remains deferred; existing Smart Vault, MemoryStore and Backup/Restore must be preserved.
+
+
 ## User-approved priority order
 
 The next JARVIS development work is limited to these two roadmap items, in this order:
