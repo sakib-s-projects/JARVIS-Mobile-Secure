@@ -27,6 +27,13 @@ public class CloudActionIntentRouterSecurityTest {
                         + "{\"type\":\"NAVIGATE\",\"params\":{\"query\":\"nearest restaurant\"}}]}"));
     }
 
+    @Test public void openingBluetoothSettingsDoesNotCountAsToggleEvenWithPoliteVerb() {
+        assertNull(CloudActionIntentRouter.parseResponse(
+                "Bluetooth Settings খুলে দাও",
+                "{\"text\":\"Turning Bluetooth on\",\"actions\":["
+                        + "{\"type\":\"SET_BLUETOOTH\",\"params\":{\"enabled\":true}}]}"));
+    }
+
     @Test public void bluetoothSettingsRequestCannotToggleBluetooth() {
         assertNull(CloudActionIntentRouter.parseResponse(
                 "Bluetooth Settings খোলো",
