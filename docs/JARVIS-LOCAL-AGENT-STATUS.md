@@ -71,3 +71,50 @@
 - Remaining physical-device gate: Android 10/API 29 validation of supported actions and permission/system UI handoffs; airplane-mode execution of deterministic offline commands; and end-to-end multi-action preview/approval/cancel/stop behavior. Optional semantic model inference remains gated on model installation/readiness and is not claimed as verified.
 - Bengali ASR/microphone voice input and TTS are v0.9 scope, not v0.8.5.2 blockers. No force-stop of arbitrary apps is supported; `GO_HOME` only returns to the launcher.
 - No merge, release, production deployment, secrets change, or phone action was performed.
+
+
+## 6. Natural-language Action Interpreter proposal — 2026-12-16
+
+- সিদ্ধান্ত/প্রস্তাবনা রেজিস্টার: [JARVIS-PROJECT-DECISIONS.md](JARVIS-PROJECT-DECISIONS.md)। পরবর্তী session-এ accepted/rejected/deferred সিদ্ধান্তের জন্য সেটিই পড়তে হবে।
+- ব্যবহারিক সমস্যা: exact Bengali `ডিসপ্লে সেটিংস খোলো` কাজ করেছে; mixed `Display Settings খোলো` কাজ করেনি। ব্যবহারকারীকে নির্দিষ্ট বাক্য মুখস্থ করানো যাবে না।
+- প্রস্তাবিত flow: deterministic Bengali/English router first → optional Local semantic helper when installed/ready and Local route selected → Cloud semantic interpreter only for a selected Cloud route when the provider lacks structured device-action output or returns prose for a clear action request → strict existing ActionSchema validation → existing OrbitActionEngine preview/confirmation/execution.
+- Cloud interpreter-এর প্রস্তাবিত adapter `CloudActionIntentRouter.java`; `AssistantClient.java`-এ provider handoff ও no-action response fallback যুক্ত হয়েছে। এটি action execute করে না এবং আলাদা executor/permission flow তৈরি করে না।
+- Local mode-এর content Cloud/Relay-এ পাঠানো যাবে না; Local action failure থেকে silent Cloud fallback করা যাবে না। Cloud interpretation শুধু user-selected Cloud route/provider policy-তে।
+- AI proposal untrusted: unknown type/field, malformed params, unsupported settings destination, user request-এর সঙ্গে target mismatch, invented recipient/value, ambiguity বা excessive action count হলে পুরো proposal reject; কোনো device action নয়।
+- Protected action-এর preview ও explicit approval বিদ্যমান Action Engine-এ অপরিবর্তিত থাকবে। SMS কেবল draft composer খোলে, পাঠায় না।
+- Automated tests যোগ হয়েছে: mixed Bengali-English intent recognition, Display Settings, Bluetooth settings বনাম Bluetooth toggle, unknown action/envelope rejection, target mismatch, SMS mandatory confirmation।
+- **CI এখনো FAIL / implementation unverified:** Native Tests #317, run `49848382311`, commit `87a4511378e71451b16c83a8bd130d63a3228982`: 10,380 tests completed, 3 failed, 42 skipped. Failed tests: `mandatorySmsConfirmationCannotBeDisabledByInterpreter`, `acceptsOnlySchemaValidDisplaySettingsProposal`, `acceptsExplicitBluetoothToggle`. Root causes triage বাকি; assertion দুর্বল করা যাবে না।
+- APK Build #484, run `49848382291`, একই commit-এ unit-test step ব্যর্থ হওয়ায় Debug APK build এবং artifact upload skipped। এই commit-এর কোনো APK install/phone test অনুমোদিত বা যাচাইকৃত নয়।
+- আগের baseline Native Tests #303 / APK Build #468 উভয় SUCCESS ছিল commit `3407599042da79ebbb0eff39fcb911108e104371)-এ; সেটি নতুন semantic interpreter-এর আগের code, তাই এই feature-এর CI evidence নয়।
+- পরবর্তী কাজ: তিনটি failing test-এর root cause source/ActionSchema অনুযায়ী ঠিক করা; তারপর একই commit-এ Native Tests ও APK Build pass; এরপরই নতুন APK-এর physical validation।
+
+## 7. v0.8.5.2 physical phone validation — user-reported
+
+**Passed / observed**
+- Bluetooth ON: Android native confirmation UI appeared; user enabled it.
+- Bluetooth OFF: Bluetooth Settings opened; user manually switched it off.
+- Exact Bengali Display Settings phrase `ডিসপ্লে সেটিংস খোলো` opened the correct page. Mixed phrase `Display Settings খোলো` did not route correctly; this is the trigger for the semantic interpreter proposal.
+- Exact Bengali Sound Settings phrase opened Sound Settings.
+- Chrome app launch succeeded.
+- Home return succeeded; Chrome remained in background as expected (not force-stopped).
+- Airplane Mode with Wi-Fi/mobile data off: Bengali Torch ON and Torch OFF worked offline.
+- Two physical multi-action runs succeeded: Torch OFF + Display Settings; Torch ON + Display Settings.
+- Unsupported combined Torch + Volume request was safely rejected with no device action; separate Torch ON/OFF still worked.
+
+**Not passed / not yet established**
+- User observed no JARVIS confirmation prompt for ordinary Torch + Display Settings actions; Android permission already granted. This does not by itself prove a mandatory-confirmation defect: ordinary low-risk flashlight/settings actions may not require the protected-action approval gate.
+- SMS draft attempt returned an acknowledgement but did not open the SMS composer. Structured SMS routing and confirmation were not reached/verified; do not count as a pass or a proven Action Engine failure.
+- COPY attempt returned a general-chat refusal instead of a structured COPY preview. Preview/cancel/approve and clipboard mutation-after-approval remain untested.
+- End-to-end Preview → Cancel, Preview → Approve, protected multi-action cancellation, failure-stop, and exact COPY/SMS confirmation remain pending.
+- Volume, brightness, DND/silent, timer/alarm, and reminder physical behavior remain pending.
+- Airplane-mode physical evidence currently covers Torch ON/OFF only; do not generalize to every action.
+
+## 8. Preserved project decision boundaries
+
+- Cloud AI remains the primary Brain; Local AI remains a small Hands/helper, not a replacement.
+- No mandatory large local chat model. Exact research candidate, if reconsidered, remains `LFM2.5-230M QAD Q4_0` (~149 MB), not Q4_K_M; no model download/install is approved.
+- Paid Claude/Anthropic audit workflow and `ANTHROPIC_API_KEY` requirement were rejected; do not restore them.
+- Sherpa Bengali ASR / mic voice pipeline / TTS and new Smart Vault expansion remain deferred until the core Brain/Chat and preceding voice milestones are ready.
+- Grok-specific work was deferred while remaining tests were prioritized; it was not permanently cancelled.
+- Reminder / To-do alert remediation and Google Drive Backup/Restore practical validation remain paused as documented in [PAUSED-WORK-STATUS-2026-12-08.md](PAUSED-WORK-STATUS-2026-12-08.md).
+- Product-facing name target is JARVIS. Keep Android package/application ID `com.orbit.assistant` unchanged unless separately authorized.
