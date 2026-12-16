@@ -602,7 +602,25 @@ public final class AssistantClient {
                 .thinkingUpdates(thinkingUpdates)
                 .build();
         request = PrivacySecurityGateway.forCloud(context, request);
-        AiProviders.forSelection(context, resolved).send(context, request, responseCallback);
+        Callback providerCallback = new Callback() {
+            @Override public void onDelta(String text) { responseCallback.onDelta(text); }
+            @Override public void onThinking(ThinkingUpdate update) { responseCallback.onThinking(update); }
+
+            @Override public void onSuccess(AssistantReply reply) {
+                // A provider with native action support may still answer an unfamiliar phrasing
+                // as ordinary prose. For a clear device instruction only, ask its structured
+                // completion path to translate that intent; never execute the prose itself.
+                if ((reply == null || reply.actions.isEmpty())
+                        && CloudActionIntentRouter.shouldTryFallback(context, prompt, resolved)) {
+                    CloudActionIntentRouter.handle(context, prompt, resolved, responseCallback);
+                    return;
+                }
+                responseCallback.onSuccess(reply);
+            }
+
+            @Override public void onError(String message) { responseCallback.onError(message); }
+        };
+        AiProviders.forSelection(context, resolved).send(context, request, providerCallback);
     }
 
     /**
