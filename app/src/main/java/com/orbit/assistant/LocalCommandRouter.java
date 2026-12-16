@@ -56,6 +56,15 @@ public final class LocalCommandRouter {
         String normalized = raw.trim();
         if (normalized.isEmpty()) return null;
 
+        // COPY payloads may contain punctuation such as ':'; recognize the complete original
+        // request before generic multi-command splitting can fragment the payload.
+        ParsedCommand clipboardCopy = parseClipboardCopy(normalized);
+        if (clipboardCopy != null) {
+            List<AssistantReply.Action> copyActions = new ArrayList<>();
+            copyActions.add(clipboardCopy.action);
+            return new AssistantReply(clipboardCopy.responseText, copyActions);
+        }
+
         AssistantReply clarify = clarifyAmbiguousFollowUp(normalized);
         if (clarify != null) return clarify;
 
