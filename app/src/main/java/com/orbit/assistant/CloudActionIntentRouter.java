@@ -48,6 +48,14 @@ public final class CloudActionIntentRouter {
                     + "সেট\\s+করো|সেট\\s+করে\\s+দাও|নিভাও|জ্বালাও|চালাও|থামাও|পজ\\s+করো|প্লে\\s+করো|"
                     + "তৈরি\\s+করো|যোগ\\s+করো|মনে\\s+করিয়ে\\s+দাও|মনে\\s+করিয়ে\\s+দাও|"
                     + "কল\\s+করো|বার্তা\\s+পাঠাও|কপি\\s+করো|শেয়ার\\s+করো|শেয়ার\\s+করো)");
+    /*
+     * Keep English state verbs as whole tokens. Substring matching "set" would match
+     * "settings", incorrectly turning an "open Bluetooth Settings" request into a toggle.
+     */
+    private static final Pattern STATE_CHANGE_VERB = Pattern.compile(
+            "(?iu)(?<![\\p{L}\\p{N}_])(?:turn\\s+on|turn\\s+off|switch\\s+on|switch\\s+off|"
+                    + "enable|disable|set|on|off)(?![\\p{L}\\p{N}_])"
+                    + "|চালু|বন্ধ|অন|অফ|জ্বালাও|নিভাও");
     private static final Pattern QUESTION = Pattern.compile(
             "(?iu)^(?:what|why|when|who|which|how|explain|tell me|কেন|কীভাবে|কিভাবে|কি|কী|কোন|কখন)(?:\\s|$)");
 
@@ -64,8 +72,8 @@ public final class CloudActionIntentRouter {
             + "understand the meaning, not exact keywords. Do not execute anything, do not claim anything was done, "
             + "and do not invent missing values. If the intent, target, recipient, date, time, amount or app is "
             + "ambiguous or not representable, return no action and ask one concise clarification in text. "
-            + "Return only JSON with exactly this shape: {\"text\":\"short preview wording\",\"actions\":["
-            + "{\"type\":\"ACTION_TYPE\",\"params\":{},\"requiresConfirmation\":false}]}. "
+            + "Return only JSON with exactly this shape: {\\"text\\":\\"short preview wording\\",\\"actions\\":["
+            + "{\\"type\\":\\"ACTION_TYPE\\",\\"params\\":{},\\"requiresConfirmation\\":false}]}. "
             + "Use zero actions when no safe exact action can be formed. Use at most 3 actions, in requested order. "
             + "Only use these existing ActionSchema types and fields: OPEN_SETTINGS {}; OPEN_SETTINGS_PAGE {page}; "
             + "OPEN_INTERNET_PANEL {}; OPEN_BLUETOOTH_SETTINGS {}; GO_HOME {}; SET_BLUETOOTH {enabled:boolean}; "
@@ -138,7 +146,7 @@ public final class CloudActionIntentRouter {
 
             @Override public void onError(String message) {
                 if (settled.compareAndSet(false, true)) {
-                    callback.onError("JARVIS could not safely interpret that device command. No device action was performed. " 
+                    callback.onError("JARVIS could not safely interpret that device command. No device action was performed. "
                             + (message == null || message.trim().isEmpty() ? "" : message));
                 }
             }
@@ -224,8 +232,7 @@ public final class CloudActionIntentRouter {
     }
 
     private static boolean hasStateChangeVerb(String q) {
-        return contains(q, "turn on", "turn off", "switch on", "switch off", "enable", "disable",
-                "set", "on", "off", "চালু", "বন্ধ", "অন", "অফ", "জ্বালাও", "নিভাও");
+        return STATE_CHANGE_VERB.matcher(q == null ? "" : q).find();
     }
 
     private static boolean contains(String text, String... needles) {
