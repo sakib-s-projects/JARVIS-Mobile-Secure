@@ -181,3 +181,15 @@ This is the append-only evidence log for `feature/jarvis-local-agent-2026-12-08`
 - SMS draft attempt did not open the composer; COPY attempt did not reach a structured preview. Neither is counted as a confirmation-flow pass or a proven engine defect. Preview/cancel/approve, protected multi-action cancel/failure-stop, volume, brightness, DND, timer/alarm and reminder physical tests remain pending.
 - No source assertions were weakened. No model downloaded, no APK installed from this commit, no merge, release, production deployment, secret change, or new phone action performed.
 - Canonical accepted/rejected/deferred decision register added: `docs/JARVIS-PROJECT-DECISIONS.md`. It explicitly separates rejected proposals (paid Claude/Anthropic audit, mandatory large Local Chat model, rejected Anaya visual concept) from deferred work (Grok, voice, Smart Vault expansion, paused Reminder/To-do/Backup/Restore validation).
+
+
+## 2026-12-17 — Natural-language Action Interpreter regression fix and CI pass
+
+- Fixed the state-change verb boundary bug: English `set` now matches a complete token, not the prefix in `settings`. The regression case `Bluetooth Settings খোলো` must reject a proposed `SET_BLUETOOTH`; explicit `Bluetooth চালু করো` remains accepted.
+- Corrected Java escaping in the structured interpreter prompt's JSON example. The change preserved all existing test assertions.
+- Commit: `d4ac95399eced9cadead7a2776ef07665acfd661`.
+- Native Tests #321 / run `49993577419`: **SUCCESS** (unit tests + Java compilation).
+- APK Build #497 / run `49993577466`: **SUCCESS** (unit tests + Debug APK + artifact upload).
+- Artifact: `JARVIS-Integration-v0.8.5.2-debug`, 15,280,534 bytes. GitHub Actions run: https://github.com/sakib-s-projects/JARVIS-Mobile-Secure/actions/runs/49993577466
+- No assertions were weakened or removed. No merge, release, production deployment, or physical phone test was performed.
+- Next: physical Android 10 validation using this exact APK, prioritizing mixed Bengali-English Display Settings and the Bluetooth Settings/toggle distinction. Then test COPY and SMS through preview/cancel/approve, ensuring clipboard mutation occurs only after approval and SMS only opens a composer without sending. Remaining volume, brightness, DND, timer/alarm, reminder and multi-action cancellation/failure-stop checks are still open.
