@@ -71,7 +71,7 @@ public final class ProtectedCommunicationActionTest {
         OrbitActionEngine.execute(context, java.util.Collections.singletonList(sms),
                 (shown, onAllow, onCancel) -> {
                     assertEquals("SMS", shown.type);
-                    assertEquals("+8801700000", shown.params.optString("number"));
+                    assertEquals("+8801700000000", shown.params.optString("number"));
                     assertEquals("Draft only — do not send", shown.params.optString("body"));
                     approve[0] = onAllow;
                     cancel[0] = onCancel;
