@@ -118,3 +118,17 @@
 - Grok-specific work was deferred while remaining tests were prioritized; it was not permanently cancelled.
 - Reminder / To-do alert remediation and Google Drive Backup/Restore practical validation remain paused as documented in [PAUSED-WORK-STATUS-2026-12-08.md](PAUSED-WORK-STATUS-2026-12-08.md).
 - Product-facing name target is JARVIS. Keep Android package/application ID `com.orbit.assistant` unchanged unless separately authorized.
+
+
+## 9. 2026-12-17 — Natural-language Action Interpreter CI verification
+
+- Corrected the English state-change verb matcher so `set` is matched as a whole token and cannot match the word `settings`. This prevents `Bluetooth Settings খোলো` from being misinterpreted as a Bluetooth toggle while preserving explicit `Bluetooth চালু করো`.
+- Fixed Java string escaping in the interpreter prompt JSON example. No test assertions were removed or weakened.
+- Verified commit: `d4ac95399eced9cadead7a2776ef07665acfd661`.
+- Native Tests #321, run `49993577419`: **SUCCESS** — unit tests and Java compilation completed.
+- APK Build #497, run `49993577466`: **SUCCESS** — unit tests, Debug APK build and artifact upload completed.
+- Uploaded artifact: `JARVIS-Integration-v0.8.5.2-debug`, 15,280,534 bytes (about 15.3 MB). This is a CI artifact, not a Play Store release.
+- CI evidence validates the automated test/build path only. The newly built APK has not yet been installed or exercised on the user's Android 10 phone.
+- Next gate: install this exact artifact and verify mixed-language Display Settings, Bluetooth Settings vs toggle, then safe COPY/SMS preview → cancel/approve behavior. Do not send SMS; verify only that the composer opens after approval. Verify clipboard changes only after approval.
+- Other physical checks remain pending: volume, brightness, DND/silent, timer/alarm, reminder, protected multi-action cancellation and failure-stop. No broad claim of device-level completion.
+- No merge, release, production deployment, secrets change, or physical-device test was performed.
