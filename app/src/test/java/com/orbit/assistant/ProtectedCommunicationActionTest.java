@@ -8,6 +8,8 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Application;
 import android.content.ClipboardManager;
+import android.content.ComponentName;
+import android.content.IntentFilter;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ClipData;
@@ -34,6 +36,13 @@ public final class ProtectedCommunicationActionTest {
         clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
         assertNotNull(clipboard);
         clipboard.setPrimaryClip(ClipData.newPlainText("test", "pre-existing clipboard"));
+
+        // Model an installed messaging app that accepts Android SMS draft intents.
+        ComponentName messaging = new ComponentName("com.example.messaging", "SmsComposerActivity");
+        Shadows.shadowOf(context.getPackageManager()).addActivityIfNotPresent(messaging);
+        IntentFilter smsFilter = new IntentFilter(Intent.ACTION_SENDTO);
+        smsFilter.addDataScheme("smsto");
+        Shadows.shadowOf(context.getPackageManager()).addIntentFilterForActivity(messaging, smsFilter);
     }
 
     @Test public void cancellingCopyPreviewLeavesExistingClipboardUntouched() throws Exception {
