@@ -231,7 +231,7 @@ public final class DeviceActionExecutor {
                     break;
                 }
                 case "SMS": {
-                    Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(p.optString("number", ""))));
+                    Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(p.optString("number", ""), "+")));
                     i.putExtra("sms_body", p.optString("body", ""));
                     start(c, i);
                     result = Result.success("Message composer opened");
@@ -245,7 +245,7 @@ public final class DeviceActionExecutor {
                                 : Result.permission("Grant Contacts permission or use a phone number");
                         break;
                     }
-                    Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(number)));
+                    Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(number, "+")));
                     i.putExtra("sms_body", p.optString("body", ""));
                     start(c, i);
                     result = Result.success("Message composer opened");
