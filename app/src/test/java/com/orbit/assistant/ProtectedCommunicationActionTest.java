@@ -8,8 +8,8 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Application;
 import android.content.ClipboardManager;
-import android.content.ComponentName;
-import android.content.IntentFilter;
+import android.content.pm.ActivityInfo;
+import android.content.pm.ResolveInfo;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ClipData;
@@ -37,12 +37,16 @@ public final class ProtectedCommunicationActionTest {
         assertNotNull(clipboard);
         clipboard.setPrimaryClip(ClipData.newPlainText("test", "pre-existing clipboard"));
 
-        // Model an installed messaging app that accepts Android SMS draft intents.
-        ComponentName messaging = new ComponentName("com.example.messaging", "SmsComposerActivity");
-        Shadows.shadowOf(context.getPackageManager()).addActivityIfNotPresent(messaging);
-        IntentFilter smsFilter = new IntentFilter(Intent.ACTION_SENDTO);
-        smsFilter.addDataScheme("smsto");
-        Shadows.shadowOf(context.getPackageManager()).addIntentFilterForActivity(messaging, smsFilter);
+        // Model an installed messaging app resolving the exact SMS draft intent.
+        ActivityInfo messagingActivity = new ActivityInfo();
+        messagingActivity.packageName = "com.example.messaging";
+        messagingActivity.name = "SmsComposerActivity";
+        messagingActivity.enabled = true;
+        messagingActivity.exported = true;
+        ResolveInfo messagingResolver = new ResolveInfo();
+        messagingResolver.activityInfo = messagingActivity;
+        Intent smsIntent = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:+8801700000000"));
+        Shadows.shadowOf(context.getPackageManager()).addResolveInfoForIntent(smsIntent, messagingResolver);
     }
 
     @Test public void cancellingCopyPreviewLeavesExistingClipboardUntouched() throws Exception {
